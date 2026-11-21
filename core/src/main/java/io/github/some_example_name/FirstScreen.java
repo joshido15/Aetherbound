@@ -1,50 +1,62 @@
 package io.github.some_example_name;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
-/**
- * First screen of the application. Displayed after the application is created.
- */
+/** First playable test screen for Aetherbound. */
 public class FirstScreen implements Screen {
+    private ShapeRenderer shapeRenderer;
+    private PlayerMovement player;
+
     @Override
     public void show() {
-        // Prepare your screen here.
+        shapeRenderer = new ShapeRenderer();
+        player = new PlayerMovement();
     }
 
     @Override
     public void render(float delta) {
-        // Draw your screen here. "delta" is the time since last render in seconds.
+        player.update(delta);
+
+        Gdx.gl.glClearColor(0.08f, 0.09f, 0.14f, 1f);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+
+        // Draw a simple platform so the player has a visible ground reference.
+        shapeRenderer.setColor(0.22f, 0.25f, 0.30f, 1f);
+        shapeRenderer.rect(0f, 70f, 640f, 30f);
+
+        // Draw a temporary rectangle in place of the character sprite.
+        shapeRenderer.setColor(0.2f, 0.75f, 1f, 1f);
+        shapeRenderer.rect(player.getPosition().x, player.getPosition().y, 32f, 48f);
+
+        shapeRenderer.end();
     }
 
     @Override
     public void resize(int width, int height) {
-        // If the window is minimized on a desktop (LWJGL3) platform, width and height
-        // are 0, which causes problems.
-        // In that case, we don't resize anything, and wait for the window to be a
-        // normal size before updating.
-        if (width <= 0 || height <= 0)
-            return;
-
-        // Resize your screen here. The parameters represent the new window size.
+        // The default test screen uses the launcher's 640x480 window.
     }
 
     @Override
     public void pause() {
-        // Invoked when your application is paused.
     }
 
     @Override
     public void resume() {
-        // Invoked when your application is resumed after pause.
     }
 
     @Override
     public void hide() {
-        // This method is called when another screen replaces this one.
     }
 
     @Override
     public void dispose() {
-        // Destroy screen's assets here.
+        if (shapeRenderer != null) {
+            shapeRenderer.dispose();
+        }
     }
 }
