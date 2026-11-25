@@ -16,8 +16,13 @@ import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTile;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 public class FirstScreen implements Screen {
 
@@ -33,6 +38,8 @@ public class FirstScreen implements Screen {
     private static final float MAX_ZOOM = 2.5f;
     private static final float ZOOM_SPEED = 0.1f;
 
+    private static final boolean SHOW_COLLISION = true;
+
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
 
@@ -43,9 +50,24 @@ public class FirstScreen implements Screen {
     private OrthogonalTiledMapRenderer mapRenderer;
 
     private Player player;
+    private Slime slime;
+
     private MapCollision mapCollision;
 
     private InputProcessor previousInputProcessor;
+
+    private static class RenderItem {
+
+        float y;
+        TiledMapTileMapObject tree;
+        int actor;
+
+        RenderItem(float y, TiledMapTileMapObject tree, int actor) {
+            this.y = y;
+            this.tree = tree;
+            this.actor = actor;
+        }
+    }
 
     @Override
     public void show() {
@@ -77,16 +99,21 @@ public class FirstScreen implements Screen {
 
         mapRenderer.setView(camera);
 
-        // Load player
+        // Player
         player = new Player();
-
         player.setPosition(512f, 512f);
 
-        // Load map collisions
-        mapCollision = new MapCollision(map, "Object Layer 1");
+        // Slime
+        slime = new Slime();
+        slime.setPosition(650f, 512f);
 
-        // Connect collision system to player
+        // Map collision
+        mapCollision = new MapCollision(
+                map,
+                "Object Layer 1");
+
         player.setMapCollision(mapCollision);
+        slime.setMapCollision(mapCollision);
 
         // Mouse wheel zoom
         previousInputProcessor = Gdx.input.getInputProcessor();
@@ -104,9 +131,10 @@ public class FirstScreen implements Screen {
                     camera.zoom -= ZOOM_SPEED;
                 }
 
-                camera.zoom = Math.max(
+                camera.zoom = MathUtils.clamp(
+                        camera.zoom,
                         MIN_ZOOM,
-                        Math.min(MAX_ZOOM, camera.zoom));
+                        MAX_ZOOM);
 
                 camera.update();
 
@@ -119,6 +147,8 @@ public class FirstScreen implements Screen {
     public void render(float delta) {
 
         player.update(delta);
+
+        slime.update(delta, player);
 
         // Smooth camera follow
         float smooth = 1f - (float) Math.exp(
@@ -134,66 +164,42 @@ public class FirstScreen implements Screen {
         mapRenderer.setView(camera);
         mapRenderer.render();
 
-        // Render player and depth-sorted objects
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
         renderNonTreeObjects("Object Layer 1");
 
-        renderTreesBehindPlayer("Object Layer 1");
-
-        player.render(batch);
-
-        renderTreesInFrontOfPlayer("Object Layer 1");
+        renderDepthSortedObjects("Object Layer 1");
 
         batch.end();
 
         // DEBUG HITBOXES
-        debugRenderer.setProjectionMatrix(camera.combined);
+        if (SHOW_COLLISION) {
 
-        debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+            debugRenderer.setProjectionMatrix(camera.combined);
 
-        mapCollision.debugDraw(
-                debugRenderer,
-                player.getX(),
-                player.getY());
+            debugRenderer.begin(ShapeRenderer.ShapeType.Line);
 
-        debugRenderer.end();
+            mapCollision.debugDraw(
+                    debugRenderer,
+                    player.getX(),
+                    player.getY());
+
+            debugRenderer.end();
+        }
     }
+
+    // NON-TREE OBJECTS
 
     private void renderNonTreeObjects(String layerName) {
 
         MapLayer layer = map.getLayers().get(layerName);
 
-        if (layer == null)
+        if (layer == null) {
             return;
-
-        MapObjects objects = layer.getObjects();
-
-        for (MapObject object : objects) {
-
-            if (object instanceof TiledMapTileMapObject) {
-
-                TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
-
-                if (isTree(tileObject))
-                    continue;
-
-                drawTileObject(tileObject);
-            }
         }
-    }
-
-    private void renderTreesBehindPlayer(String layerName) {
-
-        MapLayer layer = map.getLayers().get(layerName);
-
-        if (layer == null)
-            return;
 
         MapObjects objects = layer.getObjects();
-
-        float playerY = player.getY();
 
         for (MapObject object : objects) {
 
@@ -201,43 +207,64 @@ public class FirstScreen implements Screen {
 
                 TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
 
-                if (!isTree(tileObject))
-                    continue;
-
-                float treeY = tileObject.getY();
-
-                if (playerY < treeY) {
+                if (!isTree(tileObject)) {
                     drawTileObject(tileObject);
                 }
             }
         }
     }
 
-    private void renderTreesInFrontOfPlayer(String layerName) {
+    // DEPTH SORTING
+
+    private void renderDepthSortedObjects(String layerName) {
 
         MapLayer layer = map.getLayers().get(layerName);
 
-        if (layer == null)
+        if (layer == null) {
             return;
+        }
 
-        MapObjects objects = layer.getObjects();
+        List<RenderItem> items = new ArrayList<>();
 
-        float playerY = player.getY();
-
-        for (MapObject object : objects) {
+        // Add trees
+        for (MapObject object : layer.getObjects()) {
 
             if (object instanceof TiledMapTileMapObject) {
 
                 TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
 
-                if (!isTree(tileObject))
-                    continue;
+                if (isTree(tileObject)) {
 
-                float treeY = tileObject.getY();
-
-                if (playerY >= treeY) {
-                    drawTileObject(tileObject);
+                    items.add(new RenderItem(
+                            tileObject.getY(),
+                            tileObject,
+                            -1));
                 }
+            }
+        }
+
+        // Add player and slime
+        items.add(new RenderItem(player.getY(), null, 0));
+        items.add(new RenderItem(slime.getY(), null, 1));
+
+        // Higher Y values are drawn first.
+        items.sort(
+                Comparator.comparingDouble(
+                        (RenderItem item) -> item.y).reversed());
+
+        for (RenderItem item : items) {
+
+            if (item.tree != null) {
+
+                drawTileObject(item.tree);
+
+            } else if (item.actor == 0) {
+
+                player.render(batch);
+
+            } else if (item.actor == 1) {
+
+                slime.render(batch);
             }
         }
     }
@@ -308,6 +335,9 @@ public class FirstScreen implements Screen {
 
         if (player != null)
             player.dispose();
+
+        if (slime != null)
+            slime.dispose();
 
         if (batch != null)
             batch.dispose();

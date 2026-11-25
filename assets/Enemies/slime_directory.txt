@@ -1,0 +1,45 @@
+Folder PATH listing for volume Acer
+Volume serial number is 6AE3-6A8A
+C:.
+¦   slime_directory.txt
+¦   
++---Slime1
+    +---Parts
+    ¦       Slime1_Attack_body.png
+    ¦       Slime1_Attack_shadow.png
+    ¦       Slime1_Death.png
+    ¦       Slime1_Death_body.png
+    ¦       Slime1_Death_shadow.png
+    ¦       Slime1_Hurt.png
+    ¦       Slime1_Hurt_body.png
+    ¦       Slime1_Hurt_shadow.png
+    ¦       Slime1_Idle_body.png
+    ¦       Slime1_Idle_shadow.png
+    ¦       Slime1_Run_body.png
+    ¦       Slime1_Run_shadow.png
+    ¦       Slime1_Walk_body.png
+    ¦       Slime1_Walk_shadow.png
+    ¦       
+    +---Without_shadow
+    ¦   ¦   Slime1_Attack_without_shadow.png
+    ¦   ¦   Slime1_Death_without_shadow.png
+    ¦   ¦   Slime1_Hurt_without_shadow.png
+    ¦   ¦   Slime1_Idle_without_shadow.png
+    ¦   ¦   Slime1_Run_without_shadow.png
+    ¦   ¦   Slime1_Walk_without_shadow.png
+    ¦   ¦   
+    ¦   +---Shadows
+    ¦           Shadow.png
+    ¦           Shadow_death.png
+    ¦           Shadow_run.png
+    ¦           Shadow_slime1_attack.png
+    ¦           Shadow_walk.png
+    ¦           
+    +---With_shadow
+            Slime1_Attack_with_shadow.png
+            Slime1_Death_with_shadow.png
+            Slime1_Hurt_with_shadow.png
+            Slime1_Idle_with_shadow.png
+            Slime1_Run_with_shadow.png
+            Slime1_Walk_with_shadow.png
+            

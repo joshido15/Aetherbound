@@ -27,6 +27,11 @@ public class MapCollision {
     private static final float PLAYER_OVAL_HEIGHT = 10f;
     private static final float PLAYER_OVAL_OFFSET_Y = -5f;
 
+    // Slime collision dimensions
+    private static final float SLIME_OVAL_WIDTH = 20f;
+    private static final float SLIME_OVAL_HEIGHT = 12f;
+    private static final float SLIME_OVAL_OFFSET_Y = -26f;
+
     private final List<Polygon> solidTriangles = new ArrayList<>();
     private final List<Polygon> solidOutlines = new ArrayList<>();
 
@@ -37,7 +42,8 @@ public class MapCollision {
         MapLayer layer = map.getLayers().get(layerName);
 
         if (layer == null) {
-            throw new IllegalArgumentException("Collision layer not found: " + layerName);
+            throw new IllegalArgumentException(
+                    "Collision layer not found: " + layerName);
         }
 
         MapObjects objects = layer.getObjects();
@@ -68,9 +74,7 @@ public class MapCollision {
         }
     }
 
-    // --------------------------------------------------
     // TILE COLLISION
-    // --------------------------------------------------
 
     private void processTileCollision(TiledMapTileMapObject tileObject) {
 
@@ -107,12 +111,9 @@ public class MapCollision {
         }
     }
 
-    // --------------------------------------------------
     // RECTANGLE
-    // --------------------------------------------------
 
     private void processRectangle(RectangleMapObject object) {
-
         processRectangle(object, 0f, 0f);
     }
 
@@ -137,12 +138,9 @@ public class MapCollision {
         addPolygon(vertices, 0f, 0f);
     }
 
-    // --------------------------------------------------
     // ELLIPSE
-    // --------------------------------------------------
 
     private void processEllipse(EllipseMapObject object) {
-
         processEllipse(object, 0f, 0f);
     }
 
@@ -174,9 +172,7 @@ public class MapCollision {
         addPolygon(vertices, 0f, 0f);
     }
 
-    // --------------------------------------------------
     // POLYGON + TRIANGULATION
-    // --------------------------------------------------
 
     private void addPolygon(
             float[] vertices,
@@ -195,11 +191,9 @@ public class MapCollision {
             worldVertices[i + 1] += offsetY;
         }
 
-        // Store original outline for clean debug drawing.
         Polygon outline = new Polygon(worldVertices.clone());
         solidOutlines.add(outline);
 
-        // Triangulate for collision detection.
         ShortArray triangles = triangulator.computeTriangles(worldVertices);
 
         for (int i = 0; i < triangles.size; i += 3) {
@@ -219,18 +213,40 @@ public class MapCollision {
         }
     }
 
-    // --------------------------------------------------
     // PLAYER COLLISION
-    // --------------------------------------------------
 
     public boolean canMoveTo(float playerX, float playerY) {
 
-        Polygon playerPolygon = getPlayerCollisionPolygon(playerX, playerY);
+        Polygon playerPolygon = getOvalPolygon(
+                playerX,
+                playerY + PLAYER_OVAL_OFFSET_Y,
+                PLAYER_OVAL_WIDTH,
+                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
+
+        return isPositionClear(playerPolygon);
+    }
+
+    // SLIME COLLISION
+
+    public boolean canMoveSlimeTo(float slimeX, float slimeY) {
+
+        Polygon slimePolygon = getOvalPolygon(
+                slimeX,
+                slimeY + SLIME_OVAL_OFFSET_Y,
+                SLIME_OVAL_WIDTH,
+                SLIME_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
+
+        return isPositionClear(slimePolygon);
+    }
+
+    private boolean isPositionClear(Polygon polygon) {
 
         for (Polygon solid : solidTriangles) {
 
             if (Intersector.overlapConvexPolygons(
-                    playerPolygon,
+                    polygon,
                     solid)) {
 
                 return false;
@@ -240,21 +256,21 @@ public class MapCollision {
         return true;
     }
 
-    private Polygon getPlayerCollisionPolygon(
-            float playerX,
-            float playerY) {
+    private Polygon getOvalPolygon(
+            float centerX,
+            float centerY,
+            float width,
+            float height,
+            int segments) {
 
-        float centerX = playerX;
-        float centerY = playerY + PLAYER_OVAL_OFFSET_Y;
+        float radiusX = width / 2f;
+        float radiusY = height / 2f;
 
-        float radiusX = PLAYER_OVAL_WIDTH / 2f;
-        float radiusY = PLAYER_OVAL_HEIGHT / 2f;
+        float[] vertices = new float[segments * 2];
 
-        float[] vertices = new float[PLAYER_OVAL_SEGMENTS * 2];
+        for (int i = 0; i < segments; i++) {
 
-        for (int i = 0; i < PLAYER_OVAL_SEGMENTS; i++) {
-
-            float angle = (float) (Math.PI * 2 * i / PLAYER_OVAL_SEGMENTS);
+            float angle = (float) (Math.PI * 2 * i / segments);
 
             vertices[i * 2] = centerX + (float) Math.cos(angle) * radiusX;
 
@@ -264,9 +280,7 @@ public class MapCollision {
         return new Polygon(vertices);
     }
 
-    // --------------------------------------------------
     // DEBUG DRAW
-    // --------------------------------------------------
 
     public void debugDraw(
             ShapeRenderer renderer,
@@ -275,15 +289,18 @@ public class MapCollision {
 
         renderer.setColor(1f, 0f, 0f, 1f);
 
-        // Draw original collision outlines, not triangle diagonals.
         for (Polygon outline : solidOutlines) {
-
             renderer.polygon(outline.getTransformedVertices());
         }
 
         renderer.setColor(0f, 0.5f, 1f, 1f);
 
-        Polygon playerPolygon = getPlayerCollisionPolygon(playerX, playerY);
+        Polygon playerPolygon = getOvalPolygon(
+                playerX,
+                playerY + PLAYER_OVAL_OFFSET_Y,
+                PLAYER_OVAL_WIDTH,
+                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
 
         renderer.polygon(playerPolygon.getTransformedVertices());
 
