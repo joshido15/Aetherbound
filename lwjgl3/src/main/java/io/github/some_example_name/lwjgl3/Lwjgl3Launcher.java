@@ -28,9 +28,17 @@ public class Lwjgl3Launcher {
         //// useful for testing performance, but can also be very stressful to some hardware.
         //// You may also need to configure GPU drivers to fully disable Vsync; this can cause screen tearing.
 
-        // Start directly in fullscreen using the current monitor resolution.
-        configuration.setFullscreenMode(
-                Lwjgl3ApplicationConfiguration.getDisplayMode());
+        // Start in borderless windowed fullscreen at the current monitor resolution.
+        // Unlike exclusive fullscreen, this remains a normal desktop window.
+        com.badlogic.gdx.Graphics.DisplayMode displayMode =
+                Lwjgl3ApplicationConfiguration.getDisplayMode();
+
+        configuration.setWindowedMode(
+                displayMode.width,
+                displayMode.height);
+
+        configuration.setDecorated(false);
+        configuration.setWindowPosition(0, 0);
         //// You can change these files; they are in lwjgl3/src/main/resources/ .
         //// They can also be loaded from the root of assets/ .
         configuration.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");
