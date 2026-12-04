@@ -38,6 +38,9 @@ public class FirstScreen implements Screen {
     private static final float MAX_ZOOM = 2.5f;
     private static final float ZOOM_SPEED = 0.1f;
 
+    private static final float CAMERA_SHAKE_DURATION = 0.12f;
+    private static final float CAMERA_SHAKE_INTENSITY = 2.5f;
+
     private static final boolean SHOW_COLLISION = true;
 
     private SpriteBatch batch;
@@ -55,6 +58,10 @@ public class FirstScreen implements Screen {
     private MapCollision mapCollision;
 
     private InputProcessor previousInputProcessor;
+
+    private float cameraFollowX;
+    private float cameraFollowY;
+    private float cameraShakeTimer;
 
     private static class RenderItem {
 
@@ -89,6 +96,9 @@ public class FirstScreen implements Screen {
                 VIEW_WIDTH / 2f,
                 VIEW_HEIGHT / 2f,
                 0f);
+
+        cameraFollowX = camera.position.x;
+        cameraFollowY = camera.position.y;
 
         camera.update();
 
@@ -150,13 +160,40 @@ public class FirstScreen implements Screen {
 
         slime.update(delta, player);
 
+        // A registered slime hit triggers a short camera shake.
+        if (slime.consumeHurtEvent()) {
+            cameraShakeTimer = CAMERA_SHAKE_DURATION;
+        }
+
         // Smooth camera follow
         float smooth = 1f - (float) Math.exp(
                 -CAMERA_SMOOTH_SPEED * delta);
 
-        camera.position.x += (player.getX() - camera.position.x) * smooth;
+        cameraFollowX += (player.getX() - cameraFollowX) * smooth;
 
-        camera.position.y += (player.getY() - camera.position.y) * smooth;
+        cameraFollowY += (player.getY() - cameraFollowY) * smooth;
+
+        float shakeX = 0f;
+        float shakeY = 0f;
+
+        if (cameraShakeTimer > 0f) {
+
+            cameraShakeTimer = Math.max(
+                    0f,
+                    cameraShakeTimer - delta);
+
+            float shakeStrength = CAMERA_SHAKE_INTENSITY
+                    * (cameraShakeTimer / CAMERA_SHAKE_DURATION);
+
+            shakeX = MathUtils.random(-shakeStrength, shakeStrength);
+            shakeY = MathUtils.random(-shakeStrength, shakeStrength);
+        }
+
+        // Apply shake to the camera without disturbing its follow target.
+        camera.position.set(
+                cameraFollowX + shakeX,
+                cameraFollowY + shakeY,
+                0f);
 
         camera.update();
 
