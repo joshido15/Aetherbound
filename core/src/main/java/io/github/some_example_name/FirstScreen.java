@@ -238,6 +238,14 @@ public class FirstScreen implements Screen {
                     player.getX(),
                     player.getY());
 
+            // Red = each slime's 12x10 combat hurtbox.
+            for (Slime currentSlime : slimes) {
+                currentSlime.debugDrawHurtbox(debugRenderer);
+            }
+
+            // Yellow = player's active knife attack hitbox.
+            Slime.debugDrawPlayerAttackHitbox(debugRenderer, player);
+
             debugRenderer.end();
         }
     }
