@@ -70,7 +70,7 @@ public class Slime {
     private float attackTimer;
 
     private int health = MAX_HEALTH;
-    private int lastPlayerAttackSequence;
+    private int lastHitAttackSequence;
     private boolean healthBarVisible;
 
     private boolean attacking;
@@ -376,43 +376,43 @@ public class Slime {
 
     private void checkPlayerAttack(Player player) {
 
-        if (player == null) {
+        if (player == null || !player.isAttacking()) {
             return;
         }
 
         int currentSequence = player.getAttackSequence();
 
-        if (currentSequence == lastPlayerAttackSequence) {
-            return;
-        }
-
-        lastPlayerAttackSequence = currentSequence;
-
-        if (!player.isAttacking() || state == State.HURT || dead) {
+        // A successful swing can damage this slime only once.
+        if (currentSequence == lastHitAttackSequence) {
             return;
         }
 
         float dx = x - player.getX();
         float dy = y - player.getY();
 
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 0.001f
-                || distance > PLAYER_ATTACK_RANGE) {
-            return;
-        }
-
         float attackX = player.getAttackDirectionX();
         float attackY = player.getAttackDirectionY();
 
-        float directionDot =
-                (dx * attackX + dy * attackY) / distance;
+        // Measure the slime's position relative to the player's attack direction.
+        // Forward distance determines reach; lateral distance determines width.
+        float forwardDistance = dx * attackX + dy * attackY;
+        float lateralDistance = Math.abs(
+                dx * -attackY + dy * attackX);
 
-        // Reject hits from behind or far outside the attack direction.
-        if (directionDot < PLAYER_ATTACK_DOT_THRESHOLD) {
+        // The player lunges during the attack animation, so evaluate every
+        // active frame rather than only the frame when the swing begins.
+        // A small negative forward allowance supports overlapping sprites.
+        if (forwardDistance < -15f
+                || forwardDistance > PLAYER_ATTACK_RANGE + 10f
+                || lateralDistance > 38f) {
             return;
         }
 
+        if (state == State.HURT || dead) {
+            return;
+        }
+
+        lastHitAttackSequence = currentSequence;
         takeDamage(PLAYER_DAMAGE, player);
     }
 
