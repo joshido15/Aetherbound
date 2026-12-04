@@ -307,6 +307,22 @@ public class Slime {
         return dead;
     }
 
+    // FirstScreen removes and disposes the slime after its corpse has fully faded.
+    public boolean isCorpseExpired() {
+
+        if (!dead) {
+            return false;
+        }
+
+        float deathDuration =
+                deathAnimations[direction.ordinal()].getAnimationDuration();
+
+        float totalLifetime =
+                deathDuration + DEATH_FADE_DELAY + DEATH_FADE_DURATION;
+
+        return deathElapsed >= totalLifetime;
+    }
+
     // FirstScreen consumes this once to trigger a camera shake.
     public boolean consumeHurtEvent() {
         boolean happened = hurtEvent;
