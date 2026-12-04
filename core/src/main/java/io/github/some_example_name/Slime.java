@@ -323,11 +323,9 @@ public class Slime {
             return false;
         }
 
-        float deathDuration =
-                deathAnimations[direction.ordinal()].getAnimationDuration();
+        float deathDuration = deathAnimations[direction.ordinal()].getAnimationDuration();
 
-        float totalLifetime =
-                deathDuration + DEATH_FADE_DELAY + DEATH_FADE_DURATION;
+        float totalLifetime = deathDuration + DEATH_FADE_DELAY + DEATH_FADE_DURATION;
 
         return deathElapsed >= totalLifetime;
     }
@@ -490,22 +488,18 @@ public class Slime {
 
         // SAT: test the slime's centered 20x20 hurtbox against the
         // player's short, direction-facing knife hitbox.
-        float slimeRadiusOnX =
-                SLIME_HURTBOX_HALF_WIDTH;
+        float slimeRadiusOnX = SLIME_HURTBOX_HALF_WIDTH;
 
-        float attackRadiusOnX =
-                PLAYER_ATTACK_BOX_HALF_LENGTH * Math.abs(directionX)
+        float attackRadiusOnX = PLAYER_ATTACK_BOX_HALF_LENGTH * Math.abs(directionX)
                 + PLAYER_ATTACK_BOX_HALF_WIDTH * Math.abs(sideX);
 
         if (Math.abs(dx) > slimeRadiusOnX + attackRadiusOnX) {
             return;
         }
 
-        float slimeRadiusOnY =
-                SLIME_HURTBOX_HALF_HEIGHT;
+        float slimeRadiusOnY = SLIME_HURTBOX_HALF_HEIGHT;
 
-        float attackRadiusOnY =
-                PLAYER_ATTACK_BOX_HALF_LENGTH * Math.abs(directionY)
+        float attackRadiusOnY = PLAYER_ATTACK_BOX_HALF_LENGTH * Math.abs(directionY)
                 + PLAYER_ATTACK_BOX_HALF_WIDTH * Math.abs(sideY);
 
         if (Math.abs(dy) > slimeRadiusOnY + attackRadiusOnY) {
@@ -514,23 +508,19 @@ public class Slime {
 
         float forwardDistance = dx * directionX + dy * directionY;
 
-        float slimeRadiusOnForward =
-                SLIME_HURTBOX_HALF_WIDTH * Math.abs(directionX)
+        float slimeRadiusOnForward = SLIME_HURTBOX_HALF_WIDTH * Math.abs(directionX)
                 + SLIME_HURTBOX_HALF_HEIGHT * Math.abs(directionY);
 
-        if (Math.abs(forwardDistance)
-                > PLAYER_ATTACK_BOX_HALF_LENGTH + slimeRadiusOnForward) {
+        if (Math.abs(forwardDistance) > PLAYER_ATTACK_BOX_HALF_LENGTH + slimeRadiusOnForward) {
             return;
         }
 
         float sideDistance = dx * sideX + dy * sideY;
 
-        float slimeRadiusOnSide =
-                SLIME_HURTBOX_HALF_WIDTH * Math.abs(sideX)
+        float slimeRadiusOnSide = SLIME_HURTBOX_HALF_WIDTH * Math.abs(sideX)
                 + SLIME_HURTBOX_HALF_HEIGHT * Math.abs(sideY);
 
-        if (Math.abs(sideDistance)
-                > PLAYER_ATTACK_BOX_HALF_WIDTH + slimeRadiusOnSide) {
+        if (Math.abs(sideDistance) > PLAYER_ATTACK_BOX_HALF_WIDTH + slimeRadiusOnSide) {
             return;
         }
 
@@ -646,8 +636,7 @@ public class Slime {
         float dx = targetX - x;
         float dy = targetY - y;
 
-        float distance =
-                (float) Math.sqrt(dx * dx + dy * dy);
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
 
         if (distance < 5f || roamTimer <= 0f) {
 
@@ -692,8 +681,7 @@ public class Slime {
         float dx = targetX - x;
         float dy = targetY - y;
 
-        float distance =
-                (float) Math.sqrt(dx * dx + dy * dy);
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
 
         if (distance < 0.001f) {
             return;
@@ -807,40 +795,34 @@ public class Slime {
         switch (state) {
 
             case WALK:
-                currentFrame =
-                        walkAnimations[index].getKeyFrame(stateTime);
+                currentFrame = walkAnimations[index].getKeyFrame(stateTime);
                 break;
 
             case RUN:
-                currentFrame =
-                        runAnimations[index].getKeyFrame(stateTime);
+                currentFrame = runAnimations[index].getKeyFrame(stateTime);
                 break;
 
             case ATTACK:
-                currentFrame =
-                        attackAnimations[index].getKeyFrame(
-                                stateTime,
-                                false);
+                currentFrame = attackAnimations[index].getKeyFrame(
+                        stateTime,
+                        false);
                 break;
 
             case HURT:
-                currentFrame =
-                        hurtAnimations[index].getKeyFrame(
-                                stateTime,
-                                false);
+                currentFrame = hurtAnimations[index].getKeyFrame(
+                        stateTime,
+                        false);
                 break;
 
             case DEAD:
-                currentFrame =
-                        deathAnimations[index].getKeyFrame(
-                                deathElapsed,
-                                false);
+                currentFrame = deathAnimations[index].getKeyFrame(
+                        deathElapsed,
+                        false);
                 break;
 
             case IDLE:
             default:
-                currentFrame =
-                        idleAnimations[index].getKeyFrame(stateTime);
+                currentFrame = idleAnimations[index].getKeyFrame(stateTime);
                 break;
         }
 
@@ -896,11 +878,9 @@ public class Slime {
     // wait briefly, then fade its body and shadow out.
     private float getCorpseAlpha(int directionIndex) {
 
-        float deathAnimationDuration =
-                deathAnimations[directionIndex].getAnimationDuration();
+        float deathAnimationDuration = deathAnimations[directionIndex].getAnimationDuration();
 
-        float fadeStartTime =
-                deathAnimationDuration + DEATH_FADE_DELAY;
+        float fadeStartTime = deathAnimationDuration + DEATH_FADE_DELAY;
 
         if (deathElapsed <= fadeStartTime) {
             return 1f;
@@ -917,9 +897,9 @@ public class Slime {
 
         float barWidth = 18f;
         float barHeight = 2f;
-        float barBorder = 0.5f;
+        float barBorder = 0.2f;
         float barX = x - barWidth / 2f;
-        float barY = y + 30f;
+        float barY = y + 15f;
         float healthRatio = health / (float) MAX_HEALTH;
 
         // Dark outline.
