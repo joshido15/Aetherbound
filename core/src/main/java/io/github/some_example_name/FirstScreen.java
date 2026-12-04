@@ -22,6 +22,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 
 public class FirstScreen implements Screen {
@@ -42,6 +43,16 @@ public class FirstScreen implements Screen {
     private static final float CAMERA_SHAKE_DURATION = 0.12f;
     private static final float CAMERA_SHAKE_INTENSITY = 2.5f;
 
+    // Enemy spawning for gameplay testing.
+    private static final float SLIME_SPAWN_INTERVAL = 12f;
+    private static final int MAX_ALIVE_SLIMES = 6;
+    private static final int SLIME_SPAWN_ATTEMPTS = 24;
+    private static final float SLIME_SPAWN_MIN_DISTANCE = 150f;
+    private static final float SLIME_SPAWN_MAX_DISTANCE = 230f;
+    private static final float SLIME_MIN_SEPARATION = 64f;
+    private static final float WORLD_MIN = 40f;
+    private static final float WORLD_MAX = 984f;
+
     private static final boolean SHOW_COLLISION = true;
 
     private SpriteBatch batch;
@@ -54,7 +65,8 @@ public class FirstScreen implements Screen {
     private OrthogonalTiledMapRenderer mapRenderer;
 
     private Player player;
-    private Slime slime;
+    private final List<Slime> slimes = new ArrayList<>();
+    private float slimeSpawnTimer;
 
     private MapCollision mapCollision;
 
@@ -68,12 +80,19 @@ public class FirstScreen implements Screen {
 
         float y;
         TiledMapTileMapObject tree;
-        int actor;
+        Slime slime;
+        boolean player;
 
-        RenderItem(float y, TiledMapTileMapObject tree, int actor) {
+        RenderItem(
+                float y,
+                TiledMapTileMapObject tree,
+                Slime slime,
+                boolean player) {
+
             this.y = y;
             this.tree = tree;
-            this.actor = actor;
+            this.slime = slime;
+            this.player = player;
         }
     }
 
@@ -117,17 +136,15 @@ public class FirstScreen implements Screen {
         player = new Player();
         player.setPosition(512f, 512f);
 
-        // Slime
-        slime = new Slime();
-        slime.setPosition(650f, 512f);
-
         // Map collision
         mapCollision = new MapCollision(
                 map,
                 "Object Layer 1");
 
         player.setMapCollision(mapCollision);
-        slime.setMapCollision(mapCollision);
+
+        // Start with one slime. Additional slimes spawn gradually during testing.
+        spawnSlimeAt(650f, 512f);
 
         // Mouse wheel zoom
         previousInputProcessor = Gdx.input.getInputProcessor();
@@ -162,12 +179,7 @@ public class FirstScreen implements Screen {
 
         player.update(delta);
 
-        slime.update(delta, player);
-
-        // A registered slime hit triggers a short camera shake.
-        if (slime.consumeHurtEvent()) {
-            cameraShakeTimer = CAMERA_SHAKE_DURATION;
-        }
+        updateSlimes(delta);
 
         // Smooth camera follow
         float smooth = 1f - (float) Math.exp(
@@ -230,6 +242,124 @@ public class FirstScreen implements Screen {
         }
     }
 
+    // SLIME SPAWNING + UPDATES
+
+    private void updateSlimes(float delta) {
+
+        // Spawn one additional enemy at each interval, up to the active limit.
+        slimeSpawnTimer += delta;
+
+        if (slimeSpawnTimer >= SLIME_SPAWN_INTERVAL
+                && countLivingSlimes() < MAX_ALIVE_SLIMES) {
+
+            if (spawnSlimeNearPlayer()) {
+                slimeSpawnTimer = 0f;
+            } else {
+                // Retry soon if all attempted locations were blocked.
+                slimeSpawnTimer = SLIME_SPAWN_INTERVAL - 2f;
+            }
+        }
+
+        Iterator<Slime> iterator = slimes.iterator();
+
+        while (iterator.hasNext()) {
+
+            Slime currentSlime = iterator.next();
+
+            currentSlime.update(delta, player);
+
+            // Any slime taking a registered hit triggers the camera shake.
+            if (currentSlime.consumeHurtEvent()) {
+                cameraShakeTimer = CAMERA_SHAKE_DURATION;
+            }
+
+            // Remove the corpse only after its death animation and fade finish.
+            if (currentSlime.isCorpseExpired()) {
+                currentSlime.dispose();
+                iterator.remove();
+            }
+        }
+    }
+
+    private int countLivingSlimes() {
+
+        int count = 0;
+
+        for (Slime currentSlime : slimes) {
+
+            if (!currentSlime.isDead()) {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private void spawnSlimeAt(float x, float y) {
+
+        Slime newSlime = new Slime();
+
+        newSlime.setMapCollision(mapCollision);
+        newSlime.setPosition(x, y);
+
+        slimes.add(newSlime);
+    }
+
+    // Spawn around the player's current area, but not directly beside them.
+    // Candidate points are checked against map collision and existing slimes.
+    private boolean spawnSlimeNearPlayer() {
+
+        for (int attempt = 0; attempt < SLIME_SPAWN_ATTEMPTS; attempt++) {
+
+            float angle = MathUtils.random(0f, MathUtils.PI2);
+            float distance = MathUtils.random(
+                    SLIME_SPAWN_MIN_DISTANCE,
+                    SLIME_SPAWN_MAX_DISTANCE);
+
+            float spawnX = player.getX()
+                    + (float) Math.cos(angle) * distance;
+
+            float spawnY = player.getY()
+                    + (float) Math.sin(angle) * distance;
+
+            if (spawnX < WORLD_MIN || spawnX > WORLD_MAX
+                    || spawnY < WORLD_MIN || spawnY > WORLD_MAX) {
+                continue;
+            }
+
+            if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) {
+                continue;
+            }
+
+            if (isTooCloseToExistingSlime(spawnX, spawnY)) {
+                continue;
+            }
+
+            spawnSlimeAt(spawnX, spawnY);
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean isTooCloseToExistingSlime(float x, float y) {
+
+        for (Slime currentSlime : slimes) {
+
+            float dx = currentSlime.getX() - x;
+            float dy = currentSlime.getY() - y;
+
+            float distanceSquared = dx * dx + dy * dy;
+
+            if (distanceSquared
+                    < SLIME_MIN_SEPARATION * SLIME_MIN_SEPARATION) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // NON-TREE OBJECTS
 
     private void renderNonTreeObjects(String layerName) {
@@ -267,7 +397,7 @@ public class FirstScreen implements Screen {
 
         List<RenderItem> items = new ArrayList<>();
 
-        // Add trees
+        // Add trees.
         for (MapObject object : layer.getObjects()) {
 
             if (object instanceof TiledMapTileMapObject) {
@@ -279,14 +409,28 @@ public class FirstScreen implements Screen {
                     items.add(new RenderItem(
                             tileObject.getY(),
                             tileObject,
-                            -1));
+                            null,
+                            false));
                 }
             }
         }
 
-        // Add player and slime
-        items.add(new RenderItem(player.getY(), null, 0));
-        items.add(new RenderItem(slime.getY(), null, 1));
+        // Add the player.
+        items.add(new RenderItem(
+                player.getY(),
+                null,
+                null,
+                true));
+
+        // Add every living slime and every corpse that is still fading.
+        for (Slime currentSlime : slimes) {
+
+            items.add(new RenderItem(
+                    currentSlime.getY(),
+                    null,
+                    currentSlime,
+                    false));
+        }
 
         // Higher Y values are drawn first.
         items.sort(
@@ -299,13 +443,13 @@ public class FirstScreen implements Screen {
 
                 drawTileObject(item.tree);
 
-            } else if (item.actor == 0) {
+            } else if (item.player) {
 
                 player.render(batch);
 
-            } else if (item.actor == 1) {
+            } else if (item.slime != null) {
 
-                slime.render(batch);
+                item.slime.render(batch);
             }
         }
     }
@@ -377,8 +521,11 @@ public class FirstScreen implements Screen {
         if (player != null)
             player.dispose();
 
-        if (slime != null)
-            slime.dispose();
+        for (Slime currentSlime : slimes) {
+            currentSlime.dispose();
+        }
+
+        slimes.clear();
 
         if (batch != null)
             batch.dispose();
