@@ -47,8 +47,8 @@ public class Slime {
 
     // Compact knife hitbox positioned just ahead of the player's current position.
     // This is deliberately short because the player already lunges during attacks.
-    private static final float PLAYER_ATTACK_BOX_FORWARD_OFFSET = 15f;
-    private static final float PLAYER_ATTACK_BOX_HALF_LENGTH = 15f;
+    private static final float PLAYER_ATTACK_BOX_FORWARD_OFFSET = 7.5f;
+    private static final float PLAYER_ATTACK_BOX_HALF_LENGTH = 7.5f;
     private static final float PLAYER_ATTACK_BOX_HALF_WIDTH = 10f;
 
     private Texture idleTexture;
