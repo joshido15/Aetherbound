@@ -38,9 +38,11 @@ public class Slime {
     private static final int MAX_HEALTH = 100;
     private static final int PLAYER_DAMAGE = 25;
 
-    // Combat hurtbox matches the full 64x64 slime body sprite.
-    private static final float SLIME_HURTBOX_HALF_WIDTH = FRAME_WIDTH / 2f;
-    private static final float SLIME_HURTBOX_HALF_HEIGHT = FRAME_HEIGHT / 2f;
+    // Compact 20x20 combat hurtbox centered on the slime's position.
+    // Half-width/height are 10, so the box extends 10 pixels from the center
+    // in each direction. This is separate from the visible 64x64 sprite.
+    private static final float SLIME_HURTBOX_HALF_WIDTH = 10f;
+    private static final float SLIME_HURTBOX_HALF_HEIGHT = 10f;
 
     // Compact knife hitbox positioned just ahead of the player's current position.
     // This is deliberately short because the player already lunges during attacks.
@@ -485,7 +487,7 @@ public class Slime {
         float dx = x - attackCenterX;
         float dy = y - attackCenterY;
 
-        // SAT: test the slime's 64x64 body rectangle against the
+        // SAT: test the slime's centered 20x20 hurtbox against the
         // player's short, direction-facing knife hitbox.
         float slimeRadiusOnX =
                 SLIME_HURTBOX_HALF_WIDTH;
