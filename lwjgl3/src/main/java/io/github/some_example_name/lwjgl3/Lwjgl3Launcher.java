@@ -37,7 +37,11 @@ public class Lwjgl3Launcher {
                 displayMode.width,
                 displayMode.height);
 
+        // No title bar, minimize/maximize/close buttons, or resize border.
         configuration.setDecorated(false);
+        configuration.setResizable(false);
+
+        // Position the borderless window at the top-left of the monitor.
         configuration.setWindowPosition(0, 0);
         //// You can change these files; they are in lwjgl3/src/main/resources/ .
         //// They can also be loaded from the root of assets/ .
