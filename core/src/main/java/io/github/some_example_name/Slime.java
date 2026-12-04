@@ -18,6 +18,9 @@ public class Slime {
     private static final float ATTACK_FRAME_DURATION = 0.10f;
     private static final float HURT_FRAME_DURATION = 0.10f;
     private static final float DEATH_FRAME_DURATION = 0.12f;
+    private static final float HURT_FLASH_DURATION = 0.075f;
+    private static final float KNOCKBACK_SPEED = 170f;
+    private static final float KNOCKBACK_DURATION = 0.13f;
 
     private static final float DETECTION_RANGE = 200f;
     private static final float ATTACK_RANGE = 30f;
@@ -42,6 +45,8 @@ public class Slime {
     private Texture runTexture;
     private Texture attackTexture;
     private Texture hurtTexture;
+    private Texture whiteHurtTexture;
+    private TextureRegion[][] whiteHurtFrames;
     private Texture deathTexture;
     private Texture shadowTexture;
     private Texture healthBarPixel;
@@ -68,6 +73,11 @@ public class Slime {
     private float deathElapsed;
     private float roamTimer;
     private float attackTimer;
+    private float knockbackTimer;
+    private float knockbackX;
+    private float knockbackY;
+
+    private boolean hurtEvent;
 
     private int health = MAX_HEALTH;
     private int lastHitAttackSequence;
@@ -109,6 +119,11 @@ public class Slime {
         runTexture = loadTexture("Enemies/Slime1/Run.png");
         attackTexture = loadTexture("Enemies/Slime1/Attack.png");
         hurtTexture = loadTexture("Enemies/Slime1/Hurt.png");
+        whiteHurtTexture = createWhiteAlphaTexture("Enemies/Slime1/Hurt.png");
+        whiteHurtFrames = TextureRegion.split(
+                whiteHurtTexture,
+                FRAME_WIDTH,
+                FRAME_HEIGHT);
         deathTexture = loadTexture("Enemies/Slime1/Death.png");
 
         shadowTexture = loadTexture(
@@ -189,6 +204,38 @@ public class Slime {
         return texture;
     }
 
+    // Creates a white copy of a sprite sheet while preserving transparency.
+    // This produces a true white flash instead of merely tinting the sprite.
+    private Texture createWhiteAlphaTexture(String path) {
+
+        Pixmap source = new Pixmap(com.badlogic.gdx.Gdx.files.internal(path));
+
+        Pixmap white = new Pixmap(
+                source.getWidth(),
+                source.getHeight(),
+                Pixmap.Format.RGBA8888);
+
+        for (int py = 0; py < source.getHeight(); py++) {
+            for (int px = 0; px < source.getWidth(); px++) {
+
+                int sourcePixel = source.getPixel(px, py);
+                int alpha = sourcePixel & 0x000000ff;
+
+                white.drawPixel(px, py, 0xffffff00 | alpha);
+            }
+        }
+
+        Texture texture = new Texture(white);
+        texture.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        source.dispose();
+        white.dispose();
+
+        return texture;
+    }
+
     private void createAnimations(
             Texture texture,
             Animation<TextureRegion>[] animations,
@@ -258,6 +305,13 @@ public class Slime {
         return dead;
     }
 
+    // FirstScreen consumes this once to trigger a camera shake.
+    public boolean consumeHurtEvent() {
+        boolean happened = hurtEvent;
+        hurtEvent = false;
+        return happened;
+    }
+
     public void update(float delta, Player player) {
 
         if (delta <= 0f) {
@@ -286,6 +340,7 @@ public class Slime {
         // Pause movement while the hurt animation plays.
         if (state == State.HURT) {
 
+            applyKnockback(delta);
             stateTime += delta;
 
             if (stateTime >= hurtAnimations[direction.ordinal()]
@@ -424,6 +479,23 @@ public class Slime {
 
         health = Math.max(0, health - amount);
         healthBarVisible = true;
+        hurtEvent = true;
+
+        // Push the slime away from the player's attack.
+        float awayX = x - source.getX();
+        float awayY = y - source.getY();
+        float awayLength = (float) Math.sqrt(
+                awayX * awayX + awayY * awayY);
+
+        if (awayLength > 0.001f) {
+            knockbackX = awayX / awayLength;
+            knockbackY = awayY / awayLength;
+        } else {
+            knockbackX = source.getAttackDirectionX();
+            knockbackY = source.getAttackDirectionY();
+        }
+
+        knockbackTimer = KNOCKBACK_DURATION;
 
         // Face the attacker during the hurt/death animation.
         faceTarget(
@@ -534,6 +606,42 @@ public class Slime {
         }
     }
 
+    // Short knockback that still respects map collision.
+    private void applyKnockback(float delta) {
+
+        if (knockbackTimer <= 0f) {
+            return;
+        }
+
+        float step = Math.min(delta, knockbackTimer);
+        float distance = KNOCKBACK_SPEED * step;
+
+        float moveX = knockbackX * distance;
+        float moveY = knockbackY * distance;
+
+        float nextX = x + moveX;
+        float nextY = y + moveY;
+
+        if (canMoveTo(nextX, nextY)) {
+
+            x = nextX;
+            y = nextY;
+
+        } else {
+
+            // Slide along a wall if the full knockback direction is blocked.
+            if (canMoveTo(x + moveX, y)) {
+                x += moveX;
+            }
+
+            if (canMoveTo(x, y + moveY)) {
+                y += moveY;
+            }
+        }
+
+        knockbackTimer -= step;
+    }
+
     private boolean canMoveTo(float targetX, float targetY) {
 
         return mapCollision == null
@@ -625,13 +733,27 @@ public class Slime {
                 32f,
                 18f);
 
-        // Slime body.
-        batch.draw(
-                currentFrame,
-                x - FRAME_WIDTH / 2f,
-                y - FRAME_HEIGHT / 2f,
-                FRAME_WIDTH,
-                FRAME_HEIGHT);
+        // Flash the first hurt frame completely white, preserving transparency.
+        if (state == State.HURT && stateTime < HURT_FLASH_DURATION) {
+
+            TextureRegion whiteFrame = whiteHurtFrames[index][0];
+
+            batch.draw(
+                    whiteFrame,
+                    x - FRAME_WIDTH / 2f,
+                    y - FRAME_HEIGHT / 2f,
+                    FRAME_WIDTH,
+                    FRAME_HEIGHT);
+
+        } else {
+
+            batch.draw(
+                    currentFrame,
+                    x - FRAME_WIDTH / 2f,
+                    y - FRAME_HEIGHT / 2f,
+                    FRAME_WIDTH,
+                    FRAME_HEIGHT);
+        }
 
         if (healthBarVisible && !dead) {
             renderHealthBar(batch);
@@ -684,6 +806,7 @@ public class Slime {
         runTexture.dispose();
         attackTexture.dispose();
         hurtTexture.dispose();
+        whiteHurtTexture.dispose();
         deathTexture.dispose();
         shadowTexture.dispose();
         healthBarPixel.dispose();
