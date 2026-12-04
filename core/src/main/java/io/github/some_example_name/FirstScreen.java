@@ -37,6 +37,7 @@ public class FirstScreen implements Screen {
     private static final float MIN_ZOOM = 0.5f;
     private static final float MAX_ZOOM = 2.5f;
     private static final float ZOOM_SPEED = 0.1f;
+    private static final float DEFAULT_CAMERA_ZOOM = 0.8f;
 
     private static final float CAMERA_SHAKE_DURATION = 0.12f;
     private static final float CAMERA_SHAKE_INTENSITY = 2.5f;
@@ -96,6 +97,9 @@ public class FirstScreen implements Screen {
                 VIEW_WIDTH / 2f,
                 VIEW_HEIGHT / 2f,
                 0f);
+
+        // Start with a closer view of the game world.
+        camera.zoom = DEFAULT_CAMERA_ZOOM;
 
         cameraFollowX = camera.position.x;
         cameraFollowY = camera.position.y;
