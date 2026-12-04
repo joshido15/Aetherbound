@@ -38,9 +38,15 @@ public class Slime {
     private static final int MAX_HEALTH = 100;
     private static final int PLAYER_DAMAGE = 25;
 
-    // The player's knife must be in range and facing the slime.
-    private static final float PLAYER_ATTACK_RANGE = 82f;
-    private static final float PLAYER_ATTACK_DOT_THRESHOLD = 0.35f;
+    // Combat hurtbox matches the full 64x64 slime body sprite.
+    private static final float SLIME_HURTBOX_HALF_WIDTH = FRAME_WIDTH / 2f;
+    private static final float SLIME_HURTBOX_HALF_HEIGHT = FRAME_HEIGHT / 2f;
+
+    // Compact knife hitbox positioned just ahead of the player's current position.
+    // This is deliberately short because the player already lunges during attacks.
+    private static final float PLAYER_ATTACK_BOX_FORWARD_OFFSET = 15f;
+    private static final float PLAYER_ATTACK_BOX_HALF_LENGTH = 15f;
+    private static final float PLAYER_ATTACK_BOX_HALF_WIDTH = 10f;
 
     private Texture idleTexture;
     private Texture walkTexture;
@@ -462,24 +468,66 @@ public class Slime {
             return;
         }
 
-        float dx = x - player.getX();
-        float dy = y - player.getY();
+        float directionX = player.getAttackDirectionX();
+        float directionY = player.getAttackDirectionY();
 
-        float attackX = player.getAttackDirectionX();
-        float attackY = player.getAttackDirectionY();
+        // The attack direction is normalized by Player.
+        // Build a small oriented rectangle in front of the player.
+        float sideX = -directionY;
+        float sideY = directionX;
 
-        // Measure the slime's position relative to the player's attack direction.
-        // Forward distance determines reach; lateral distance determines width.
-        float forwardDistance = dx * attackX + dy * attackY;
-        float lateralDistance = Math.abs(
-                dx * -attackY + dy * attackX);
+        float attackCenterX = player.getX()
+                + directionX * PLAYER_ATTACK_BOX_FORWARD_OFFSET;
 
-        // The player lunges during the attack animation, so evaluate every
-        // active frame rather than only the frame when the swing begins.
-        // A small negative forward allowance supports overlapping sprites.
-        if (forwardDistance < -15f
-                || forwardDistance > PLAYER_ATTACK_RANGE + 10f
-                || lateralDistance > 38f) {
+        float attackCenterY = player.getY()
+                + directionY * PLAYER_ATTACK_BOX_FORWARD_OFFSET;
+
+        float dx = x - attackCenterX;
+        float dy = y - attackCenterY;
+
+        // SAT: test the slime's 64x64 body rectangle against the
+        // player's short, direction-facing knife hitbox.
+        float slimeRadiusOnX =
+                SLIME_HURTBOX_HALF_WIDTH;
+
+        float attackRadiusOnX =
+                PLAYER_ATTACK_BOX_HALF_LENGTH * Math.abs(directionX)
+                + PLAYER_ATTACK_BOX_HALF_WIDTH * Math.abs(sideX);
+
+        if (Math.abs(dx) > slimeRadiusOnX + attackRadiusOnX) {
+            return;
+        }
+
+        float slimeRadiusOnY =
+                SLIME_HURTBOX_HALF_HEIGHT;
+
+        float attackRadiusOnY =
+                PLAYER_ATTACK_BOX_HALF_LENGTH * Math.abs(directionY)
+                + PLAYER_ATTACK_BOX_HALF_WIDTH * Math.abs(sideY);
+
+        if (Math.abs(dy) > slimeRadiusOnY + attackRadiusOnY) {
+            return;
+        }
+
+        float forwardDistance = dx * directionX + dy * directionY;
+
+        float slimeRadiusOnForward =
+                SLIME_HURTBOX_HALF_WIDTH * Math.abs(directionX)
+                + SLIME_HURTBOX_HALF_HEIGHT * Math.abs(directionY);
+
+        if (Math.abs(forwardDistance)
+                > PLAYER_ATTACK_BOX_HALF_LENGTH + slimeRadiusOnForward) {
+            return;
+        }
+
+        float sideDistance = dx * sideX + dy * sideY;
+
+        float slimeRadiusOnSide =
+                SLIME_HURTBOX_HALF_WIDTH * Math.abs(sideX)
+                + SLIME_HURTBOX_HALF_HEIGHT * Math.abs(sideY);
+
+        if (Math.abs(sideDistance)
+                > PLAYER_ATTACK_BOX_HALF_WIDTH + slimeRadiusOnSide) {
             return;
         }
 
