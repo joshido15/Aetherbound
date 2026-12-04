@@ -917,18 +917,19 @@ public class Slime {
 
         float barWidth = 18f;
         float barHeight = 2f;
+        float barBorder = 0.5f;
         float barX = x - barWidth / 2f;
-        float barY = y + 36f;
+        float barY = y + 30f;
         float healthRatio = health / (float) MAX_HEALTH;
 
         // Dark outline.
         batch.setColor(0.05f, 0.05f, 0.05f, 1f);
         batch.draw(
                 healthBarPixel,
-                barX - 1f,
-                barY - 1f,
-                barWidth + 2f,
-                barHeight + 2f);
+                barX - barBorder,
+                barY - barBorder,
+                barWidth + barBorder * 2f,
+                barHeight + barBorder * 2f);
 
         // Red background.
         batch.setColor(0.65f, 0.12f, 0.12f, 1f);
