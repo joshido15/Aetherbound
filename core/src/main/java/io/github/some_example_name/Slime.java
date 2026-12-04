@@ -320,8 +320,10 @@ public class Slime {
 
         delta = Math.min(delta, 0.05f);
 
+        // Apply the final hit's knockback while the death animation plays.
         // Keep the final death frame on screen after the animation ends.
         if (dead) {
+            applyKnockback(delta);
             deathElapsed += delta;
             return;
         }
