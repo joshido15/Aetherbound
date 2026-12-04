@@ -915,8 +915,8 @@ public class Slime {
 
     private void renderHealthBar(SpriteBatch batch) {
 
-        float barWidth = 42f;
-        float barHeight = 5f;
+        float barWidth = 30f;
+        float barHeight = 3f;
         float barX = x - barWidth / 2f;
         float barY = y + 36f;
         float healthRatio = health / (float) MAX_HEALTH;
