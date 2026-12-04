@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 
 public class Slime {
@@ -539,6 +540,54 @@ public class Slime {
 
         lastHitAttackSequence = currentSequence;
         takeDamage(PLAYER_DAMAGE, player);
+    }
+
+    // DEBUG: draw the exact centered 12x10 enemy combat hurtbox.
+    public void debugDrawHurtbox(ShapeRenderer renderer) {
+
+        renderer.setColor(1f, 0.2f, 0.2f, 1f);
+        renderer.rect(
+                x - SLIME_HURTBOX_HALF_WIDTH,
+                y - SLIME_HURTBOX_HALF_HEIGHT,
+                SLIME_HURTBOX_HALF_WIDTH * 2f,
+                SLIME_HURTBOX_HALF_HEIGHT * 2f);
+    }
+
+    // DEBUG: draw the same oriented attack rectangle used by checkPlayerAttack.
+    // It is visible only while the player is performing a knife attack.
+    public static void debugDrawPlayerAttackHitbox(
+            ShapeRenderer renderer,
+            Player player) {
+
+        if (player == null || !player.isAttacking()) {
+            return;
+        }
+
+        float directionX = player.getAttackDirectionX();
+        float directionY = player.getAttackDirectionY();
+
+        float angle = (float) Math.toDegrees(
+                Math.atan2(directionY, directionX));
+
+        float centerX = player.getX()
+                + directionX * PLAYER_ATTACK_BOX_FORWARD_OFFSET;
+        float centerY = player.getY()
+                + directionY * PLAYER_ATTACK_BOX_FORWARD_OFFSET;
+
+        float width = PLAYER_ATTACK_BOX_HALF_LENGTH * 2f;
+        float height = PLAYER_ATTACK_BOX_HALF_WIDTH * 2f;
+
+        renderer.setColor(1f, 0.9f, 0.1f, 1f);
+        renderer.rect(
+                centerX - PLAYER_ATTACK_BOX_HALF_LENGTH,
+                centerY - PLAYER_ATTACK_BOX_HALF_WIDTH,
+                PLAYER_ATTACK_BOX_HALF_LENGTH,
+                PLAYER_ATTACK_BOX_HALF_WIDTH,
+                width,
+                height,
+                1f,
+                1f,
+                angle);
     }
 
     private void takeDamage(int amount, Player source) {
