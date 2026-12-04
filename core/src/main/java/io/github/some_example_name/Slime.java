@@ -18,6 +18,8 @@ public class Slime {
     private static final float ATTACK_FRAME_DURATION = 0.10f;
     private static final float HURT_FRAME_DURATION = 0.10f;
     private static final float DEATH_FRAME_DURATION = 0.12f;
+    private static final float DEATH_FADE_DELAY = 1.0f;
+    private static final float DEATH_FADE_DURATION = 2.0f;
     private static final float HURT_FLASH_DURATION = 0.075f;
     private static final float KNOCKBACK_SPEED = 170f;
     private static final float KNOCKBACK_DURATION = 0.13f;
@@ -727,6 +729,16 @@ public class Slime {
                 break;
         }
 
+        // Fade the corpse only after its full death animation has finished.
+        float corpseAlpha = dead ? getCorpseAlpha(index) : 1f;
+
+        if (dead && corpseAlpha <= 0f) {
+            return;
+        }
+
+        // Apply the same opacity to the body and its shadow.
+        batch.setColor(1f, 1f, 1f, corpseAlpha);
+
         // Shadow stays beneath the slime.
         batch.draw(
                 shadow,
@@ -757,9 +769,33 @@ public class Slime {
                     FRAME_HEIGHT);
         }
 
+        // Restore the batch color so other game objects render normally.
+        batch.setColor(1f, 1f, 1f, 1f);
+
         if (healthBarVisible && !dead) {
             renderHealthBar(batch);
         }
+    }
+
+    // Keep the corpse fully visible through the death animation,
+    // wait briefly, then fade its body and shadow out.
+    private float getCorpseAlpha(int directionIndex) {
+
+        float deathAnimationDuration =
+                deathAnimations[directionIndex].getAnimationDuration();
+
+        float fadeStartTime =
+                deathAnimationDuration + DEATH_FADE_DELAY;
+
+        if (deathElapsed <= fadeStartTime) {
+            return 1f;
+        }
+
+        float fadeElapsed = deathElapsed - fadeStartTime;
+
+        return Math.max(
+                0f,
+                1f - fadeElapsed / DEATH_FADE_DURATION);
     }
 
     private void renderHealthBar(SpriteBatch batch) {
