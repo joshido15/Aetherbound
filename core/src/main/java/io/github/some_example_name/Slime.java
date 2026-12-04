@@ -1,6 +1,6 @@
-
 package io.github.some_example_name;
 
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -16,6 +16,8 @@ public class Slime {
     private static final float WALK_FRAME_DURATION = 0.12f;
     private static final float RUN_FRAME_DURATION = 0.09f;
     private static final float ATTACK_FRAME_DURATION = 0.10f;
+    private static final float HURT_FRAME_DURATION = 0.10f;
+    private static final float DEATH_FRAME_DURATION = 0.12f;
 
     private static final float DETECTION_RANGE = 200f;
     private static final float ATTACK_RANGE = 30f;
@@ -27,16 +29,29 @@ public class Slime {
 
     private static final float ATTACK_COOLDOWN = 0.7f;
 
+    // Slime health and incoming player damage.
+    private static final int MAX_HEALTH = 100;
+    private static final int PLAYER_DAMAGE = 25;
+
+    // The player's knife must be in range and facing the slime.
+    private static final float PLAYER_ATTACK_RANGE = 82f;
+    private static final float PLAYER_ATTACK_DOT_THRESHOLD = 0.35f;
+
     private Texture idleTexture;
     private Texture walkTexture;
     private Texture runTexture;
     private Texture attackTexture;
+    private Texture hurtTexture;
+    private Texture deathTexture;
     private Texture shadowTexture;
+    private Texture healthBarPixel;
 
     private Animation<TextureRegion>[] idleAnimations;
     private Animation<TextureRegion>[] walkAnimations;
     private Animation<TextureRegion>[] runAnimations;
     private Animation<TextureRegion>[] attackAnimations;
+    private Animation<TextureRegion>[] hurtAnimations;
+    private Animation<TextureRegion>[] deathAnimations;
 
     private TextureRegion shadow;
 
@@ -50,11 +65,17 @@ public class Slime {
     private float targetY;
 
     private float stateTime;
+    private float deathElapsed;
     private float roamTimer;
     private float attackTimer;
 
+    private int health = MAX_HEALTH;
+    private int lastPlayerAttackSequence;
+    private boolean healthBarVisible;
+
     private boolean attacking;
     private boolean chasing;
+    private boolean dead;
 
     private MapCollision mapCollision;
 
@@ -62,11 +83,15 @@ public class Slime {
         IDLE,
         WALK,
         RUN,
-        ATTACK
+        ATTACK,
+        HURT,
+        DEAD
     }
 
     private State state = State.IDLE;
 
+    // Row order in every four-row sheet:
+    // 0 = Down, 1 = Up, 2 = Left, 3 = Right.
     public enum Direction {
         FRONT,
         BACK,
@@ -79,52 +104,122 @@ public class Slime {
     @SuppressWarnings("unchecked")
     public Slime() {
 
-        idleTexture = new Texture("Enemies/Slime1/Idle.png");
-        walkTexture = new Texture("Enemies/Slime1/Walk.png");
-        runTexture = new Texture("Enemies/Slime1/Run.png");
-        attackTexture = new Texture("Enemies/Slime1/Attack.png");
+        idleTexture = loadTexture("Enemies/Slime1/Idle.png");
+        walkTexture = loadTexture("Enemies/Slime1/Walk.png");
+        runTexture = loadTexture("Enemies/Slime1/Run.png");
+        attackTexture = loadTexture("Enemies/Slime1/Attack.png");
+        hurtTexture = loadTexture("Enemies/Slime1/Hurt.png");
+        deathTexture = loadTexture("Enemies/Slime1/Death.png");
 
-        shadowTexture = new Texture("Enemies/Slime1/Shadows/Shadow.png");
+        shadowTexture = loadTexture(
+                "Enemies/Slime1/Shadows/Shadow.png");
 
         idleAnimations = new Animation[4];
         walkAnimations = new Animation[4];
         runAnimations = new Animation[4];
         attackAnimations = new Animation[4];
+        hurtAnimations = new Animation[4];
+        deathAnimations = new Animation[4];
 
-        createAnimations(idleTexture, idleAnimations,
-                IDLE_FRAME_DURATION);
+        createAnimations(
+                idleTexture,
+                idleAnimations,
+                IDLE_FRAME_DURATION,
+                6,
+                Animation.PlayMode.LOOP);
 
-        createAnimations(walkTexture, walkAnimations,
-                WALK_FRAME_DURATION);
+        createAnimations(
+                walkTexture,
+                walkAnimations,
+                WALK_FRAME_DURATION,
+                8,
+                Animation.PlayMode.LOOP);
 
-        createAnimations(runTexture, runAnimations,
-                RUN_FRAME_DURATION);
+        createAnimations(
+                runTexture,
+                runAnimations,
+                RUN_FRAME_DURATION,
+                8,
+                Animation.PlayMode.LOOP);
 
-        createAnimations(attackTexture, attackAnimations,
-                ATTACK_FRAME_DURATION);
+        createAnimations(
+                attackTexture,
+                attackAnimations,
+                ATTACK_FRAME_DURATION,
+                10,
+                Animation.PlayMode.NORMAL);
+
+        createAnimations(
+                hurtTexture,
+                hurtAnimations,
+                HURT_FRAME_DURATION,
+                5,
+                Animation.PlayMode.NORMAL);
+
+        createAnimations(
+                deathTexture,
+                deathAnimations,
+                DEATH_FRAME_DURATION,
+                10,
+                Animation.PlayMode.NORMAL);
 
         shadow = new TextureRegion(shadowTexture);
+
+        // A 1x1 white texture is stretched to draw the slime's HP bar.
+        Pixmap pixel = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixel.setColor(1f, 1f, 1f, 1f);
+        pixel.fill();
+
+        healthBarPixel = new Texture(pixel);
+        healthBarPixel.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        pixel.dispose();
     }
 
-    @SuppressWarnings("unchecked")
+    private Texture loadTexture(String path) {
+
+        Texture texture = new Texture(path);
+
+        texture.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        return texture;
+    }
+
     private void createAnimations(
             Texture texture,
             Animation<TextureRegion>[] animations,
-            float frameDuration) {
+            float frameDuration,
+            int expectedColumns,
+            Animation.PlayMode playMode) {
 
         TextureRegion[][] frames = TextureRegion.split(
                 texture,
                 FRAME_WIDTH,
                 FRAME_HEIGHT);
 
-        for (int i = 0; i < 4; i++) {
+        if (frames.length != 4) {
+            throw new IllegalArgumentException(
+                    "Invalid slime sprite sheet: expected 4 rows.");
+        }
 
-            animations[i] = new Animation<>(
+        for (int row = 0; row < 4; row++) {
+
+            if (frames[row].length != expectedColumns) {
+                throw new IllegalArgumentException(
+                        "Invalid slime sprite sheet row " + (row + 1)
+                                + ": expected " + expectedColumns
+                                + " columns, found " + frames[row].length);
+            }
+
+            animations[row] = new Animation<>(
                     frameDuration,
-                    frames[i]);
+                    frames[row]);
 
-            animations[i].setPlayMode(
-                    Animation.PlayMode.LOOP);
+            animations[row].setPlayMode(playMode);
         }
     }
 
@@ -151,17 +246,56 @@ public class Slime {
         return y;
     }
 
+    public int getHealth() {
+        return health;
+    }
+
+    public int getMaxHealth() {
+        return MAX_HEALTH;
+    }
+
+    public boolean isDead() {
+        return dead;
+    }
+
     public void update(float delta, Player player) {
 
-        if (player == null) {
+        if (delta <= 0f) {
             return;
         }
 
-        // Prevent unusually large movement after a lag spike.
         delta = Math.min(delta, 0.05f);
 
+        // Keep the final death frame on screen after the animation ends.
+        if (dead) {
+            deathElapsed += delta;
+            return;
+        }
+
         if (attackTimer > 0f) {
-            attackTimer -= delta;
+            attackTimer = Math.max(0f, attackTimer - delta);
+        }
+
+        // Check each player swing once, not once per rendered frame.
+        checkPlayerAttack(player);
+
+        if (dead) {
+            return;
+        }
+
+        // Pause movement while the hurt animation plays.
+        if (state == State.HURT) {
+
+            stateTime += delta;
+
+            if (stateTime >= hurtAnimations[direction.ordinal()]
+                    .getAnimationDuration()) {
+
+                state = State.IDLE;
+                stateTime = 0f;
+            }
+
+            return;
         }
 
         float dx = player.getX() - x;
@@ -169,7 +303,6 @@ public class Slime {
 
         float distance = (float) Math.sqrt(dx * dx + dy * dy);
 
-        // Keep the slime from chasing too far from its spawn.
         float spawnDx = x - spawnX;
         float spawnDy = y - spawnY;
 
@@ -177,6 +310,7 @@ public class Slime {
                 spawnDx * spawnDx +
                         spawnDy * spawnDy);
 
+        // Finish the slime's current attack before choosing another action.
         if (attacking) {
 
             stateTime += delta;
@@ -193,7 +327,7 @@ public class Slime {
             return;
         }
 
-        // Detect player.
+        // Detect the player and start chasing.
         if (!player.isDead()
                 && distance <= DETECTION_RANGE
                 && spawnDistance <= RETURN_RANGE) {
@@ -238,6 +372,80 @@ public class Slime {
         stateTime += delta;
     }
 
+    // PLAYER ATTACK / DAMAGE
+
+    private void checkPlayerAttack(Player player) {
+
+        if (player == null) {
+            return;
+        }
+
+        int currentSequence = player.getAttackSequence();
+
+        if (currentSequence == lastPlayerAttackSequence) {
+            return;
+        }
+
+        lastPlayerAttackSequence = currentSequence;
+
+        if (!player.isAttacking() || state == State.HURT || dead) {
+            return;
+        }
+
+        float dx = x - player.getX();
+        float dy = y - player.getY();
+
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 0.001f
+                || distance > PLAYER_ATTACK_RANGE) {
+            return;
+        }
+
+        float attackX = player.getAttackDirectionX();
+        float attackY = player.getAttackDirectionY();
+
+        float directionDot =
+                (dx * attackX + dy * attackY) / distance;
+
+        // Reject hits from behind or far outside the attack direction.
+        if (directionDot < PLAYER_ATTACK_DOT_THRESHOLD) {
+            return;
+        }
+
+        takeDamage(PLAYER_DAMAGE, player);
+    }
+
+    private void takeDamage(int amount, Player source) {
+
+        if (dead || state == State.HURT) {
+            return;
+        }
+
+        health = Math.max(0, health - amount);
+        healthBarVisible = true;
+
+        // Face the attacker during the hurt/death animation.
+        faceTarget(
+                source.getX() - x,
+                source.getY() - y);
+
+        attacking = false;
+        stateTime = 0f;
+
+        if (health <= 0) {
+
+            dead = true;
+            chasing = false;
+            state = State.DEAD;
+            deathElapsed = 0f;
+
+        } else {
+
+            state = State.HURT;
+        }
+    }
+
     // ROAMING
 
     private void roam(float delta) {
@@ -247,7 +455,8 @@ public class Slime {
         float dx = targetX - x;
         float dy = targetY - y;
 
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        float distance =
+                (float) Math.sqrt(dx * dx + dy * dy);
 
         if (distance < 5f || roamTimer <= 0f) {
 
@@ -292,7 +501,8 @@ public class Slime {
         float dx = targetX - x;
         float dy = targetY - y;
 
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        float distance =
+                (float) Math.sqrt(dx * dx + dy * dy);
 
         if (distance < 0.001f) {
             return;
@@ -314,12 +524,10 @@ public class Slime {
 
         } else {
 
-            // Try horizontal movement separately.
             if (canMoveTo(x + moveX, y)) {
                 x += moveX;
             }
 
-            // Try vertical movement separately.
             if (canMoveTo(x, y + moveY)) {
                 y += moveY;
             }
@@ -352,7 +560,7 @@ public class Slime {
         }
     }
 
-    // ATTACK
+    // SLIME ATTACK
 
     private void startAttack() {
 
@@ -365,33 +573,51 @@ public class Slime {
 
     public void render(SpriteBatch batch) {
 
-        TextureRegion currentFrame;
-
         int index = direction.ordinal();
+
+        TextureRegion currentFrame;
 
         switch (state) {
 
             case WALK:
-                currentFrame = walkAnimations[index].getKeyFrame(stateTime);
+                currentFrame =
+                        walkAnimations[index].getKeyFrame(stateTime);
                 break;
 
             case RUN:
-                currentFrame = runAnimations[index].getKeyFrame(stateTime);
+                currentFrame =
+                        runAnimations[index].getKeyFrame(stateTime);
                 break;
 
             case ATTACK:
-                currentFrame = attackAnimations[index].getKeyFrame(
-                        stateTime,
-                        false);
+                currentFrame =
+                        attackAnimations[index].getKeyFrame(
+                                stateTime,
+                                false);
+                break;
+
+            case HURT:
+                currentFrame =
+                        hurtAnimations[index].getKeyFrame(
+                                stateTime,
+                                false);
+                break;
+
+            case DEAD:
+                currentFrame =
+                        deathAnimations[index].getKeyFrame(
+                                deathElapsed,
+                                false);
                 break;
 
             case IDLE:
             default:
-                currentFrame = idleAnimations[index].getKeyFrame(stateTime);
+                currentFrame =
+                        idleAnimations[index].getKeyFrame(stateTime);
                 break;
         }
 
-        // Shadow
+        // Shadow stays beneath the slime.
         batch.draw(
                 shadow,
                 x - 16f,
@@ -399,13 +625,56 @@ public class Slime {
                 32f,
                 18f);
 
-        // Body
+        // Slime body.
         batch.draw(
                 currentFrame,
                 x - FRAME_WIDTH / 2f,
                 y - FRAME_HEIGHT / 2f,
                 FRAME_WIDTH,
                 FRAME_HEIGHT);
+
+        if (healthBarVisible && !dead) {
+            renderHealthBar(batch);
+        }
+    }
+
+    private void renderHealthBar(SpriteBatch batch) {
+
+        float barWidth = 42f;
+        float barHeight = 5f;
+        float barX = x - barWidth / 2f;
+        float barY = y + 36f;
+        float healthRatio = health / (float) MAX_HEALTH;
+
+        // Dark outline.
+        batch.setColor(0.05f, 0.05f, 0.05f, 1f);
+        batch.draw(
+                healthBarPixel,
+                barX - 1f,
+                barY - 1f,
+                barWidth + 2f,
+                barHeight + 2f);
+
+        // Red background.
+        batch.setColor(0.65f, 0.12f, 0.12f, 1f);
+        batch.draw(
+                healthBarPixel,
+                barX,
+                barY,
+                barWidth,
+                barHeight);
+
+        // Green remaining HP.
+        batch.setColor(0.2f, 0.85f, 0.25f, 1f);
+        batch.draw(
+                healthBarPixel,
+                barX,
+                barY,
+                barWidth * healthRatio,
+                barHeight);
+
+        // Restore the batch color for other game objects.
+        batch.setColor(1f, 1f, 1f, 1f);
     }
 
     public void dispose() {
@@ -414,6 +683,9 @@ public class Slime {
         walkTexture.dispose();
         runTexture.dispose();
         attackTexture.dispose();
+        hurtTexture.dispose();
+        deathTexture.dispose();
         shadowTexture.dispose();
+        healthBarPixel.dispose();
     }
 }
