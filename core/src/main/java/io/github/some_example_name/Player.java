@@ -95,6 +95,7 @@ public class Player {
     private int deathDirection = DOWN;
 
     private float attackLungeAppliedDistance;
+    private int attackSequence;
 
     private float dashTimer;
     private float dashCooldownTimer;
@@ -706,6 +707,7 @@ public class Player {
         attackDirection = direction;
         attackElapsed = 0f;
         attackLungeAppliedDistance = 0f;
+        attackSequence++;
     }
 
     public void die() {
@@ -862,6 +864,20 @@ public class Player {
 
     public boolean isAttacking() {
         return attacking;
+    }
+
+    // Unique number for each successful player attack.
+    public int getAttackSequence() {
+        return attackSequence;
+    }
+
+    // Direction of the current knife attack.
+    public float getAttackDirectionX() {
+        return getDirectionVector(attackDirection)[0];
+    }
+
+    public float getAttackDirectionY() {
+        return getDirectionVector(attackDirection)[1];
     }
 
     public void dispose() {
