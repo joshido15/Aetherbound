@@ -31,7 +31,11 @@ public class Slime2 {
 
     private static final float ROAM_RADIUS = 100f;
     private static final float ROAM_SPEED = 35f;
-    private static final float CHASE_SPEED = 50f;
+
+    // Use the walk cycle when close, and the run cycle when farther away.
+    private static final float RUN_DISTANCE_THRESHOLD = 100f;
+    private static final float CHASE_WALK_SPEED = 38f;
+    private static final float CHASE_RUN_SPEED = 65f;
 
     private static final float ATTACK_COOLDOWN = 0.7f;
 
@@ -473,17 +477,25 @@ public class Slime2 {
                 return;
             }
 
-            // Reset the animation clock when entering RUN so the run cycle
-            // always starts from its first frame after idle/walk/attack.
-            if (state != State.RUN) {
+            // Walk while relatively close to the player; use the Run
+            // sprite sheet when the player is farther away.
+            State chaseState = distance >= RUN_DISTANCE_THRESHOLD
+                    ? State.RUN
+                    : State.WALK;
+
+            if (state != chaseState) {
                 stateTime = 0f;
-                state = State.RUN;
+                state = chaseState;
             }
+
+            float chaseSpeed = chaseState == State.RUN
+                    ? CHASE_RUN_SPEED
+                    : CHASE_WALK_SPEED;
 
             moveToward(
                     player.getX(),
                     player.getY(),
-                    CHASE_SPEED,
+                    chaseSpeed,
                     delta);
 
         } else {
