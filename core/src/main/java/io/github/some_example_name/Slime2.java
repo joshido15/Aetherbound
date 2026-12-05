@@ -15,9 +15,9 @@ public class Slime2 {
 
     private static final float IDLE_FRAME_DURATION = 0.15f;
     private static final float WALK_FRAME_DURATION = 0.12f;
-    private static final float RUN_FRAME_DURATION = 0.09f;
+    private static final float RUN_FRAME_DURATION = 0.12f;
     private static final float ATTACK_FRAME_DURATION = 0.10f;
-    private static final float HURT_FRAME_DURATION = 0.10f;
+    private static final float HURT_FRAME_DURATION = 0.14f;
     private static final float DEATH_FRAME_DURATION = 0.12f;
     private static final float DEATH_FADE_DELAY = 1.0f;
     private static final float DEATH_FADE_DURATION = 2.0f;
@@ -473,7 +473,12 @@ public class Slime2 {
                 return;
             }
 
-            state = State.RUN;
+            // Reset the animation clock when entering RUN so the run cycle
+            // always starts from its first frame after idle/walk/attack.
+            if (state != State.RUN) {
+                stateTime = 0f;
+                state = State.RUN;
+            }
 
             moveToward(
                     player.getX(),
@@ -647,6 +652,7 @@ public class Slime2 {
                 source.getY() - y);
 
         attacking = false;
+        // Start the hurt animation at frame zero for every successful hit.
         stateTime = 0f;
 
         if (health <= 0) {
