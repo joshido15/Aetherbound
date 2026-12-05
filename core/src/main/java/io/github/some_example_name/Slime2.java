@@ -41,7 +41,7 @@ public class Slime2 {
 
     // Total forward movement distributed evenly across the full attack animation.
     // Stronger forward lunge spread across the full attack animation.
-    private static final float ATTACK_LUNGE_DISTANCE = 32f;
+    private static final float ATTACK_LUNGE_DISTANCE = 90f;
 
     // Slime health and incoming player damage.
     private static final int MAX_HEALTH = 100;
