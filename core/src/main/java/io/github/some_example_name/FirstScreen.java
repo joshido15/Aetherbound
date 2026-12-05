@@ -65,7 +65,7 @@ public class FirstScreen implements Screen {
     private OrthogonalTiledMapRenderer mapRenderer;
 
     private Player player;
-    private final List<Slime> slimes = new ArrayList<>();
+    private final List<Slime2> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
 
     private MapCollision mapCollision;
@@ -80,13 +80,13 @@ public class FirstScreen implements Screen {
 
         float y;
         TiledMapTileMapObject tree;
-        Slime slime;
+        Slime2 slime;
         boolean player;
 
         RenderItem(
                 float y,
                 TiledMapTileMapObject tree,
-                Slime slime,
+                Slime2 slime,
                 boolean player) {
 
             this.y = y;
@@ -239,12 +239,12 @@ public class FirstScreen implements Screen {
                     player.getY());
 
             // Red = each slime's 12x10 combat hurtbox.
-            for (Slime currentSlime : slimes) {
+            for (Slime2 currentSlime : slimes) {
                 currentSlime.debugDrawHurtbox(debugRenderer);
             }
 
             // Yellow = player's active knife attack hitbox.
-            Slime.debugDrawPlayerAttackHitbox(debugRenderer, player);
+            Slime2.debugDrawPlayerAttackHitbox(debugRenderer, player);
 
             debugRenderer.end();
         }
@@ -268,11 +268,11 @@ public class FirstScreen implements Screen {
             }
         }
 
-        Iterator<Slime> iterator = slimes.iterator();
+        Iterator<Slime2> iterator = slimes.iterator();
 
         while (iterator.hasNext()) {
 
-            Slime currentSlime = iterator.next();
+            Slime2 currentSlime = iterator.next();
 
             currentSlime.update(delta, player);
 
@@ -293,7 +293,7 @@ public class FirstScreen implements Screen {
 
         int count = 0;
 
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
 
             if (!currentSlime.isDead()) {
                 count++;
@@ -305,7 +305,7 @@ public class FirstScreen implements Screen {
 
     private void spawnSlimeAt(float x, float y) {
 
-        Slime newSlime = new Slime();
+        Slime2 newSlime = new Slime2();
 
         newSlime.setMapCollision(mapCollision);
         newSlime.setPosition(x, y);
@@ -352,7 +352,7 @@ public class FirstScreen implements Screen {
 
     private boolean isTooCloseToExistingSlime(float x, float y) {
 
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
 
             float dx = currentSlime.getX() - x;
             float dy = currentSlime.getY() - y;
@@ -431,7 +431,7 @@ public class FirstScreen implements Screen {
                 true));
 
         // Add every living slime and every corpse that is still fading.
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
 
             items.add(new RenderItem(
                     currentSlime.getY(),
@@ -529,7 +529,7 @@ public class FirstScreen implements Screen {
         if (player != null)
             player.dispose();
 
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
             currentSlime.dispose();
         }
 
