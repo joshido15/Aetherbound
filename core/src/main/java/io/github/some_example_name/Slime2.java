@@ -26,7 +26,7 @@ public class Slime2 {
     private static final float KNOCKBACK_DURATION = 0.13f;
 
     private static final float DETECTION_RANGE = 200f;
-    private static final float ATTACK_RANGE = 30f;
+    private static final float ATTACK_RANGE = 65f;
     private static final float RETURN_RANGE = 280f;
 
     private static final float ROAM_RADIUS = 100f;
@@ -39,9 +39,9 @@ public class Slime2 {
 
     private static final float ATTACK_COOLDOWN = 0.7f;
 
-    // Total forward movement distributed evenly across the full attack animation.
-    // Stronger forward lunge spread across the full attack animation.
+    // Total forward movement, completed during the first 35% of the attack animation.
     private static final float ATTACK_LUNGE_DISTANCE = 90f;
+    private static final float ATTACK_LUNGE_DURATION_RATIO = 0.35f;
 
     // Slime health and incoming player damage.
     private static final int MAX_HEALTH = 100;
@@ -440,13 +440,13 @@ public class Slime2 {
         // Finish the slime's current attack before choosing another action.
         if (attacking) {
 
-            // Spread the forward lunge across the entire attack animation.
-            // Each update moves only the portion corresponding to this frame's
-            // share of the animation duration, keeping the motion continuous.
+            // Complete the lunge during the first 35% of the attack animation.
+            // The remaining animation frames play without additional forward movement.
             float attackDuration = attackAnimations[direction.ordinal()]
                     .getAnimationDuration();
-            float previousProgress = Math.min(stateTime / attackDuration, 1f);
-            float nextProgress = Math.min((stateTime + delta) / attackDuration, 1f);
+            float lungeDuration = attackDuration * ATTACK_LUNGE_DURATION_RATIO;
+            float previousProgress = Math.min(stateTime / lungeDuration, 1f);
+            float nextProgress = Math.min((stateTime + delta) / lungeDuration, 1f);
             float lungeDistance = ATTACK_LUNGE_DISTANCE
                     * (nextProgress - previousProgress);
 
