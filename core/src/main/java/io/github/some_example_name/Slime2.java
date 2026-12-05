@@ -39,6 +39,10 @@ public class Slime2 {
 
     private static final float ATTACK_COOLDOWN = 0.7f;
 
+    // Small forward movement at the beginning of each attack animation.
+    private static final float ATTACK_LUNGE_DISTANCE = 12f;
+    private static final float ATTACK_LUNGE_DURATION = 0.18f;
+
     // Slime health and incoming player damage.
     private static final int MAX_HEALTH = 100;
     private static final int PLAYER_DAMAGE = 25;
@@ -101,6 +105,9 @@ public class Slime2 {
     private float knockbackTimer;
     private float knockbackX;
     private float knockbackY;
+    private float attackLungeElapsed;
+    private float attackDirectionX;
+    private float attackDirectionY;
 
     private boolean hurtEvent;
 
@@ -434,6 +441,23 @@ public class Slime2 {
         // Finish the slime's current attack before choosing another action.
         if (attacking) {
 
+            // Move forward only during the opening part of the attack animation.
+            // The captured direction keeps the lunge aimed at the player when the
+            // attack begins, and collision checks prevent moving through obstacles.
+            if (attackLungeElapsed < ATTACK_LUNGE_DURATION) {
+                float lungeStep = Math.min(
+                        delta,
+                        ATTACK_LUNGE_DURATION - attackLungeElapsed);
+                float lungeDistance = ATTACK_LUNGE_DISTANCE
+                        * (lungeStep / ATTACK_LUNGE_DURATION);
+
+                moveByAttackLunge(
+                        attackDirectionX * lungeDistance,
+                        attackDirectionY * lungeDistance);
+
+                attackLungeElapsed += lungeStep;
+            }
+
             stateTime += delta;
 
             if (stateTime >= attackAnimations[direction.ordinal()]
@@ -471,7 +495,7 @@ public class Slime2 {
                 state = State.IDLE;
 
                 if (attackTimer <= 0f) {
-                    startAttack();
+                    startAttack(dx, dy);
                 }
 
                 return;
@@ -830,11 +854,43 @@ public class Slime2 {
 
     // SLIME ATTACK
 
-    private void startAttack() {
+    private void startAttack(float dx, float dy) {
 
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > 0.001f) {
+            attackDirectionX = dx / distance;
+            attackDirectionY = dy / distance;
+        } else {
+            attackDirectionX = 0f;
+            attackDirectionY = 0f;
+        }
+
+        attackLungeElapsed = 0f;
         attacking = true;
         state = State.ATTACK;
         stateTime = 0f;
+    }
+
+    // Apply the attack lunge while respecting the same map collision used by walking.
+    private void moveByAttackLunge(float moveX, float moveY) {
+
+        float nextX = x + moveX;
+        float nextY = y + moveY;
+
+        if (canMoveTo(nextX, nextY)) {
+            x = nextX;
+            y = nextY;
+        } else {
+            // Allow a small slide along walls when the full lunge is blocked.
+            if (canMoveTo(x + moveX, y)) {
+                x += moveX;
+            }
+
+            if (canMoveTo(x, y + moveY)) {
+                y += moveY;
+            }
+        }
     }
 
     // RENDER
