@@ -39,9 +39,8 @@ public class Slime2 {
 
     private static final float ATTACK_COOLDOWN = 0.7f;
 
-    // Small forward movement at the beginning of each attack animation.
-    private static final float ATTACK_LUNGE_DISTANCE = 12f;
-    private static final float ATTACK_LUNGE_DURATION = 0.18f;
+    // Total forward movement distributed evenly across the full attack animation.
+    private static final float ATTACK_LUNGE_DISTANCE = 18f;
 
     // Slime health and incoming player damage.
     private static final int MAX_HEALTH = 100;
@@ -105,7 +104,6 @@ public class Slime2 {
     private float knockbackTimer;
     private float knockbackX;
     private float knockbackY;
-    private float attackLungeElapsed;
     private float attackDirectionX;
     private float attackDirectionY;
 
@@ -441,27 +439,23 @@ public class Slime2 {
         // Finish the slime's current attack before choosing another action.
         if (attacking) {
 
-            // Move forward only during the opening part of the attack animation.
-            // The captured direction keeps the lunge aimed at the player when the
-            // attack begins, and collision checks prevent moving through obstacles.
-            if (attackLungeElapsed < ATTACK_LUNGE_DURATION) {
-                float lungeStep = Math.min(
-                        delta,
-                        ATTACK_LUNGE_DURATION - attackLungeElapsed);
-                float lungeDistance = ATTACK_LUNGE_DISTANCE
-                        * (lungeStep / ATTACK_LUNGE_DURATION);
+            // Spread the forward lunge across the entire attack animation.
+            // Each update moves only the portion corresponding to this frame's
+            // share of the animation duration, keeping the motion continuous.
+            float attackDuration = attackAnimations[direction.ordinal()]
+                    .getAnimationDuration();
+            float previousProgress = Math.min(stateTime / attackDuration, 1f);
+            float nextProgress = Math.min((stateTime + delta) / attackDuration, 1f);
+            float lungeDistance = ATTACK_LUNGE_DISTANCE
+                    * (nextProgress - previousProgress);
 
-                moveByAttackLunge(
-                        attackDirectionX * lungeDistance,
-                        attackDirectionY * lungeDistance);
-
-                attackLungeElapsed += lungeStep;
-            }
+            moveByAttackLunge(
+                    attackDirectionX * lungeDistance,
+                    attackDirectionY * lungeDistance);
 
             stateTime += delta;
 
-            if (stateTime >= attackAnimations[direction.ordinal()]
-                    .getAnimationDuration()) {
+            if (stateTime >= attackDuration) {
 
                 attacking = false;
                 attackTimer = ATTACK_COOLDOWN;
@@ -866,7 +860,6 @@ public class Slime2 {
             attackDirectionY = 0f;
         }
 
-        attackLungeElapsed = 0f;
         attacking = true;
         state = State.ATTACK;
         stateTime = 0f;
