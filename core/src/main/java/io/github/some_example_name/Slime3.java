@@ -26,7 +26,7 @@ public class Slime3 {
     private static final float KNOCKBACK_DURATION = 0.13f;
 
     private static final float DETECTION_RANGE = 200f;
-    private static final float ATTACK_RANGE = 65f;
+    private static final float ATTACK_RANGE = 30f;
     private static final float RETURN_RANGE = 280f;
 
     private static final float ROAM_RADIUS = 100f;
@@ -38,12 +38,6 @@ public class Slime3 {
     private static final float CHASE_RUN_SPEED = 65f;
 
     private static final float ATTACK_COOLDOWN = 0.7f;
-    private static final float ATTACK_WINDUP_DURATION = 0.45f;
-
-    // Total forward movement, completed during the first 35% of the attack animation.
-    private static final float ATTACK_LUNGE_DISTANCE = 90f;
-    private static final float ATTACK_LUNGE_DURATION_RATIO = 0.35f;
-
     // Slime health and incoming player damage.
     private static final int MAX_HEALTH = 100;
     private static final int PLAYER_DAMAGE = 25;
@@ -103,12 +97,9 @@ public class Slime3 {
     private float deathElapsed;
     private float roamTimer;
     private float attackTimer;
-    private float windupTimer;
     private float knockbackTimer;
     private float knockbackX;
     private float knockbackY;
-    private float attackDirectionX;
-    private float attackDirectionY;
 
     private boolean hurtEvent;
 
@@ -126,7 +117,6 @@ public class Slime3 {
         IDLE,
         WALK,
         RUN,
-        WINDUP,
         ATTACK,
         HURT,
         DEAD
@@ -440,39 +430,13 @@ public class Slime3 {
                 spawnDx * spawnDx +
                         spawnDy * spawnDy);
 
-        // Wind up before lunging so the player can read the incoming attack.
-        if (state == State.WINDUP) {
-            faceTarget(dx, dy);
-            windupTimer -= delta;
-            stateTime += delta;
-
-            if (windupTimer <= 0f) {
-                startAttack(dx, dy);
-            }
-
-            return;
-        }
-
         // Finish the slime's current attack before choosing another action.
         if (attacking) {
 
-            // Complete the lunge during the first 35% of the attack animation.
-            // The remaining animation frames play without additional forward movement.
-            float attackDuration = attackAnimations[direction.ordinal()]
-                    .getAnimationDuration();
-            float lungeDuration = attackDuration * ATTACK_LUNGE_DURATION_RATIO;
-            float previousProgress = Math.min(stateTime / lungeDuration, 1f);
-            float nextProgress = Math.min((stateTime + delta) / lungeDuration, 1f);
-            float lungeDistance = ATTACK_LUNGE_DISTANCE
-                    * (nextProgress - previousProgress);
-
-            moveByAttackLunge(
-                    attackDirectionX * lungeDistance,
-                    attackDirectionY * lungeDistance);
-
             stateTime += delta;
 
-            if (stateTime >= attackDuration) {
+            if (stateTime >= attackAnimations[direction.ordinal()]
+                    .getAnimationDuration()) {
 
                 attacking = false;
                 attackTimer = ATTACK_COOLDOWN;
@@ -506,7 +470,7 @@ public class Slime3 {
                 state = State.IDLE;
 
                 if (attackTimer <= 0f) {
-                    startWindup(dx, dy);
+                    startAttack();
                 }
 
                 return;
@@ -865,50 +829,10 @@ public class Slime3 {
 
     // SLIME ATTACK
 
-    private void startWindup(float dx, float dy) {
-        faceTarget(dx, dy);
-        windupTimer = ATTACK_WINDUP_DURATION;
-        stateTime = 0f;
-        attacking = false;
-        state = State.WINDUP;
-    }
-
-    private void startAttack(float dx, float dy) {
-
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
-
-        if (distance > 0.001f) {
-            attackDirectionX = dx / distance;
-            attackDirectionY = dy / distance;
-        } else {
-            attackDirectionX = 0f;
-            attackDirectionY = 0f;
-        }
-
+    private void startAttack() {
         attacking = true;
         state = State.ATTACK;
         stateTime = 0f;
-    }
-
-    // Apply the attack lunge while respecting the same map collision used by walking.
-    private void moveByAttackLunge(float moveX, float moveY) {
-
-        float nextX = x + moveX;
-        float nextY = y + moveY;
-
-        if (canMoveTo(nextX, nextY)) {
-            x = nextX;
-            y = nextY;
-        } else {
-            // Allow a small slide along walls when the full lunge is blocked.
-            if (canMoveTo(x + moveX, y)) {
-                x += moveX;
-            }
-
-            if (canMoveTo(x, y + moveY)) {
-                y += moveY;
-            }
-        }
     }
 
     // RENDER
@@ -930,11 +854,6 @@ public class Slime3 {
             case RUN:
                 currentFrame = runAnimations[index].getKeyFrame(stateTime);
                 currentShadowFrame = runShadowAnimations[index].getKeyFrame(stateTime);
-                break;
-
-            case WINDUP:
-                currentFrame = idleAnimations[index].getKeyFrame(stateTime);
-                currentShadowFrame = idleShadowAnimations[index].getKeyFrame(stateTime);
                 break;
 
             case ATTACK:
@@ -972,19 +891,7 @@ public class Slime3 {
             return;
         }
 
-        // Shrink during the wind-up, then gradually return to normal size
-        // as the slime travels forward during its lunge.
         float bodyScale = 1f;
-
-        if (state == State.WINDUP) {
-            float windupProgress = 1f - (windupTimer / ATTACK_WINDUP_DURATION);
-            bodyScale = 1f - 0.35f * windupProgress;
-        } else if (state == State.ATTACK) {
-            float attackDuration = attackAnimations[index].getAnimationDuration();
-            float lungeDuration = attackDuration * ATTACK_LUNGE_DURATION_RATIO;
-            float lungeProgress = Math.min(stateTime / lungeDuration, 1f);
-            bodyScale = 0.65f + 0.35f * lungeProgress;
-        }
 
         // Apply the same opacity and size change to the body and its shadow.
         batch.setColor(1f, 1f, 1f, corpseAlpha);
@@ -1014,10 +921,6 @@ public class Slime3 {
                     FRAME_HEIGHT);
 
         } else {
-
-            if (state == State.WINDUP) {
-                batch.setColor(1f, 0.88f, 0.55f, corpseAlpha);
-            }
 
             batch.draw(
                     currentFrame,
