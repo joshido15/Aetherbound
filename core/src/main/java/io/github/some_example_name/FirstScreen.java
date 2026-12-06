@@ -69,7 +69,6 @@ public class FirstScreen implements Screen {
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
     private final Map<TiledMapTile, TextureRegion> treeCanopyRegions = new HashMap<>();
-    private final Map<TiledMapTile, TextureRegion> treeBaseRegions = new HashMap<>();
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
 
     private Player player;
@@ -233,13 +232,10 @@ public class FirstScreen implements Screen {
 
         renderNonTreeObjects("Object Layer 1");
 
-        // The collision-defined trunk/base is behind actors.
+        // Full tree sprites sit behind actors; only overlapping canopies
+        // are redrawn in front to create the under-the-leaves illusion.
         renderTreeBases("Object Layer 1");
-
-        // Actors keep their normal Y-axis depth sorting.
         renderDepthSortedObjects("Object Layer 1");
-
-        // The non-collision canopy is foreground and covers actors.
         renderTreeCanopies("Object Layer 1");
 
         batch.end();
@@ -466,7 +462,8 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Draw only the collision-defined lower section before characters.
+    // Draw each complete tree behind actors first. The canopy is then
+    // selectively redrawn in front only when an actor is beneath its leaves.
     private void renderTreeBases(String layerName) {
 
         MapLayer layer = map.getLayers().get(layerName);
@@ -475,23 +472,69 @@ public class FirstScreen implements Screen {
         for (MapObject object : layer.getObjects()) {
             if (object instanceof TiledMapTileMapObject) {
                 TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
-                if (isTree(tileObject)) drawTreeBase(tileObject);
+                if (isTree(tileObject)) drawTileObject(tileObject);
             }
         }
     }
 
-    // Draw the non-collision upper section after characters.
+    // Redraw only the non-collision canopy over actors whose ground/feet
+    // position is inside that tree's canopy footprint.
     private void renderTreeCanopies(String layerName) {
 
         MapLayer layer = map.getLayers().get(layerName);
         if (layer == null) return;
 
         for (MapObject object : layer.getObjects()) {
-            if (object instanceof TiledMapTileMapObject) {
-                TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
-                if (isTree(tileObject)) drawTreeCanopy(tileObject);
+            if (!(object instanceof TiledMapTileMapObject)) continue;
+
+            TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
+            if (!isTree(tileObject)) continue;
+
+            float treeX = tileObject.getX();
+            float treeY = tileObject.getY();
+            float canopyBottom = treeY + getTreeBaseHeight(tileObject.getTile());
+            float canopyTop = treeY + TREE_HEIGHT;
+
+            boolean playerUnderCanopy = isInsideCanopy(
+                    player.getX(),
+                    player.getY() - 10f,
+                    treeX,
+                    treeY,
+                    canopyBottom,
+                    canopyTop);
+
+            boolean slimeUnderCanopy = false;
+            for (Slime3 currentSlime : slimes) {
+                if (isInsideCanopy(
+                        currentSlime.getX(),
+                        currentSlime.getY() - 32f,
+                        treeX,
+                        treeY,
+                        canopyBottom,
+                        canopyTop)) {
+                    slimeUnderCanopy = true;
+                    break;
+                }
+            }
+
+            if (playerUnderCanopy || slimeUnderCanopy) {
+                drawTreeCanopy(tileObject);
             }
         }
+    }
+
+    private boolean isInsideCanopy(
+            float actorX,
+            float actorFeetY,
+            float treeX,
+            float treeY,
+            float canopyBottom,
+            float canopyTop) {
+
+        return actorX >= treeX
+                && actorX <= treeX + TREE_WIDTH
+                && actorFeetY >= canopyBottom
+                && actorFeetY <= canopyTop;
     }
 
     // Tiled collision coordinates are measured down from the tile's top.
@@ -538,10 +581,12 @@ public class FirstScreen implements Screen {
 
         TextureRegion canopy = treeCanopyRegions.get(tile);
         if (canopy == null) {
+            // TextureRegion constructor uses top-origin Y coordinates.
+            // The non-collision canopy is the upper part of the source image.
             canopy = new TextureRegion(
                     fullRegion,
                     0,
-                    (int) baseHeight,
+                    0,
                     fullRegion.getRegionWidth(),
                     (int) canopyHeight);
             treeCanopyRegions.put(tile, canopy);
@@ -558,39 +603,6 @@ public class FirstScreen implements Screen {
                 canopyHeight / 2f,
                 fullRegion.getRegionWidth(),
                 canopyHeight,
-                1f,
-                1f,
-                tileObject.getRotation());
-    }
-
-    private void drawTreeBase(TiledMapTileMapObject tileObject) {
-
-        TiledMapTile tile = tileObject.getTile();
-        TextureRegion fullRegion = tile.getTextureRegion();
-        float baseHeight = getTreeBaseHeight(tile);
-
-        TextureRegion base = treeBaseRegions.get(tile);
-        if (base == null) {
-            base = new TextureRegion(
-                    fullRegion,
-                    0,
-                    0,
-                    fullRegion.getRegionWidth(),
-                    (int) baseHeight);
-            treeBaseRegions.put(tile, base);
-        }
-
-        float x = tileObject.getX();
-        float y = tileObject.getY();
-
-        batch.draw(
-                base,
-                x,
-                y,
-                fullRegion.getRegionWidth() / 2f,
-                baseHeight / 2f,
-                fullRegion.getRegionWidth(),
-                baseHeight,
                 1f,
                 1f,
                 tileObject.getRotation());
