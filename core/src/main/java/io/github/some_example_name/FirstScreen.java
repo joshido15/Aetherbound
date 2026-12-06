@@ -393,9 +393,9 @@ public class FirstScreen implements Screen {
 
         addAudioSection(panel, "PLAYER SFX");
         playerAttackVolumeSlider = addVolumeSlider(panel, "Attack", 1f);
-        playerDashVolumeSlider = addVolumeSlider(panel, "Dash", 1f);
-        playerJumpVolumeSlider = addVolumeSlider(panel, "Jump", 1f);
-        playerMoveVolumeSlider = addVolumeSlider(panel, "Movement", 1f);
+        playerDashVolumeSlider = addVolumeSlider(panel, "Dash", 1f, 1.5f);
+        playerJumpVolumeSlider = addVolumeSlider(panel, "Jump", 1f, 1.5f);
+        playerMoveVolumeSlider = addVolumeSlider(panel, "Movement", 1f, 1.5f);
 
         addAudioSection(panel, "ENEMY SFX");
         enemyAttackVolumeSlider = addVolumeSlider(panel, "Attack", 1f);
@@ -421,9 +421,18 @@ public class FirstScreen implements Screen {
     }
 
     private Slider addVolumeSlider(Table panel, String labelText, float initialValue) {
+        return addVolumeSlider(panel, labelText, initialValue, 1f);
+    }
+
+    // Selected player effects can go up to 150% gain for louder testing.
+    private Slider addVolumeSlider(
+            Table panel,
+            String labelText,
+            float initialValue,
+            float maxValue) {
 
         Label label = new Label(labelText, audioSkin);
-        Slider slider = new Slider(0f, 1f, 0.01f, false, audioSkin);
+        Slider slider = new Slider(0f, maxValue, 0.01f, false, audioSkin);
         slider.setValue(initialValue);
 
         panel.add(label).left().width(100f);
@@ -454,7 +463,7 @@ public class FirstScreen implements Screen {
         if (playerJumpSoundId != -1L)
             playerJumpSound.setVolume(playerJumpSoundId, playerVolumeSlider.getValue() * playerJumpVolumeSlider.getValue());
         if (playerMoveSoundId != -1L)
-            playerMoveSound.setVolume(playerMoveSoundId, playerVolumeSlider.getValue() * playerMoveVolumeSlider.getValue() * 0.7f);
+            playerMoveSound.setVolume(playerMoveSoundId, playerVolumeSlider.getValue() * playerMoveVolumeSlider.getValue());
         if (slimeAttackSoundId != -1L)
             slimeAttackSound.setVolume(slimeAttackSoundId, enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue());
         if (slimeMoveSoundId != -1L)
