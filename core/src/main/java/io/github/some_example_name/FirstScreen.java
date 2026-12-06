@@ -469,8 +469,8 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Redraw only the non-collision canopy over actors whose ground/feet
-    // position is inside that tree's canopy footprint.
+    // Draw the non-collision canopy in front of actors.
+    // The collision/base portion remains behind actors in renderTreeBases().
     private void renderTreeCanopies(String layerName) {
 
         MapLayer layer = map.getLayers().get(layerName);
@@ -480,53 +480,10 @@ public class FirstScreen implements Screen {
             if (!(object instanceof TiledMapTileMapObject)) continue;
 
             TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
-            if (!isTree(tileObject)) continue;
-
-            float treeX = tileObject.getX();
-            float treeY = tileObject.getY();
-            float canopyBottom = treeY + getTreeBaseHeight(tileObject.getTile());
-            float canopyTop = treeY + TREE_HEIGHT;
-
-            boolean playerUnderCanopy = isInsideCanopy(
-                    player.getX(),
-                    player.getY() - 10f,
-                    treeX,
-                    treeY,
-                    canopyBottom,
-                    canopyTop);
-
-            boolean slimeUnderCanopy = false;
-            for (Slime3 currentSlime : slimes) {
-                if (isInsideCanopy(
-                        currentSlime.getX(),
-                        currentSlime.getY() - 32f,
-                        treeX,
-                        treeY,
-                        canopyBottom,
-                        canopyTop)) {
-                    slimeUnderCanopy = true;
-                    break;
-                }
-            }
-
-            if (playerUnderCanopy || slimeUnderCanopy) {
+            if (isTree(tileObject)) {
                 drawTreeCanopy(tileObject);
             }
         }
-    }
-
-    private boolean isInsideCanopy(
-            float actorX,
-            float actorFeetY,
-            float treeX,
-            float treeY,
-            float canopyBottom,
-            float canopyTop) {
-
-        return actorX >= treeX
-                && actorX <= treeX + TREE_WIDTH
-                && actorFeetY >= canopyBottom
-                && actorFeetY <= canopyTop;
     }
 
     // Tiled collision coordinates are measured down from the tile's top.
@@ -573,12 +530,12 @@ public class FirstScreen implements Screen {
 
         TextureRegion canopy = treeCanopyRegions.get(tile);
         if (canopy == null) {
-            // TextureRegion constructor uses top-origin Y coordinates.
-            // The non-collision canopy is the upper part of the source image.
+            // TextureRegion Y is measured from the bottom of the texture.
+            // Skip the bottom collision/base section to select the upper canopy.
             canopy = new TextureRegion(
                     fullRegion,
                     0,
-                    0,
+                    (int) baseHeight,
                     fullRegion.getRegionWidth(),
                     (int) canopyHeight);
             treeCanopyRegions.put(tile, canopy);
