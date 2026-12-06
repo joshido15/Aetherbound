@@ -38,6 +38,7 @@ public class Slime3 {
     private static final float CHASE_RUN_SPEED = 65f;
 
     private static final float ATTACK_COOLDOWN = 0.7f;
+    private static final float ATTACK_GROW_SCALE = 1.25f;
 
     // Magma embers begin close to the slime and spread farther over time.
     private static final int FIRE_PARTICLE_COUNT = 36;
@@ -1023,6 +1024,14 @@ public class Slime3 {
         }
 
         float bodyScale = 1f;
+
+        // Grow smoothly during the attack, peak halfway through, then return to normal.
+        if (state == State.ATTACK) {
+            float attackDuration = attackAnimations[index].getAnimationDuration();
+            float attackProgress = MathUtils.clamp(stateTime / attackDuration, 0f, 1f);
+            float growAmount = MathUtils.sin(attackProgress * MathUtils.PI);
+            bodyScale = 1f + (ATTACK_GROW_SCALE - 1f) * growAmount;
+        }
 
         // Apply the same opacity and size change to the body and its shadow.
         batch.setColor(1f, 1f, 1f, corpseAlpha);
