@@ -24,6 +24,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 public class FirstScreen implements Screen {
 
@@ -34,6 +36,8 @@ public class FirstScreen implements Screen {
 
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
+    // The upper 156 pixels contain the canopy; the lower section contains the trunk.
+    private static final float TREE_CANOPY_HEIGHT = 156f;
 
     private static final float MIN_ZOOM = 0.5f;
     private static final float MAX_ZOOM = 2.5f;
@@ -63,6 +67,7 @@ public class FirstScreen implements Screen {
 
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
+    private final Map<TiledMapTile, TextureRegion> treeCanopyRegions = new HashMap<>();
 
     private Player player;
     private final List<Slime3> slimes = new ArrayList<>();
@@ -222,7 +227,12 @@ public class FirstScreen implements Screen {
 
         renderNonTreeObjects("Object Layer 1");
 
+        // Sort the full tree (including its trunk) with the player and enemies.
         renderDepthSortedObjects("Object Layer 1");
+
+        // Draw only the leafy upper section again so it can cover characters
+        // that are walking behind the canopy, while the trunk remains depth-sorted.
+        renderTreeCanopies("Object Layer 1");
 
         batch.end();
 
@@ -459,6 +469,64 @@ public class FirstScreen implements Screen {
 
                 item.slime.render(batch);
             }
+        }
+    }
+
+    // TREE CANOPY OCCLUSION
+
+    private void renderTreeCanopies(String layerName) {
+
+        MapLayer layer = map.getLayers().get(layerName);
+
+        if (layer == null) {
+            return;
+        }
+
+        for (MapObject object : layer.getObjects()) {
+
+            if (!(object instanceof TiledMapTileMapObject)) {
+                continue;
+            }
+
+            TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
+
+            if (!isTree(tileObject)) {
+                continue;
+            }
+
+            TiledMapTile tile = tileObject.getTile();
+            TextureRegion canopy = treeCanopyRegions.get(tile);
+
+            // Cache the cropped canopy region so no new region is allocated each frame.
+            if (canopy == null) {
+                TextureRegion fullRegion = tile.getTextureRegion();
+                canopy = new TextureRegion(
+                        fullRegion,
+                        0,
+                        0,
+                        (int) TREE_WIDTH,
+                        (int) TREE_CANOPY_HEIGHT);
+                treeCanopyRegions.put(tile, canopy);
+            }
+
+            float x = tileObject.getX();
+            float y = tileObject.getY();
+            float width = TREE_WIDTH;
+            float height = TREE_CANOPY_HEIGHT;
+            float fullHeight = tile.getTextureRegion().getRegionHeight();
+
+            // Keep the cropped top portion aligned with the original full tree.
+            batch.draw(
+                    canopy,
+                    x,
+                    y + fullHeight - height,
+                    width / 2f,
+                    height / 2f,
+                    width,
+                    height,
+                    1f,
+                    1f,
+                    tileObject.getRotation());
         }
     }
 
