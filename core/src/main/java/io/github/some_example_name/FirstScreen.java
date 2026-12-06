@@ -443,15 +443,7 @@ public class FirstScreen implements Screen {
 
         for (RenderItem item : items) {
 
-            if (item.tree != null) {
-
-                if (item.treeCanopy) {
-                    drawTreeCanopy(item.tree);
-                } else {
-                    drawTreeBase(item.tree);
-                }
-
-            } else if (item.player) {
+            if (item.player) {
 
                 player.render(batch);
 
