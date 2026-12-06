@@ -316,6 +316,11 @@ public class Slime {
         return dead;
     }
 
+    // Used by FirstScreen to play the attack sound only when an attack begins.
+    public boolean isAttacking() {
+        return attacking;
+    }
+
     // FirstScreen removes and disposes the slime after its corpse has fully faded.
     public boolean isCorpseExpired() {
 
