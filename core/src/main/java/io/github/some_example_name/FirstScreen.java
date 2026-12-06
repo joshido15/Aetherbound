@@ -126,6 +126,11 @@ public class FirstScreen implements Screen {
 
     private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
     private static final float PLAYER_MOVE_SOUND_INTERVAL = 0.32f;
+
+    // Each sound trigger randomly selects one of five playback pitches.
+    private static final float[] SFX_PITCH_LEVELS = {
+            1.5f, 1.25f, 1.0f, 0.85f, 0.7f
+    };
     private static final float DEFAULT_PLAYER_VOLUME = 0.8f;
     private static final float DEFAULT_ENEMY_VOLUME = 0.61f;
     private static final float DEFAULT_MUSIC_VOLUME = 0.13f;
@@ -455,6 +460,11 @@ public class FirstScreen implements Screen {
                 + "Enemy Movement: " + enemyMoveVolumeSlider.getValue();
     }
 
+    // Very high, high, medium, low, and very low pitch variations.
+    private float getRandomSfxPitch() {
+        return SFX_PITCH_LEVELS[MathUtils.random(SFX_PITCH_LEVELS.length - 1)];
+    }
+
     private void updateActiveSoundVolumes() {
         if (playerAttackSoundId != -1L)
             playerAttackSound.setVolume(playerAttackSoundId, playerVolumeSlider.getValue() * playerAttackVolumeSlider.getValue());
@@ -483,16 +493,16 @@ public class FirstScreen implements Screen {
         // Attack sequence changes once per successful player attack.
         if (player.getAttackSequence() != previousAttackSequence
                 && playerAttackSound != null) {
-            playerAttackSoundId = playerAttackSound.play(volume * playerAttackVolumeSlider.getValue());
+            playerAttackSoundId = playerAttackSound.play(volume * playerAttackVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
         }
 
         // Play one sound when a dash or jump begins, not on every frame.
         if (!wasDashing && player.isDashing() && playerDashSound != null) {
-            playerDashSoundId = playerDashSound.play(volume * playerDashVolumeSlider.getValue());
+            playerDashSoundId = playerDashSound.play(volume * playerDashVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
         }
 
         if (!wasJumping && player.isJumping() && playerJumpSound != null) {
-            playerJumpSoundId = playerJumpSound.play(volume * playerJumpVolumeSlider.getValue());
+            playerJumpSoundId = playerJumpSound.play(volume * playerJumpVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
         }
 
         float dx = player.getX() - previousX;
@@ -507,7 +517,7 @@ public class FirstScreen implements Screen {
 
             if (playerMoveSoundTimer >= PLAYER_MOVE_SOUND_INTERVAL) {
                 if (playerMoveSound != null) {
-                    playerMoveSoundId = playerMoveSound.play(volume * playerMoveVolumeSlider.getValue());
+                    playerMoveSoundId = playerMoveSound.play(volume * playerMoveVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
                 }
                 playerMoveSoundTimer = 0f;
             }
@@ -577,7 +587,7 @@ public class FirstScreen implements Screen {
         boolean wasAttacking = slimeWasAttacking.getOrDefault(slime, false);
 
         if (attackingNow && !wasAttacking && slimeAttackSound != null) {
-            slimeAttackSoundId = slimeAttackSound.play(enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue());
+            slimeAttackSoundId = slimeAttackSound.play(enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
         }
 
         slimeWasAttacking.put(slime, attackingNow);
@@ -592,7 +602,7 @@ public class FirstScreen implements Screen {
 
             if (timer >= SLIME_MOVE_SOUND_INTERVAL) {
                 if (slimeMoveSound != null) {
-                    slimeMoveSoundId = slimeMoveSound.play(enemyVolumeSlider.getValue() * enemyMoveVolumeSlider.getValue() * 0.65f);
+                    slimeMoveSoundId = slimeMoveSound.play(enemyVolumeSlider.getValue() * enemyMoveVolumeSlider.getValue() * 0.65f, getRandomSfxPitch(), 0f);
                 }
                 timer = 0f;
             }
