@@ -38,6 +38,7 @@ public class Slime2 {
     private static final float CHASE_RUN_SPEED = 65f;
 
     private static final float ATTACK_COOLDOWN = 0.7f;
+    private static final float ATTACK_WINDUP_DURATION = 0.45f;
 
     // Total forward movement, completed during the first 35% of the attack animation.
     private static final float ATTACK_LUNGE_DISTANCE = 90f;
@@ -102,6 +103,7 @@ public class Slime2 {
     private float deathElapsed;
     private float roamTimer;
     private float attackTimer;
+    private float windupTimer;
     private float knockbackTimer;
     private float knockbackX;
     private float knockbackY;
@@ -124,6 +126,7 @@ public class Slime2 {
         IDLE,
         WALK,
         RUN,
+        WINDUP,
         ATTACK,
         HURT,
         DEAD
@@ -437,6 +440,19 @@ public class Slime2 {
                 spawnDx * spawnDx +
                         spawnDy * spawnDy);
 
+        // Wind up before lunging so the player can read the incoming attack.
+        if (state == State.WINDUP) {
+            faceTarget(dx, dy);
+            windupTimer -= delta;
+            stateTime += delta;
+
+            if (windupTimer <= 0f) {
+                startAttack(dx, dy);
+            }
+
+            return;
+        }
+
         // Finish the slime's current attack before choosing another action.
         if (attacking) {
 
@@ -490,7 +506,7 @@ public class Slime2 {
                 state = State.IDLE;
 
                 if (attackTimer <= 0f) {
-                    startAttack(dx, dy);
+                    startWindup(dx, dy);
                 }
 
                 return;
@@ -849,6 +865,14 @@ public class Slime2 {
 
     // SLIME ATTACK
 
+    private void startWindup(float dx, float dy) {
+        faceTarget(dx, dy);
+        windupTimer = ATTACK_WINDUP_DURATION;
+        stateTime = 0f;
+        attacking = false;
+        state = State.WINDUP;
+    }
+
     private void startAttack(float dx, float dy) {
 
         float distance = (float) Math.sqrt(dx * dx + dy * dy);
@@ -908,6 +932,11 @@ public class Slime2 {
                 currentShadowFrame = runShadowAnimations[index].getKeyFrame(stateTime);
                 break;
 
+            case WINDUP:
+                currentFrame = idleAnimations[index].getKeyFrame(stateTime);
+                currentShadowFrame = idleShadowAnimations[index].getKeyFrame(stateTime);
+                break;
+
             case ATTACK:
                 currentFrame = attackAnimations[index].getKeyFrame(
                         stateTime,
@@ -965,6 +994,27 @@ public class Slime2 {
                     y - FRAME_HEIGHT / 2f,
                     FRAME_WIDTH,
                     FRAME_HEIGHT);
+
+        } else if (state == State.WINDUP) {
+
+            // Compress the slime as it charges, then release the squash into its lunge.
+            float windupProgress = 1f - (windupTimer / ATTACK_WINDUP_DURATION);
+            float squash = (float) Math.sin(windupProgress * Math.PI);
+            float scaleX = 1f + 0.18f * squash;
+            float scaleY = 1f - 0.28f * squash;
+
+            batch.setColor(1f, 0.88f, 0.55f, corpseAlpha);
+            batch.draw(
+                    currentFrame,
+                    x - FRAME_WIDTH / 2f,
+                    y - FRAME_HEIGHT / 2f,
+                    FRAME_WIDTH / 2f,
+                    FRAME_HEIGHT / 2f,
+                    FRAME_WIDTH,
+                    FRAME_HEIGHT,
+                    scaleX,
+                    scaleY,
+                    0f);
 
         } else {
 
