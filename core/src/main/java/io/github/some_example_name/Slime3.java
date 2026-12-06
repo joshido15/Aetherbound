@@ -38,6 +38,15 @@ public class Slime3 {
     private static final float CHASE_RUN_SPEED = 65f;
 
     private static final float ATTACK_COOLDOWN = 0.7f;
+
+    // Magma embers begin close to the slime and spread farther over time.
+    private static final int FIRE_PARTICLE_COUNT = 36;
+    private static final float FIRE_EMISSION_INTERVAL = 0.045f;
+    private static final float FIRE_RANGE_START = 12f;
+    private static final float FIRE_RANGE_MAX = 46f;
+    private static final float FIRE_RANGE_GROWTH_TIME = 10f;
+    private static final float FIRE_PARTICLE_MIN_LIFE = 0.35f;
+    private static final float FIRE_PARTICLE_MAX_LIFE = 0.7f;
     // Slime health and incoming player damage.
     private static final int MAX_HEALTH = 100;
     private static final int PLAYER_DAMAGE = 25;
@@ -69,6 +78,7 @@ public class Slime3 {
     private Texture hurtShadowTexture;
     private Texture deathShadowTexture;
     private Texture healthBarPixel;
+    private Texture firePixel;
 
     private Animation<TextureRegion>[] idleAnimations;
     private Animation<TextureRegion>[] walkAnimations;
@@ -100,6 +110,16 @@ public class Slime3 {
     private float knockbackTimer;
     private float knockbackX;
     private float knockbackY;
+
+    private final float[] fireX = new float[FIRE_PARTICLE_COUNT];
+    private final float[] fireY = new float[FIRE_PARTICLE_COUNT];
+    private final float[] fireVelocityX = new float[FIRE_PARTICLE_COUNT];
+    private final float[] fireVelocityY = new float[FIRE_PARTICLE_COUNT];
+    private final float[] fireLife = new float[FIRE_PARTICLE_COUNT];
+    private final float[] fireMaxLife = new float[FIRE_PARTICLE_COUNT];
+    private final float[] fireSize = new float[FIRE_PARTICLE_COUNT];
+    private float fireEmissionTimer;
+    private float fireAge;
 
     private boolean hurtEvent;
 
@@ -240,6 +260,16 @@ public class Slime3 {
                 Texture.TextureFilter.Nearest);
 
         pixel.dispose();
+
+        // A tiny solid pixel is tinted per particle to create pixel-art flames.
+        Pixmap firePixmap = new Pixmap(2, 2, Pixmap.Format.RGBA8888);
+        firePixmap.setColor(1f, 1f, 1f, 1f);
+        firePixmap.fill();
+        firePixel = new Texture(firePixmap);
+        firePixel.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+        firePixmap.dispose();
     }
 
     private Texture loadTexture(String path) {
@@ -382,6 +412,8 @@ public class Slime3 {
         }
 
         delta = Math.min(delta, 0.05f);
+
+        updateFireParticles(delta);
 
         // Apply the final hit's knockback while the death animation plays.
         // Keep the final death frame on screen after the animation ends.
@@ -835,6 +867,105 @@ public class Slime3 {
         stateTime = 0f;
     }
 
+    // MAGMA FIRE PARTICLES
+
+    private void updateFireParticles(float delta) {
+
+        // The spread grows gradually from a small glow to a wider ember spray.
+        if (!dead) {
+            fireAge += delta;
+            fireEmissionTimer += delta;
+
+            while (fireEmissionTimer >= FIRE_EMISSION_INTERVAL) {
+                fireEmissionTimer -= FIRE_EMISSION_INTERVAL;
+                emitFireParticle();
+            }
+        }
+
+        for (int i = 0; i < FIRE_PARTICLE_COUNT; i++) {
+            if (fireLife[i] <= 0f) {
+                continue;
+            }
+
+            fireX[i] += fireVelocityX[i] * delta;
+            fireY[i] += fireVelocityY[i] * delta;
+            fireLife[i] -= delta;
+        }
+    }
+
+    private void emitFireParticle() {
+
+        for (int i = 0; i < FIRE_PARTICLE_COUNT; i++) {
+            if (fireLife[i] > 0f) {
+                continue;
+            }
+
+            float angle = MathUtils.random(0f, MathUtils.PI2);
+            float rangeProgress = Math.min(fireAge / FIRE_RANGE_GROWTH_TIME, 1f);
+            float currentRange = MathUtils.lerp(
+                    FIRE_RANGE_START,
+                    FIRE_RANGE_MAX,
+                    rangeProgress);
+
+            float speed = MathUtils.random(18f, 26f)
+                    + (currentRange - FIRE_RANGE_START) * 0.55f;
+            float life = MathUtils.random(
+                    FIRE_PARTICLE_MIN_LIFE,
+                    FIRE_PARTICLE_MAX_LIFE);
+
+            // Spawn around the slime's body, then send the embers outward.
+            float spawnRadius = MathUtils.random(5f, 11f);
+            fireX[i] = x + MathUtils.cos(angle) * spawnRadius;
+            fireY[i] = y + MathUtils.sin(angle) * spawnRadius;
+
+            fireVelocityX[i] = MathUtils.cos(angle) * speed;
+            fireVelocityY[i] = MathUtils.sin(angle) * speed
+                    + MathUtils.random(8f, 16f);
+
+            fireLife[i] = life;
+            fireMaxLife[i] = life;
+            fireSize[i] = MathUtils.random(2f, 4f);
+            return;
+        }
+    }
+
+    private void renderFireParticles(SpriteBatch batch, float opacity) {
+
+        for (int i = 0; i < FIRE_PARTICLE_COUNT; i++) {
+            if (fireLife[i] <= 0f) {
+                continue;
+            }
+
+            float progress = 1f - fireLife[i] / fireMaxLife[i];
+            float alpha = Math.min(1f, fireLife[i] / 0.12f) * opacity;
+            float red;
+            float green;
+            float blue;
+
+            // Pixel embers shift from hot yellow to orange, then dark red.
+            if (progress < 0.35f) {
+                red = 1f;
+                green = 0.9f - progress * 0.5f;
+                blue = 0.12f;
+            } else {
+                red = 1f;
+                green = Math.max(0.12f, 0.72f - progress * 0.9f);
+                blue = 0.04f;
+            }
+
+            float size = fireSize[i] * (1f - progress * 0.35f);
+            batch.setColor(red, green, blue, alpha);
+            batch.draw(
+                    firePixel,
+                    fireX[i] - size / 2f,
+                    fireY[i] - size / 2f,
+                    size,
+                    size);
+        }
+
+        batch.setColor(1f, 1f, 1f, 1f);
+    }
+
     // RENDER
 
     public void render(SpriteBatch batch) {
@@ -935,6 +1066,9 @@ public class Slime3 {
                     0f);
         }
 
+        // Draw the magma spray over the slime so embers remain visible.
+        renderFireParticles(batch, corpseAlpha);
+
         // Restore the batch color so other game objects render normally.
         batch.setColor(1f, 1f, 1f, 1f);
 
@@ -1018,5 +1152,6 @@ public class Slime3 {
         hurtShadowTexture.dispose();
         deathShadowTexture.dispose();
         healthBarPixel.dispose();
+        firePixel.dispose();
     }
 }
