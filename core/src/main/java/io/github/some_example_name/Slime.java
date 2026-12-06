@@ -25,8 +25,8 @@ public class Slime {
     private static final float KNOCKBACK_SPEED = 170f;
     private static final float KNOCKBACK_DURATION = 0.13f;
 
-    private static final float DETECTION_RANGE = 200f;
-    private static final float ATTACK_RANGE = 60f;
+    private static final float DETECTION_RANGE = 90f;
+    private static final float ATTACK_RANGE = 12f;
     private static final float RETURN_RANGE = 280f;
 
     private static final float ROAM_RADIUS = 100f;
