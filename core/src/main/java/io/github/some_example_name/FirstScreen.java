@@ -507,7 +507,7 @@ public class FirstScreen implements Screen {
 
             if (playerMoveSoundTimer >= PLAYER_MOVE_SOUND_INTERVAL) {
                 if (playerMoveSound != null) {
-                    playerMoveSoundId = playerMoveSound.play(volume * playerMoveVolumeSlider.getValue() * 0.7f);
+                    playerMoveSoundId = playerMoveSound.play(volume * playerMoveVolumeSlider.getValue());
                 }
                 playerMoveSoundTimer = 0f;
             }
