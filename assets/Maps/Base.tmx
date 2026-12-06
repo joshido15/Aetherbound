@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="3" nextobjectid="9">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="32" tileheight="32" infinite="0" nextlayerid="4" nextobjectid="31">
  <tileset firstgid="1" name="Crops" tilewidth="156" tileheight="122" tilecount="1" columns="0">
   <grid orientation="orthogonal" width="1" height="1"/>
   <tile id="0">
@@ -17,18 +17,7 @@
  <tileset firstgid="2" name="Grass" tilewidth="32" tileheight="32" tilecount="512" columns="32">
   <image source="Tilesets/Grass.png" width="1024" height="512"/>
  </tileset>
- <tileset firstgid="514" name="Tree1" tilewidth="128" tileheight="212" tilecount="1" columns="0">
-  <grid orientation="orthogonal" width="1" height="1"/>
-  <tile id="0">
-   <image source="Tilesets/Tree1.png" width="128" height="212"/>
-   <objectgroup draworder="index" id="3">
-    <object id="3" x="62.9091" y="190.545">
-     <polygon points="0,0 -5.45455,14.7273 -1.63636,18.7273 10,18.9091 14.1818,15.0909 10.7273,9.45455 9.27273,-0.545455"/>
-    </object>
-   </objectgroup>
-  </tile>
- </tileset>
- <tileset firstgid="515" name="Wooden house" tilewidth="256" tileheight="256" tilecount="1" columns="0">
+ <tileset firstgid="514" name="Wooden house" tilewidth="256" tileheight="256" tilecount="1" columns="0">
   <grid orientation="orthogonal" width="1" height="1"/>
   <tile id="0">
    <image source="Tilesets/Wooden house.png" width="256" height="256"/>
@@ -37,6 +26,28 @@
      <polygon points="0,0 -17.625,-0.125 -29.125,8.125 -32.125,30.875 -31.75,49.625 -16.5,72.625 -0.875,75 24.625,75.875 25.75,62.5 46.5,62.375 47.5,52.5 58.5,53.625 103.75,52.75 104,56.5 110.375,61.375 124.125,64.5 134.375,65.25 140.25,59 141.125,54.5 144,52.625 144.25,58.625 147.625,63.375 162.625,63.125 169.25,56.125 189,51.875 192.125,46.5 187.875,37.5 177.5,30.25 174.125,26.5 168.375,22.125 165,21.5 165.625,-5.375 181.375,7.125 182.375,-15.875 171.75,-21.875 1.25,-20.75"/>
     </object>
    </objectgroup>
+  </tile>
+ </tileset>
+ <tileset firstgid="515" name="GreenTree1" tilewidth="125" tileheight="202" tilecount="4" columns="4">
+  <image source="../../../Game Assets/Assets to Use/Progress maptile/Map_Tile/Animated Tree/GreenTree1.png" width="500" height="202"/>
+  <tile id="0">
+   <animation>
+    <frame tileid="0" duration="600"/>
+    <frame tileid="1" duration="1000"/>
+    <frame tileid="2" duration="400"/>
+    <frame tileid="3" duration="1000"/>
+   </animation>
+  </tile>
+ </tileset>
+ <tileset firstgid="519" name="GreenTree2" tilewidth="131" tileheight="177" tilecount="4" columns="4">
+  <image source="../../../Game Assets/Assets to Use/Progress maptile/Map_Tile/Animated Tree/GreenTree2.png" width="524" height="177"/>
+  <tile id="0">
+   <animation>
+    <frame tileid="0" duration="1000"/>
+    <frame tileid="1" duration="400"/>
+    <frame tileid="2" duration="1000"/>
+    <frame tileid="3" duration="600"/>
+   </animation>
   </tile>
  </tileset>
  <layer id="1" name="Background" width="30" height="20">
@@ -64,13 +75,10 @@
 </data>
  </layer>
  <objectgroup id="2" name="Object Layer 1">
-  <object id="1" gid="515" x="332" y="397.333" width="256" height="256"/>
-  <object id="2" gid="514" x="186.667" y="223.333" width="128" height="212"/>
-  <object id="3" gid="514" x="33.3333" y="530" width="128" height="212"/>
-  <object id="4" gid="514" x="270.667" y="586" width="128" height="212"/>
-  <object id="5" gid="514" x="640" y="218" width="128" height="212"/>
-  <object id="6" gid="514" x="826.667" y="418" width="128" height="212"/>
-  <object id="7" gid="514" x="681.333" y="622" width="128" height="212"/>
-  <object id="8" gid="1" x="539" y="420.5" width="156" height="122"/>
+  <object id="1" gid="514" x="317" y="415.333" width="256" height="256"/>
+  <object id="8" gid="1" x="527" y="453.5" width="156" height="122"/>
+ </objectgroup>
+ <objectgroup id="3" name="Background Tree">
+  <object id="30" gid="519" x="679" y="436.333" width="131" height="177"/>
  </objectgroup>
 </map>
