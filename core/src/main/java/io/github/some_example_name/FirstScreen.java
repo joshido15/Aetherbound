@@ -206,7 +206,9 @@ public class FirstScreen implements Screen {
         backgroundMusic = Gdx.audio.newMusic(
                 Gdx.files.internal("Sounds/background_music.mp3"));
         backgroundMusic.setLooping(true);
-        backgroundMusic.setVolume(DEFAULT_MUSIC_VOLUME);
+        backgroundMusic.setVolume(
+                Gdx.app.getPreferences("AetherboundSettings")
+                        .getFloat("musicVolume", DEFAULT_MUSIC_VOLUME));
         backgroundMusic.play();
 
         // Load the Slime1 sound effects for this test.
@@ -392,9 +394,16 @@ public class FirstScreen implements Screen {
         panel.row();
 
         addAudioSection(panel, "MASTER VOLUME");
-        playerVolumeSlider = addVolumeSlider(panel, "Player", DEFAULT_PLAYER_VOLUME);
-        enemyVolumeSlider = addVolumeSlider(panel, "Enemy", DEFAULT_ENEMY_VOLUME);
-        musicVolumeSlider = addVolumeSlider(panel, "Background", DEFAULT_MUSIC_VOLUME);
+        float savedSfxVolume = Gdx.app.getPreferences("AetherboundSettings")
+                .getFloat("sfxVolume", 1f);
+        playerVolumeSlider = addVolumeSlider(
+                panel, "Player", DEFAULT_PLAYER_VOLUME * savedSfxVolume);
+        enemyVolumeSlider = addVolumeSlider(
+                panel, "Enemy", DEFAULT_ENEMY_VOLUME * savedSfxVolume);
+        musicVolumeSlider = addVolumeSlider(
+                panel, "Background",
+                Gdx.app.getPreferences("AetherboundSettings")
+                        .getFloat("musicVolume", DEFAULT_MUSIC_VOLUME));
 
         addAudioSection(panel, "PLAYER SFX");
         playerAttackVolumeSlider = addVolumeSlider(panel, "Attack", 0.43f);
