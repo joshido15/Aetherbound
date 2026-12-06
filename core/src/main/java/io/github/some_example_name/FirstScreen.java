@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -99,6 +100,20 @@ public class FirstScreen implements Screen {
     private Slider playerVolumeSlider;
     private Slider enemyVolumeSlider;
     private Slider musicVolumeSlider;
+
+    private Slider playerAttackVolumeSlider;
+    private Slider playerDashVolumeSlider;
+    private Slider playerJumpVolumeSlider;
+    private Slider playerMoveVolumeSlider;
+    private Slider enemyAttackVolumeSlider;
+    private Slider enemyMoveVolumeSlider;
+
+    private long playerAttackSoundId = -1L;
+    private long playerDashSoundId = -1L;
+    private long playerJumpSoundId = -1L;
+    private long playerMoveSoundId = -1L;
+    private long slimeAttackSoundId = -1L;
+    private long slimeMoveSoundId = -1L;
 
     private int previousPlayerAttackSequence;
     private boolean playerWasDashing;
@@ -348,8 +363,9 @@ public class FirstScreen implements Screen {
         audioStage.act(delta);
         audioStage.draw();
 
-        // Apply slider values continuously, including while music is playing.
+        // Apply music and currently playing sound-effect volumes live.
         backgroundMusic.setVolume(musicVolumeSlider.getValue());
+        updateActiveSoundVolumes();
     }
 
     private void createAudioControls() {
@@ -364,18 +380,44 @@ public class FirstScreen implements Screen {
         Table panel = new Table(audioSkin);
         panel.setBackground(audioSkin.getDrawable("window"));
         panel.pad(10f);
-        panel.defaults().pad(4f);
+        panel.defaults().pad(3f);
 
-        Label title = new Label("AUDIO", audioSkin);
-        panel.add(title).colspan(2).left().padBottom(6f);
+        Label title = new Label("AUDIO MIXER", audioSkin);
+        panel.add(title).colspan(2).left().padBottom(5f);
         panel.row();
 
+        addAudioSection(panel, "MASTER VOLUME");
         playerVolumeSlider = addVolumeSlider(panel, "Player", DEFAULT_PLAYER_VOLUME);
         enemyVolumeSlider = addVolumeSlider(panel, "Enemy", DEFAULT_ENEMY_VOLUME);
         musicVolumeSlider = addVolumeSlider(panel, "Background", DEFAULT_MUSIC_VOLUME);
 
-        root.add(panel).width(270f);
+        addAudioSection(panel, "PLAYER SFX");
+        playerAttackVolumeSlider = addVolumeSlider(panel, "Attack", 1f);
+        playerDashVolumeSlider = addVolumeSlider(panel, "Dash", 1f);
+        playerJumpVolumeSlider = addVolumeSlider(panel, "Jump", 1f);
+        playerMoveVolumeSlider = addVolumeSlider(panel, "Movement", 1f);
+
+        addAudioSection(panel, "ENEMY SFX");
+        enemyAttackVolumeSlider = addVolumeSlider(panel, "Attack", 1f);
+        enemyMoveVolumeSlider = addVolumeSlider(panel, "Movement", 1f);
+
+        TextButton copyButton = new TextButton("Copy Settings", audioSkin);
+        copyButton.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                Gdx.app.getClipboard().setContents(getAudioSettingsText());
+            }
+        });
+        panel.add(copyButton).colspan(2).width(190f).padTop(7f);
+
+        root.add(panel).width(310f);
         audioStage.addActor(root);
+    }
+
+    private void addAudioSection(Table panel, String sectionTitle) {
+        Label section = new Label(sectionTitle, audioSkin);
+        panel.add(section).colspan(2).left().padTop(5f).padBottom(1f);
+        panel.row();
     }
 
     private Slider addVolumeSlider(Table panel, String labelText, float initialValue) {
@@ -384,11 +426,39 @@ public class FirstScreen implements Screen {
         Slider slider = new Slider(0f, 1f, 0.01f, false, audioSkin);
         slider.setValue(initialValue);
 
-        panel.add(label).left().width(90f);
-        panel.add(slider).width(145f).height(22f);
+        panel.add(label).left().width(100f);
+        panel.add(slider).width(180f).height(20f);
         panel.row();
 
         return slider;
+    }
+
+    private String getAudioSettingsText() {
+        return "Aetherbound Audio Settings\\n"
+                + "Master Player: " + playerVolumeSlider.getValue() + "\\n"
+                + "Master Enemy: " + enemyVolumeSlider.getValue() + "\\n"
+                + "Background Music: " + musicVolumeSlider.getValue() + "\\n"
+                + "Player Attack: " + playerAttackVolumeSlider.getValue() + "\\n"
+                + "Player Dash: " + playerDashVolumeSlider.getValue() + "\\n"
+                + "Player Jump: " + playerJumpVolumeSlider.getValue() + "\\n"
+                + "Player Movement: " + playerMoveVolumeSlider.getValue() + "\\n"
+                + "Enemy Attack: " + enemyAttackVolumeSlider.getValue() + "\\n"
+                + "Enemy Movement: " + enemyMoveVolumeSlider.getValue();
+    }
+
+    private void updateActiveSoundVolumes() {
+        if (playerAttackSoundId != -1L)
+            playerAttackSound.setVolume(playerAttackSoundId, playerVolumeSlider.getValue() * playerAttackVolumeSlider.getValue());
+        if (playerDashSoundId != -1L)
+            playerDashSound.setVolume(playerDashSoundId, playerVolumeSlider.getValue() * playerDashVolumeSlider.getValue());
+        if (playerJumpSoundId != -1L)
+            playerJumpSound.setVolume(playerJumpSoundId, playerVolumeSlider.getValue() * playerJumpVolumeSlider.getValue());
+        if (playerMoveSoundId != -1L)
+            playerMoveSound.setVolume(playerMoveSoundId, playerVolumeSlider.getValue() * playerMoveVolumeSlider.getValue() * 0.7f);
+        if (slimeAttackSoundId != -1L)
+            slimeAttackSound.setVolume(slimeAttackSoundId, enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue());
+        if (slimeMoveSoundId != -1L)
+            slimeMoveSound.setVolume(slimeMoveSoundId, enemyVolumeSlider.getValue() * enemyMoveVolumeSlider.getValue() * 0.65f);
     }
 
     private void updatePlayerAudio(
@@ -404,16 +474,16 @@ public class FirstScreen implements Screen {
         // Attack sequence changes once per successful player attack.
         if (player.getAttackSequence() != previousAttackSequence
                 && playerAttackSound != null) {
-            playerAttackSound.play(volume);
+            playerAttackSoundId = playerAttackSound.play(volume * playerAttackVolumeSlider.getValue());
         }
 
         // Play one sound when a dash or jump begins, not on every frame.
         if (!wasDashing && player.isDashing() && playerDashSound != null) {
-            playerDashSound.play(volume);
+            playerDashSoundId = playerDashSound.play(volume * playerDashVolumeSlider.getValue());
         }
 
         if (!wasJumping && player.isJumping() && playerJumpSound != null) {
-            playerJumpSound.play(volume);
+            playerJumpSoundId = playerJumpSound.play(volume * playerJumpVolumeSlider.getValue());
         }
 
         float dx = player.getX() - previousX;
@@ -428,7 +498,7 @@ public class FirstScreen implements Screen {
 
             if (playerMoveSoundTimer >= PLAYER_MOVE_SOUND_INTERVAL) {
                 if (playerMoveSound != null) {
-                    playerMoveSound.play(volume * 0.7f);
+                    playerMoveSoundId = playerMoveSound.play(volume * playerMoveVolumeSlider.getValue() * 0.7f);
                 }
                 playerMoveSoundTimer = 0f;
             }
@@ -498,7 +568,7 @@ public class FirstScreen implements Screen {
         boolean wasAttacking = slimeWasAttacking.getOrDefault(slime, false);
 
         if (attackingNow && !wasAttacking && slimeAttackSound != null) {
-            slimeAttackSound.play(enemyVolumeSlider.getValue());
+            slimeAttackSoundId = slimeAttackSound.play(enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue());
         }
 
         slimeWasAttacking.put(slime, attackingNow);
@@ -513,7 +583,7 @@ public class FirstScreen implements Screen {
 
             if (timer >= SLIME_MOVE_SOUND_INTERVAL) {
                 if (slimeMoveSound != null) {
-                    slimeMoveSound.play(enemyVolumeSlider.getValue() * 0.65f);
+                    slimeMoveSoundId = slimeMoveSound.play(enemyVolumeSlider.getValue() * enemyMoveVolumeSlider.getValue() * 0.65f);
                 }
                 timer = 0f;
             }
