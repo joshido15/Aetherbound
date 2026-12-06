@@ -20,8 +20,8 @@ public class Player {
     private static final float WALK_FRAME_DURATION = 0.09f;
     private static final float IDLE_FRAME_DURATION = 0.15f;
 
-    private static final float DASH_SPEED = 500f;
-    private static final float DASH_DURATION = 0.16f;
+    private static final float DASH_DISTANCE = 32f;
+    private static final float DASH_DURATION = 0.18f;
     private static final float DASH_COOLDOWN = 0.65f;
     private static final float DASH_FRAME_DURATION = 0.09f;
 
@@ -683,12 +683,20 @@ public class Player {
 
     private void updateDash(float delta) {
 
-        dashElapsed += delta;
+        float previousProgress = Math.min(1f, dashElapsed / DASH_DURATION);
+        dashElapsed = Math.min(DASH_DURATION, dashElapsed + delta);
+        float progress = dashElapsed / DASH_DURATION;
+
+        // Smooth acceleration and deceleration over a shorter, fixed dash distance.
+        float previousEase = previousProgress * previousProgress
+                * (3f - 2f * previousProgress);
+        float currentEase = progress * progress * (3f - 2f * progress);
+        float frameDistance = DASH_DISTANCE * (currentEase - previousEase);
 
         // Dash movement respects the same collision resolution.
         moveWithCollision(
-                dashDirectionX * DASH_SPEED * delta,
-                dashDirectionY * DASH_SPEED * delta);
+                dashDirectionX * frameDistance,
+                dashDirectionY * frameDistance);
 
         dashTimer -= delta;
 
