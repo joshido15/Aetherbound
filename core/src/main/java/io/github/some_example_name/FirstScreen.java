@@ -2,6 +2,8 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.audio.Music;
+import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.Screen;
@@ -72,8 +74,21 @@ public class FirstScreen implements Screen {
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
 
     private Player player;
-    private final List<Slime3> slimes = new ArrayList<>();
+    private final List<Slime> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
+
+    // Screen-owned audio resources for the current gameplay test.
+    private Music backgroundMusic;
+    private Sound slimeAttackSound;
+    private Sound slimeMoveSound;
+
+    // Per-slime state prevents attack sounds from repeating every frame.
+    private final Map<Slime, Boolean> slimeWasAttacking = new HashMap<>();
+    private final Map<Slime, Float> slimeMoveSoundTimers = new HashMap<>();
+
+    private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
+    private static final float SLIME_SFX_VOLUME = 0.55f;
+    private static final float MUSIC_VOLUME = 0.35f;
 
     private MapCollision mapCollision;
 
@@ -87,14 +102,14 @@ public class FirstScreen implements Screen {
 
         float y;
         TiledMapTileMapObject tree;
-        Slime3 slime;
+        Slime slime;
         boolean player;
         boolean treeCanopy;
 
         RenderItem(
                 float y,
                 TiledMapTileMapObject tree,
-                Slime3 slime,
+                Slime slime,
                 boolean player,
                 boolean treeCanopy) {
 
@@ -141,6 +156,19 @@ public class FirstScreen implements Screen {
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
 
         mapRenderer.setView(camera);
+
+        // Load and start the provided background music.
+        backgroundMusic = Gdx.audio.newMusic(
+                Gdx.files.internal("Sounds/background_music.mp3"));
+        backgroundMusic.setLooping(true);
+        backgroundMusic.setVolume(MUSIC_VOLUME);
+        backgroundMusic.play();
+
+        // Load the Slime1 sound effects for this test.
+        slimeAttackSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/enemy_slime_attack.wav"));
+        slimeMoveSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/enemy_slime_move.wav"));
 
         // Player
         player = new Player();
@@ -253,12 +281,12 @@ public class FirstScreen implements Screen {
                     player.getY());
 
             // Red = each slime's 12x10 combat hurtbox.
-            for (Slime3 currentSlime : slimes) {
+            for (Slime currentSlime : slimes) {
                 currentSlime.debugDrawHurtbox(debugRenderer);
             }
 
             // Yellow = player's active knife attack hitbox.
-            Slime3.debugDrawPlayerAttackHitbox(debugRenderer, player);
+            Slime.debugDrawPlayerAttackHitbox(debugRenderer, player);
 
             debugRenderer.end();
         }
@@ -282,13 +310,21 @@ public class FirstScreen implements Screen {
             }
         }
 
-        Iterator<Slime3> iterator = slimes.iterator();
+        Iterator<Slime> iterator = slimes.iterator();
 
         while (iterator.hasNext()) {
 
-            Slime3 currentSlime = iterator.next();
+            Slime currentSlime = iterator.next();
 
+            float previousX = currentSlime.getX();
+            float previousY = currentSlime.getY();
             currentSlime.update(delta, player);
+
+            updateSlimeAudio(
+                    currentSlime,
+                    delta,
+                    previousX,
+                    previousY);
 
             // Any slime taking a registered hit triggers the camera shake.
             if (currentSlime.consumeHurtEvent()) {
@@ -298,8 +334,48 @@ public class FirstScreen implements Screen {
             // Remove the corpse only after its death animation and fade finish.
             if (currentSlime.isCorpseExpired()) {
                 currentSlime.dispose();
+                slimeWasAttacking.remove(currentSlime);
+                slimeMoveSoundTimers.remove(currentSlime);
                 iterator.remove();
             }
+        }
+    }
+
+    // Play the attack sound once when Slime1 enters its attack animation.
+    // Play a soft movement sound at intervals while it is actually moving.
+    private void updateSlimeAudio(
+            Slime slime,
+            float delta,
+            float previousX,
+            float previousY) {
+
+        boolean attackingNow = slime.isAttacking();
+        boolean wasAttacking = slimeWasAttacking.getOrDefault(slime, false);
+
+        if (attackingNow && !wasAttacking && slimeAttackSound != null) {
+            slimeAttackSound.play(SLIME_SFX_VOLUME);
+        }
+
+        slimeWasAttacking.put(slime, attackingNow);
+
+        float moveX = slime.getX() - previousX;
+        float moveY = slime.getY() - previousY;
+        boolean moved = moveX * moveX + moveY * moveY > 0.01f;
+
+        if (moved && !attackingNow && !slime.isDead()) {
+            float timer = slimeMoveSoundTimers.getOrDefault(slime, 0f);
+            timer += delta;
+
+            if (timer >= SLIME_MOVE_SOUND_INTERVAL) {
+                if (slimeMoveSound != null) {
+                    slimeMoveSound.play(SLIME_SFX_VOLUME * 0.65f);
+                }
+                timer = 0f;
+            }
+
+            slimeMoveSoundTimers.put(slime, timer);
+        } else {
+            slimeMoveSoundTimers.put(slime, 0f);
         }
     }
 
@@ -307,7 +383,7 @@ public class FirstScreen implements Screen {
 
         int count = 0;
 
-        for (Slime3 currentSlime : slimes) {
+        for (Slime currentSlime : slimes) {
 
             if (!currentSlime.isDead()) {
                 count++;
@@ -319,7 +395,7 @@ public class FirstScreen implements Screen {
 
     private void spawnSlimeAt(float x, float y) {
 
-        Slime3 newSlime = new Slime3();
+        Slime newSlime = new Slime();
 
         newSlime.setMapCollision(mapCollision);
         newSlime.setPosition(x, y);
@@ -366,7 +442,7 @@ public class FirstScreen implements Screen {
 
     private boolean isTooCloseToExistingSlime(float x, float y) {
 
-        for (Slime3 currentSlime : slimes) {
+        for (Slime currentSlime : slimes) {
 
             float dx = currentSlime.getX() - x;
             float dy = currentSlime.getY() - y;
@@ -426,7 +502,7 @@ public class FirstScreen implements Screen {
                 true,
                 false));
 
-        for (Slime3 currentSlime : slimes) {
+        for (Slime currentSlime : slimes) {
 
             items.add(new RenderItem(
                     currentSlime.getY(),
@@ -615,6 +691,20 @@ public class FirstScreen implements Screen {
     @Override
     public void dispose() {
 
+        if (backgroundMusic != null) {
+            backgroundMusic.stop();
+            backgroundMusic.dispose();
+        }
+
+        if (slimeAttackSound != null)
+            slimeAttackSound.dispose();
+
+        if (slimeMoveSound != null)
+            slimeMoveSound.dispose();
+
+        slimeWasAttacking.clear();
+        slimeMoveSoundTimers.clear();
+
         if (mapRenderer != null)
             mapRenderer.dispose();
 
@@ -624,7 +714,7 @@ public class FirstScreen implements Screen {
         if (player != null)
             player.dispose();
 
-        for (Slime3 currentSlime : slimes) {
+        for (Slime currentSlime : slimes) {
             currentSlime.dispose();
         }
 
