@@ -127,8 +127,8 @@ public class FirstScreen implements Screen {
     private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
     private static final float PLAYER_MOVE_SOUND_INTERVAL = 0.32f;
     private static final float DEFAULT_PLAYER_VOLUME = 0.8f;
-    private static final float DEFAULT_ENEMY_VOLUME = 0.65f;
-    private static final float DEFAULT_MUSIC_VOLUME = 0.35f;
+    private static final float DEFAULT_ENEMY_VOLUME = 0.61f;
+    private static final float DEFAULT_MUSIC_VOLUME = 0.16f;
 
     private MapCollision mapCollision;
 
@@ -392,14 +392,14 @@ public class FirstScreen implements Screen {
         musicVolumeSlider = addVolumeSlider(panel, "Background", DEFAULT_MUSIC_VOLUME);
 
         addAudioSection(panel, "PLAYER SFX");
-        playerAttackVolumeSlider = addVolumeSlider(panel, "Attack", 1f);
-        playerDashVolumeSlider = addVolumeSlider(panel, "Dash", 1f, 1.5f);
+        playerAttackVolumeSlider = addVolumeSlider(panel, "Attack", 0.64f);
+        playerDashVolumeSlider = addVolumeSlider(panel, "Dash", 1.5f, 3.5f);
         playerJumpVolumeSlider = addVolumeSlider(panel, "Jump", 1f, 1.5f);
         playerMoveVolumeSlider = addVolumeSlider(panel, "Movement", 1f, 1.5f);
 
         addAudioSection(panel, "ENEMY SFX");
-        enemyAttackVolumeSlider = addVolumeSlider(panel, "Attack", 1f);
-        enemyMoveVolumeSlider = addVolumeSlider(panel, "Movement", 1f);
+        enemyAttackVolumeSlider = addVolumeSlider(panel, "Attack", 0.42f);
+        enemyMoveVolumeSlider = addVolumeSlider(panel, "Movement", 0.43f);
 
         TextButton copyButton = new TextButton("Copy Settings", audioSkin);
         copyButton.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
@@ -424,7 +424,7 @@ public class FirstScreen implements Screen {
         return addVolumeSlider(panel, labelText, initialValue, 1f);
     }
 
-    // Selected player effects can go up to 150% gain for louder testing.
+    // Selected player effects can exceed 100% gain for louder testing.
     private Slider addVolumeSlider(
             Table panel,
             String labelText,
