@@ -12,6 +12,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapObjects;
+import com.badlogic.gdx.maps.objects.PolygonMapObject;
+import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTile;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
@@ -36,9 +38,7 @@ public class FirstScreen implements Screen {
 
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
-    // Tree1 is split into a 156px upper canopy and a 56px lower trunk/base.
-    private static final float TREE_CANOPY_HEIGHT = 156f;
-    private static final float TREE_BASE_HEIGHT = TREE_HEIGHT - TREE_CANOPY_HEIGHT;
+    // The tree split is derived from the top edge of its Tiled collision shape.
 
     private static final float MIN_ZOOM = 0.5f;
     private static final float MAX_ZOOM = 2.5f;
@@ -70,6 +70,7 @@ public class FirstScreen implements Screen {
     private OrthogonalTiledMapRenderer mapRenderer;
     private final Map<TiledMapTile, TextureRegion> treeCanopyRegions = new HashMap<>();
     private final Map<TiledMapTile, TextureRegion> treeBaseRegions = new HashMap<>();
+    private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
 
     private Player player;
     private final List<Slime3> slimes = new ArrayList<>();
@@ -232,8 +233,14 @@ public class FirstScreen implements Screen {
 
         renderNonTreeObjects("Object Layer 1");
 
-        // Sort the canopy and trunk as separate depth layers with the characters.
+        // The collision-defined trunk/base is behind actors.
+        renderTreeBases("Object Layer 1");
+
+        // Actors keep their normal Y-axis depth sorting.
         renderDepthSortedObjects("Object Layer 1");
+
+        // The non-collision canopy is foreground and covers actors.
+        renderTreeCanopies("Object Layer 1");
 
         batch.end();
 
@@ -416,35 +423,6 @@ public class FirstScreen implements Screen {
 
         List<RenderItem> items = new ArrayList<>();
 
-        // Each tree is split into a canopy layer and a trunk/base layer.
-        // This lets a character appear between the two parts of the tree.
-        for (MapObject object : layer.getObjects()) {
-
-            if (object instanceof TiledMapTileMapObject) {
-
-                TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
-
-                if (isTree(tileObject)) {
-
-                    float baseY = tileObject.getY();
-
-                    items.add(new RenderItem(
-                            baseY + TREE_BASE_HEIGHT,
-                            tileObject,
-                            null,
-                            false,
-                            true));
-
-                    items.add(new RenderItem(
-                            baseY,
-                            tileObject,
-                            null,
-                            false,
-                            false));
-                }
-            }
-        }
-
         items.add(new RenderItem(
                 player.getY(),
                 null,
@@ -488,37 +466,98 @@ public class FirstScreen implements Screen {
         }
     }
 
+    // Draw only the collision-defined lower section before characters.
+    private void renderTreeBases(String layerName) {
+
+        MapLayer layer = map.getLayers().get(layerName);
+        if (layer == null) return;
+
+        for (MapObject object : layer.getObjects()) {
+            if (object instanceof TiledMapTileMapObject) {
+                TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
+                if (isTree(tileObject)) drawTreeBase(tileObject);
+            }
+        }
+    }
+
+    // Draw the non-collision upper section after characters.
+    private void renderTreeCanopies(String layerName) {
+
+        MapLayer layer = map.getLayers().get(layerName);
+        if (layer == null) return;
+
+        for (MapObject object : layer.getObjects()) {
+            if (object instanceof TiledMapTileMapObject) {
+                TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
+                if (isTree(tileObject)) drawTreeCanopy(tileObject);
+            }
+        }
+    }
+
+    // Tiled collision coordinates are measured down from the tile's top.
+    // Convert the upper edge of the collision polygon into a bottom-origin
+    // texture height, so the split follows the actual collision shape.
+    private float getTreeBaseHeight(TiledMapTile tile) {
+
+        Float cachedHeight = treeBaseHeights.get(tile);
+        if (cachedHeight != null) return cachedHeight;
+
+        TextureRegion region = tile.getTextureRegion();
+        float imageHeight = region.getRegionHeight();
+        float collisionTop = imageHeight;
+
+        MapObjects collisionObjects = tile.getObjects();
+        for (MapObject collisionObject : collisionObjects) {
+            if (collisionObject instanceof PolygonMapObject) {
+                Polygon polygon = ((PolygonMapObject) collisionObject).getPolygon();
+                float[] vertices = polygon.getVertices();
+
+                for (int i = 1; i < vertices.length; i += 2) {
+                    collisionTop = Math.min(
+                            collisionTop,
+                            polygon.getY() + vertices[i]);
+                }
+            }
+        }
+
+        float baseHeight = MathUtils.clamp(
+                imageHeight - collisionTop,
+                1f,
+                imageHeight - 1f);
+
+        treeBaseHeights.put(tile, baseHeight);
+        return baseHeight;
+    }
+
     private void drawTreeCanopy(TiledMapTileMapObject tileObject) {
 
         TiledMapTile tile = tileObject.getTile();
+        TextureRegion fullRegion = tile.getTextureRegion();
+        float baseHeight = getTreeBaseHeight(tile);
+        float canopyHeight = fullRegion.getRegionHeight() - baseHeight;
+
         TextureRegion canopy = treeCanopyRegions.get(tile);
-
         if (canopy == null) {
-            TextureRegion fullRegion = tile.getTextureRegion();
-
-            // TextureRegion coordinates start at the bottom-left, so the
-            // canopy is cropped from the upper portion of the source image.
             canopy = new TextureRegion(
                     fullRegion,
                     0,
-                    (int) TREE_BASE_HEIGHT,
-                    (int) TREE_WIDTH,
-                    (int) TREE_CANOPY_HEIGHT);
-
+                    (int) baseHeight,
+                    fullRegion.getRegionWidth(),
+                    (int) canopyHeight);
             treeCanopyRegions.put(tile, canopy);
         }
 
         float x = tileObject.getX();
-        float y = tileObject.getY() + TREE_BASE_HEIGHT;
+        float y = tileObject.getY() + baseHeight;
 
         batch.draw(
                 canopy,
                 x,
                 y,
-                TREE_WIDTH / 2f,
-                TREE_CANOPY_HEIGHT / 2f,
-                TREE_WIDTH,
-                TREE_CANOPY_HEIGHT,
+                fullRegion.getRegionWidth() / 2f,
+                canopyHeight / 2f,
+                fullRegion.getRegionWidth(),
+                canopyHeight,
                 1f,
                 1f,
                 tileObject.getRotation());
@@ -527,18 +566,17 @@ public class FirstScreen implements Screen {
     private void drawTreeBase(TiledMapTileMapObject tileObject) {
 
         TiledMapTile tile = tileObject.getTile();
+        TextureRegion fullRegion = tile.getTextureRegion();
+        float baseHeight = getTreeBaseHeight(tile);
+
         TextureRegion base = treeBaseRegions.get(tile);
-
         if (base == null) {
-            TextureRegion fullRegion = tile.getTextureRegion();
-
             base = new TextureRegion(
                     fullRegion,
                     0,
                     0,
-                    (int) TREE_WIDTH,
-                    (int) TREE_BASE_HEIGHT);
-
+                    fullRegion.getRegionWidth(),
+                    (int) baseHeight);
             treeBaseRegions.put(tile, base);
         }
 
@@ -549,10 +587,10 @@ public class FirstScreen implements Screen {
                 base,
                 x,
                 y,
-                TREE_WIDTH / 2f,
-                TREE_BASE_HEIGHT / 2f,
-                TREE_WIDTH,
-                TREE_BASE_HEIGHT,
+                fullRegion.getRegionWidth() / 2f,
+                baseHeight / 2f,
+                fullRegion.getRegionWidth(),
+                baseHeight,
                 1f,
                 1f,
                 tileObject.getRotation());
