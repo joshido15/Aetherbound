@@ -972,16 +972,34 @@ public class Slime2 {
             return;
         }
 
-        // Apply the same opacity to the body and its shadow.
+        // Shrink during the wind-up, then gradually return to normal size
+        // as the slime travels forward during its lunge.
+        float bodyScale = 1f;
+
+        if (state == State.WINDUP) {
+            float windupProgress = 1f - (windupTimer / ATTACK_WINDUP_DURATION);
+            bodyScale = 1f - 0.35f * windupProgress;
+        } else if (state == State.ATTACK) {
+            float attackDuration = attackAnimations[index].getAnimationDuration();
+            float lungeDuration = attackDuration * ATTACK_LUNGE_DURATION_RATIO;
+            float lungeProgress = Math.min(stateTime / lungeDuration, 1f);
+            bodyScale = 0.65f + 0.35f * lungeProgress;
+        }
+
+        // Apply the same opacity and size change to the body and its shadow.
         batch.setColor(1f, 1f, 1f, corpseAlpha);
 
-        // Draw the matching animated shadow frame beneath the body.
         batch.draw(
                 currentShadowFrame,
                 x - FRAME_WIDTH / 2f,
                 y - FRAME_HEIGHT / 2f,
+                FRAME_WIDTH / 2f,
+                FRAME_HEIGHT / 2f,
                 FRAME_WIDTH,
-                FRAME_HEIGHT);
+                FRAME_HEIGHT,
+                bodyScale,
+                bodyScale,
+                0f);
 
         // Flash the first hurt frame completely white, preserving transparency.
         if (state == State.HURT && stateTime < HURT_FLASH_DURATION) {
@@ -995,15 +1013,12 @@ public class Slime2 {
                     FRAME_WIDTH,
                     FRAME_HEIGHT);
 
-        } else if (state == State.WINDUP) {
+        } else {
 
-            // Compress the slime as it charges, then release the squash into its lunge.
-            float windupProgress = 1f - (windupTimer / ATTACK_WINDUP_DURATION);
-            float squash = (float) Math.sin(windupProgress * Math.PI);
-            float scaleX = 1f + 0.18f * squash;
-            float scaleY = 1f - 0.28f * squash;
+            if (state == State.WINDUP) {
+                batch.setColor(1f, 0.88f, 0.55f, corpseAlpha);
+            }
 
-            batch.setColor(1f, 0.88f, 0.55f, corpseAlpha);
             batch.draw(
                     currentFrame,
                     x - FRAME_WIDTH / 2f,
@@ -1012,18 +1027,9 @@ public class Slime2 {
                     FRAME_HEIGHT / 2f,
                     FRAME_WIDTH,
                     FRAME_HEIGHT,
-                    scaleX,
-                    scaleY,
+                    bodyScale,
+                    bodyScale,
                     0f);
-
-        } else {
-
-            batch.draw(
-                    currentFrame,
-                    x - FRAME_WIDTH / 2f,
-                    y - FRAME_HEIGHT / 2f,
-                    FRAME_WIDTH,
-                    FRAME_HEIGHT);
         }
 
         // Restore the batch color so other game objects render normally.
