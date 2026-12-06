@@ -55,8 +55,8 @@ public class FirstScreen implements Screen {
     private static final float ZOOM_SPEED = 0.1f;
     private static final float DEFAULT_CAMERA_ZOOM = 0.8f;
 
-    private static final float CAMERA_SHAKE_DURATION = 0.12f;
-    private static final float CAMERA_SHAKE_INTENSITY = 2.5f;
+    private static final float CAMERA_SHAKE_DURATION = 0.18f;
+    private static final float CAMERA_SHAKE_INTENSITY = 7.5f;
 
     // Enemy spawning for gameplay testing.
     private static final float SLIME_SPAWN_INTERVAL = 12f;
@@ -128,7 +128,7 @@ public class FirstScreen implements Screen {
     private static final float PLAYER_MOVE_SOUND_INTERVAL = 0.32f;
     private static final float DEFAULT_PLAYER_VOLUME = 0.8f;
     private static final float DEFAULT_ENEMY_VOLUME = 0.61f;
-    private static final float DEFAULT_MUSIC_VOLUME = 0.16f;
+    private static final float DEFAULT_MUSIC_VOLUME = 0.13f;
 
     private MapCollision mapCollision;
 
@@ -392,8 +392,8 @@ public class FirstScreen implements Screen {
         musicVolumeSlider = addVolumeSlider(panel, "Background", DEFAULT_MUSIC_VOLUME);
 
         addAudioSection(panel, "PLAYER SFX");
-        playerAttackVolumeSlider = addVolumeSlider(panel, "Attack", 0.64f);
-        playerDashVolumeSlider = addVolumeSlider(panel, "Dash", 1.5f, 3.5f);
+        playerAttackVolumeSlider = addVolumeSlider(panel, "Attack", 0.43f);
+        playerDashVolumeSlider = addVolumeSlider(panel, "Dash", 3.5f, 3.5f);
         playerJumpVolumeSlider = addVolumeSlider(panel, "Jump", 1f, 1.5f);
         playerMoveVolumeSlider = addVolumeSlider(panel, "Movement", 1f, 1.5f);
 
