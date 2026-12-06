@@ -20,7 +20,7 @@ public class Player {
     private static final float WALK_FRAME_DURATION = 0.09f;
     private static final float IDLE_FRAME_DURATION = 0.15f;
 
-    private static final float DASH_DISTANCE = 45f;
+    private static final float DASH_DISTANCE = 60f;
     private static final float DASH_DURATION = 0.18f;
     private static final float DASH_COOLDOWN = 0.65f;
     private static final float DASH_FRAME_DURATION = 0.09f;
