@@ -232,8 +232,8 @@ public class FirstScreen implements Screen {
 
         renderNonTreeObjects("Object Layer 1");
 
-        // Full tree sprites sit behind actors; only overlapping canopies
-        // are redrawn in front to create the under-the-leaves illusion.
+        // Tree bases are behind actors; upper non-collision canopies
+        // are drawn in front to create the foreground leaf layer.
         renderTreeBases("Object Layer 1");
         renderDepthSortedObjects("Object Layer 1");
         renderTreeCanopies("Object Layer 1");
