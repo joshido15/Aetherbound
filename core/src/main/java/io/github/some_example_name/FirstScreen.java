@@ -82,7 +82,7 @@ public class FirstScreen implements Screen {
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
 
     private Player player;
-    private final List<Slime> slimes = new ArrayList<>();
+    private final List<Slime2> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
 
     // Screen-owned audio resources for the current gameplay test.
@@ -121,8 +121,8 @@ public class FirstScreen implements Screen {
     private float playerMoveSoundTimer;
 
     // Per-slime state prevents attack sounds from repeating every frame.
-    private final Map<Slime, Boolean> slimeWasAttacking = new HashMap<>();
-    private final Map<Slime, Float> slimeMoveSoundTimers = new HashMap<>();
+    private final Map<Slime2, Boolean> slimeWasAttacking = new HashMap<>();
+    private final Map<Slime2, Float> slimeMoveSoundTimers = new HashMap<>();
 
     private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
     private static final float PLAYER_MOVE_SOUND_INTERVAL = 0.32f;
@@ -147,14 +147,14 @@ public class FirstScreen implements Screen {
 
         float y;
         TiledMapTileMapObject tree;
-        Slime slime;
+        Slime2 slime;
         boolean player;
         boolean treeCanopy;
 
         RenderItem(
                 float y,
                 TiledMapTileMapObject tree,
-                Slime slime,
+                Slime2 slime,
                 boolean player,
                 boolean treeCanopy) {
 
@@ -357,12 +357,12 @@ public class FirstScreen implements Screen {
                     player.getY());
 
             // Red = each slime's 12x10 combat hurtbox.
-            for (Slime currentSlime : slimes) {
+            for (Slime2 currentSlime : slimes) {
                 currentSlime.debugDrawHurtbox(debugRenderer);
             }
 
             // Yellow = player's active knife attack hitbox.
-            Slime.debugDrawPlayerAttackHitbox(debugRenderer, player);
+            Slime2.debugDrawPlayerAttackHitbox(debugRenderer, player);
 
             debugRenderer.end();
         }
@@ -553,11 +553,11 @@ public class FirstScreen implements Screen {
             }
         }
 
-        Iterator<Slime> iterator = slimes.iterator();
+        Iterator<Slime2> iterator = slimes.iterator();
 
         while (iterator.hasNext()) {
 
-            Slime currentSlime = iterator.next();
+            Slime2 currentSlime = iterator.next();
 
             float previousX = currentSlime.getX();
             float previousY = currentSlime.getY();
@@ -587,7 +587,7 @@ public class FirstScreen implements Screen {
     // Play the attack sound once when Slime1 enters its attack animation.
     // Play a soft movement sound at intervals while it is actually moving.
     private void updateSlimeAudio(
-            Slime slime,
+            Slime2 slime,
             float delta,
             float previousX,
             float previousY) {
@@ -626,7 +626,7 @@ public class FirstScreen implements Screen {
 
         int count = 0;
 
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
 
             if (!currentSlime.isDead()) {
                 count++;
@@ -638,7 +638,7 @@ public class FirstScreen implements Screen {
 
     private void spawnSlimeAt(float x, float y) {
 
-        Slime newSlime = new Slime();
+        Slime2 newSlime = new Slime2();
 
         newSlime.setMapCollision(mapCollision);
         newSlime.setPosition(x, y);
@@ -685,7 +685,7 @@ public class FirstScreen implements Screen {
 
     private boolean isTooCloseToExistingSlime(float x, float y) {
 
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
 
             float dx = currentSlime.getX() - x;
             float dy = currentSlime.getY() - y;
@@ -745,7 +745,7 @@ public class FirstScreen implements Screen {
                 true,
                 false));
 
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
 
             items.add(new RenderItem(
                     currentSlime.getY(),
@@ -979,7 +979,7 @@ public class FirstScreen implements Screen {
         if (player != null)
             player.dispose();
 
-        for (Slime currentSlime : slimes) {
+        for (Slime2 currentSlime : slimes) {
             currentSlime.dispose();
         }
 
