@@ -364,6 +364,11 @@ public class Slime2 {
         return dead;
     }
 
+    // Exposes the attack state so FirstScreen can trigger the slime attack sound.
+    public boolean isAttacking() {
+        return attacking;
+    }
+
     // FirstScreen removes and disposes the slime after its corpse has fully faded.
     public boolean isCorpseExpired() {
 
