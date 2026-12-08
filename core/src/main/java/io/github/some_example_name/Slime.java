@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 
-public class Slime {
+public class Slime implements SlimeEnemy {
 
     private static final int FRAME_WIDTH = 64;
     private static final int FRAME_HEIGHT = 64;
