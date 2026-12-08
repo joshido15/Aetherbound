@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 
-public class Slime3 {
+public class Slime3 implements SlimeEnemy {
 
     private static final int FRAME_WIDTH = 64;
     private static final int FRAME_HEIGHT = 64;
@@ -383,6 +383,11 @@ public class Slime3 {
 
     public boolean isDead() {
         return dead;
+    }
+
+    // Exposes the attack state for shared enemy audio handling.
+    public boolean isAttacking() {
+        return attacking;
     }
 
     // FirstScreen removes and disposes the slime after its corpse has fully faded.
