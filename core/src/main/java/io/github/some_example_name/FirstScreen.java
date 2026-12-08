@@ -59,8 +59,8 @@ public class FirstScreen implements Screen {
     private static final float CAMERA_SHAKE_INTENSITY = 7.5f;
 
     // Enemy spawning for gameplay testing.
-    private static final float SLIME_SPAWN_INTERVAL = 12f;
-    private static final int MAX_ALIVE_SLIMES = 6;
+    private static final float SLIME_SPAWN_INTERVAL = 10f;
+    private static final int MAX_ALIVE_SLIMES = 8;
     private static final int SLIME_SPAWN_ATTEMPTS = 24;
     private static final float SLIME_SPAWN_MIN_DISTANCE = 150f;
     private static final float SLIME_SPAWN_MAX_DISTANCE = 230f;
@@ -82,7 +82,7 @@ public class FirstScreen implements Screen {
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
 
     private Player player;
-    private final List<Slime2> slimes = new ArrayList<>();
+    private final List<SlimeEnemy> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
 
     // Screen-owned audio resources for the current gameplay test.
@@ -121,8 +121,8 @@ public class FirstScreen implements Screen {
     private float playerMoveSoundTimer;
 
     // Per-slime state prevents attack sounds from repeating every frame.
-    private final Map<Slime2, Boolean> slimeWasAttacking = new HashMap<>();
-    private final Map<Slime2, Float> slimeMoveSoundTimers = new HashMap<>();
+    private final Map<SlimeEnemy, Boolean> slimeWasAttacking = new HashMap<>();
+    private final Map<SlimeEnemy, Float> slimeMoveSoundTimers = new HashMap<>();
 
     private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
     private static final float PLAYER_MOVE_SOUND_INTERVAL = 0.32f;
@@ -147,14 +147,14 @@ public class FirstScreen implements Screen {
 
         float y;
         TiledMapTileMapObject tree;
-        Slime2 slime;
+        SlimeEnemy slime;
         boolean player;
         boolean treeCanopy;
 
         RenderItem(
                 float y,
                 TiledMapTileMapObject tree,
-                Slime2 slime,
+                SlimeEnemy slime,
                 boolean player,
                 boolean treeCanopy) {
 
@@ -238,7 +238,7 @@ public class FirstScreen implements Screen {
 
         player.setMapCollision(mapCollision);
 
-        // Start with one slime. Additional slimes spawn gradually during testing.
+        // Start with one randomly selected slime variant; later spawns are randomized too.
         spawnSlimeAt(650f, 512f);
 
         // Temporary audio controls.
@@ -357,7 +357,7 @@ public class FirstScreen implements Screen {
                     player.getY());
 
             // Red = each slime's 12x10 combat hurtbox.
-            for (Slime2 currentSlime : slimes) {
+            for (SlimeEnemy currentSlime : slimes) {
                 currentSlime.debugDrawHurtbox(debugRenderer);
             }
 
@@ -553,11 +553,11 @@ public class FirstScreen implements Screen {
             }
         }
 
-        Iterator<Slime2> iterator = slimes.iterator();
+        Iterator<SlimeEnemy> iterator = slimes.iterator();
 
         while (iterator.hasNext()) {
 
-            Slime2 currentSlime = iterator.next();
+            SlimeEnemy currentSlime = iterator.next();
 
             float previousX = currentSlime.getX();
             float previousY = currentSlime.getY();
@@ -587,7 +587,7 @@ public class FirstScreen implements Screen {
     // Play the attack sound once when Slime1 enters its attack animation.
     // Play a soft movement sound at intervals while it is actually moving.
     private void updateSlimeAudio(
-            Slime2 slime,
+            SlimeEnemy slime,
             float delta,
             float previousX,
             float previousY) {
@@ -626,7 +626,7 @@ public class FirstScreen implements Screen {
 
         int count = 0;
 
-        for (Slime2 currentSlime : slimes) {
+        for (SlimeEnemy currentSlime : slimes) {
 
             if (!currentSlime.isDead()) {
                 count++;
@@ -638,7 +638,20 @@ public class FirstScreen implements Screen {
 
     private void spawnSlimeAt(float x, float y) {
 
-        Slime2 newSlime = new Slime2();
+        SlimeEnemy newSlime;
+
+        // Randomly select one of the three slime variants for each spawn.
+        switch (MathUtils.random(2)) {
+            case 0:
+                newSlime = new Slime();
+                break;
+            case 1:
+                newSlime = new Slime2();
+                break;
+            default:
+                newSlime = new Slime3();
+                break;
+        }
 
         newSlime.setMapCollision(mapCollision);
         newSlime.setPosition(x, y);
@@ -685,7 +698,7 @@ public class FirstScreen implements Screen {
 
     private boolean isTooCloseToExistingSlime(float x, float y) {
 
-        for (Slime2 currentSlime : slimes) {
+        for (SlimeEnemy currentSlime : slimes) {
 
             float dx = currentSlime.getX() - x;
             float dy = currentSlime.getY() - y;
@@ -745,7 +758,7 @@ public class FirstScreen implements Screen {
                 true,
                 false));
 
-        for (Slime2 currentSlime : slimes) {
+        for (SlimeEnemy currentSlime : slimes) {
 
             items.add(new RenderItem(
                     currentSlime.getY(),
@@ -979,7 +992,7 @@ public class FirstScreen implements Screen {
         if (player != null)
             player.dispose();
 
-        for (Slime2 currentSlime : slimes) {
+        for (SlimeEnemy currentSlime : slimes) {
             currentSlime.dispose();
         }
 
