@@ -408,8 +408,13 @@ public class FirstScreen implements Screen {
 
         // Bar coordinates are measured from the GUI image's top-left corner.
         batch.draw(hpBarTexture, left + 28f, screenHeight - top - 9f - 2f, hpWidth, 2f);
-        batch.draw(manaBarTexture, left + 31f, screenHeight - top - 14f - 2f, manaWidth, 2f);
-        batch.draw(staminaBarTexture, left + 29f, screenHeight - top - 19f - 2f, staminaWidth, 2f);
+        // The Mana and Stamina artwork rises by one pixel from left to right.
+        batch.draw(manaBarTexture, left + 31f, screenHeight - top - 14f - 2f,
+                0f, 0f, manaBarTexture.getWidth(), 2f,
+                player.getMana() / player.getMaxMana(), 1f, 1.36f);
+        batch.draw(staminaBarTexture, left + 29f, screenHeight - top - 19f - 2f,
+                0f, 0f, staminaBarTexture.getWidth(), 2f,
+                player.getStamina() / player.getMaxStamina(), 1f, 1.5f);
         batch.end();
     }
 
