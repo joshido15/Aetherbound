@@ -2,6 +2,7 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.InputAdapter;
@@ -81,6 +82,13 @@ public class FirstScreen implements Screen {
     private Texture hpBarTexture;
     private Texture manaBarTexture;
     private Texture staminaBarTexture;
+    private Texture pauseMenuTexture;
+    private TextureRegion pauseMenuRegion;
+    private boolean paused;
+    private boolean settingsOpen;
+    private float pauseMenuX;
+    private float pauseMenuY;
+    private float pauseMenuScale;
 
     private OrthographicCamera camera;
     private Viewport viewport;
@@ -186,6 +194,9 @@ public class FirstScreen implements Screen {
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
         manaBarTexture = new Texture(Gdx.files.internal("ui/hud/Mana Bar.png"));
         staminaBarTexture = new Texture(Gdx.files.internal("ui/hud/Stamina Bar.png"));
+        pauseMenuTexture = new Texture(Gdx.files.internal("ui/Game UI/Main_menu.png"));
+        // The first 80x172 region contains the complete parchment pause panel.
+        pauseMenuRegion = new TextureRegion(pauseMenuTexture, 0, 4, 80, 172);
 
         debugRenderer = new ShapeRenderer();
 
@@ -286,73 +297,107 @@ public class FirstScreen implements Screen {
             }
         };
 
+        audioStage.setVisible(false);
+
+        InputAdapter pauseInput = new InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE) {
+                    paused = !paused;
+                    settingsOpen = false;
+                    audioStage.setVisible(false);
+                    return true;
+                }
+                return paused;
+            }
+
+            @Override
+            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                if (!paused) return false;
+
+                float localX = (screenX - pauseMenuX) / pauseMenuScale;
+                float localY = (screenY - pauseMenuY) / pauseMenuScale;
+
+                // The close icon and Resume button both close the pause menu.
+                if ((localX >= 66f && localX <= 77f && localY >= 4f && localY <= 15f)
+                        || isPauseButton(localX, localY, 0)) {
+                    paused = false;
+                    settingsOpen = false;
+                    audioStage.setVisible(false);
+                } else if (isPauseButton(localX, localY, 1)) {
+                    player.resetPlayer();
+                    respawnTimer = 0f;
+                    paused = false;
+                    settingsOpen = false;
+                    audioStage.setVisible(false);
+                } else if (isPauseButton(localX, localY, 2)) {
+                    settingsOpen = !settingsOpen;
+                    audioStage.setVisible(settingsOpen);
+                } else if (isPauseButton(localX, localY, 8)) {
+                    Gdx.app.exit();
+                }
+                return true;
+            }
+        };
+
         Gdx.input.setInputProcessor(
-                new InputMultiplexer(audioStage, cameraInput));
+                new InputMultiplexer(pauseInput, audioStage, cameraInput));
     }
 
     @Override
     public void render(float delta) {
 
-        float previousPlayerX = player.getX();
-        float previousPlayerY = player.getY();
-        int previousAttackSequence = player.getAttackSequence();
-        boolean wasDashing = player.isDashing();
-        boolean wasJumping = player.isJumping();
+        if (!paused) {
+            float previousPlayerX = player.getX();
+            float previousPlayerY = player.getY();
+            int previousAttackSequence = player.getAttackSequence();
+            boolean wasDashing = player.isDashing();
+            boolean wasJumping = player.isJumping();
 
-        player.update(delta);
+            player.update(delta);
 
-        updatePlayerAudio(
-                delta,
-                previousPlayerX,
-                previousPlayerY,
-                previousAttackSequence,
-                wasDashing,
-                wasJumping);
+            updatePlayerAudio(
+                    delta,
+                    previousPlayerX,
+                    previousPlayerY,
+                    previousAttackSequence,
+                    wasDashing,
+                    wasJumping);
 
-        updateSlimes(delta);
+            updateSlimes(delta);
 
-        // Automatically respawn two seconds after the player dies.
-        if (player.isDead()) {
-            respawnTimer += delta;
-            if (respawnTimer >= AUTO_RESPAWN_DELAY) {
-                player.resetPlayer();
+            // Automatically respawn two seconds after the player dies.
+            if (player.isDead()) {
+                respawnTimer += delta;
+                if (respawnTimer >= AUTO_RESPAWN_DELAY) {
+                    player.resetPlayer();
+                    respawnTimer = 0f;
+                }
+            } else {
                 respawnTimer = 0f;
             }
-        } else {
-            respawnTimer = 0f;
+
+            // Smooth camera follow
+            float smooth = 1f - (float) Math.exp(
+                    -CAMERA_SMOOTH_SPEED * delta);
+
+            cameraFollowX += (player.getX() - cameraFollowX) * smooth;
+            cameraFollowY += (player.getY() - cameraFollowY) * smooth;
+
+            float shakeX = 0f;
+            float shakeY = 0f;
+
+            if (cameraShakeTimer > 0f) {
+                cameraShakeTimer = Math.max(0f, cameraShakeTimer - delta);
+                float shakeStrength = CAMERA_SHAKE_INTENSITY
+                        * (cameraShakeTimer / CAMERA_SHAKE_DURATION);
+                shakeX = MathUtils.random(-shakeStrength, shakeStrength);
+                shakeY = MathUtils.random(-shakeStrength, shakeStrength);
+            }
+
+            camera.position.set(cameraFollowX + shakeX, cameraFollowY + shakeY, 0f);
+            camera.update();
         }
-
-        // Smooth camera follow
-        float smooth = 1f - (float) Math.exp(
-                -CAMERA_SMOOTH_SPEED * delta);
-
-        cameraFollowX += (player.getX() - cameraFollowX) * smooth;
-
-        cameraFollowY += (player.getY() - cameraFollowY) * smooth;
-
-        float shakeX = 0f;
-        float shakeY = 0f;
-
-        if (cameraShakeTimer > 0f) {
-
-            cameraShakeTimer = Math.max(
-                    0f,
-                    cameraShakeTimer - delta);
-
-            float shakeStrength = CAMERA_SHAKE_INTENSITY
-                    * (cameraShakeTimer / CAMERA_SHAKE_DURATION);
-
-            shakeX = MathUtils.random(-shakeStrength, shakeStrength);
-            shakeY = MathUtils.random(-shakeStrength, shakeStrength);
-        }
-
-        // Apply shake to the camera without disturbing its follow target.
-        camera.position.set(
-                cameraFollowX + shakeX,
-                cameraFollowY + shakeY,
-                0f);
-
-        camera.update();
 
         // Render map
         mapRenderer.setView(camera);
@@ -394,14 +439,54 @@ public class FirstScreen implements Screen {
             debugRenderer.end();
         }
 
-        audioStage.act(delta);
-        audioStage.draw();
+        if (settingsOpen) {
+            audioStage.act(delta);
+            audioStage.draw();
+        }
 
         renderStatusHud();
+
+        if (paused) {
+            renderPauseMenu();
+        }
 
         // Apply music and currently playing sound-effect volumes live.
         backgroundMusic.setVolume(musicVolumeSlider.getValue());
         updateActiveSoundVolumes();
+    }
+
+    // Pause menu button rows are measured in the original 80x172 artwork.
+    private boolean isPauseButton(float x, float y, int index) {
+        float top = 17f + index * 16f;
+        return x >= 12f && x <= 70f && y >= top && y <= top + 12f;
+    }
+
+    private void renderPauseMenu() {
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+
+        pauseMenuScale = Math.min(3f, Math.max(1f, screenHeight / 180f));
+        float panelWidth = 80f * pauseMenuScale;
+        float panelHeight = 172f * pauseMenuScale;
+        pauseMenuX = (screenWidth - panelWidth) / 2f;
+        pauseMenuY = (screenHeight - panelHeight) / 2f;
+
+        // Dim the paused game without changing the world rendering.
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        debugRenderer.setColor(0f, 0f, 0f, 0.58f);
+        debugRenderer.rect(0f, 0f, screenWidth, screenHeight);
+        debugRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        batch.begin();
+        batch.draw(pauseMenuRegion, pauseMenuX, pauseMenuY,
+                panelWidth, panelHeight);
+        batch.end();
     }
 
     // Draw the status frame and scale each colored bar to its current resource.
@@ -1071,6 +1156,7 @@ public class FirstScreen implements Screen {
         if (audioSkin != null)
             audioSkin.dispose();
 
+        if (pauseMenuTexture != null) pauseMenuTexture.dispose();
         if (statusGuiTexture != null) statusGuiTexture.dispose();
         if (hpBarTexture != null) hpBarTexture.dispose();
         if (manaBarTexture != null) manaBarTexture.dispose();
