@@ -74,7 +74,7 @@ public class TitleScreen extends ScreenAdapter {
 
         Table root = new Table();
         root.setFillParent(true);
-        root.bottom().right().padRight(82f).padBottom(72f);
+        root.bottom().right().padRight(215f).padBottom(72f);
 
         Table menu = new Table();
         menu.defaults().width(260f).height(56f).pad(7f);
@@ -116,10 +116,8 @@ public class TitleScreen extends ScreenAdapter {
 
     private void showSettings() {
 
-        final float previousMusicVolume =
-                settings.getFloat("musicVolume", 0.13f);
-        final float previousSfxVolume =
-                settings.getFloat("sfxVolume", 1f);
+        final float previousMusicVolume = settings.getFloat("musicVolume", 0.13f);
+        final float previousSfxVolume = settings.getFloat("sfxVolume", 1f);
 
         final Slider musicSlider = new Slider(
                 0f, 1f, 0.01f, false, skin);
