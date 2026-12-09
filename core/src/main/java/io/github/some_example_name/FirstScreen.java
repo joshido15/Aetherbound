@@ -17,6 +17,7 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -408,13 +409,24 @@ public class FirstScreen implements Screen {
 
         // Bar coordinates are measured from the GUI image's top-left corner.
         batch.draw(hpBarTexture, left + 28f, screenHeight - top - 9f - 2f, hpWidth, 2f);
-        // The Mana and Stamina artwork rises by one pixel from left to right.
-        batch.draw(manaBarTexture, left + 31f, screenHeight - top - 14f - 2f,
-                0f, 0f, manaBarTexture.getWidth(), 2f,
-                player.getMana() / player.getMaxMana(), 1f, 1.36f);
-        batch.draw(staminaBarTexture, left + 29f, screenHeight - top - 19f - 2f,
-                0f, 0f, staminaBarTexture.getWidth(), 2f,
-                player.getStamina() / player.getMaxStamina(), 1f, 1.5f);
+        // Crop from the left so partial bars retain their original pixel-art shape.
+        float manaRatio = player.getMana() / player.getMaxMana();
+        int manaPixels = Math.round(manaBarTexture.getWidth() * manaRatio);
+        if (manaPixels > 0) {
+            TextureRegion manaRegion = new TextureRegion(
+                    manaBarTexture, 0, 0, manaPixels, manaBarTexture.getHeight());
+            batch.draw(manaRegion, left + 31f, screenHeight - top - 14f - 2f,
+                    manaPixels, 2f);
+        }
+
+        float staminaRatio = player.getStamina() / player.getMaxStamina();
+        int staminaPixels = Math.round(staminaBarTexture.getWidth() * staminaRatio);
+        if (staminaPixels > 0) {
+            TextureRegion staminaRegion = new TextureRegion(
+                    staminaBarTexture, 0, 0, staminaPixels, staminaBarTexture.getHeight());
+            batch.draw(staminaRegion, left + 29f, screenHeight - top - 19f - 2f,
+                    staminaPixels, 2f);
+        }
         batch.end();
     }
 
