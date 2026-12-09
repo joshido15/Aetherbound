@@ -358,11 +358,15 @@ public class FirstScreen implements Screen {
 
                 int releasedButton = getPauseButtonAt(
                         getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
-                if (pressedPauseButton >= 0 && releasedButton == pressedPauseButton) {
-                    activatePauseButton(pressedPauseButton);
+                if (pressedPauseButton >= 0) {
+                    if (releasedButton == pressedPauseButton) {
+                        activatePauseButton(pressedPauseButton);
+                    }
+                    pressedPauseButton = -1;
+                    return true;
                 }
-                pressedPauseButton = -1;
-                return true;
+                // Do not block slider release events in the audio mixer.
+                return !settingsOpen;
             }
 
             @Override
@@ -370,7 +374,7 @@ public class FirstScreen implements Screen {
                 if (!paused) return false;
                 hoveredPauseButton = getPauseButtonAt(
                         getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
-                return true;
+                return hoveredPauseButton >= 0 || !settingsOpen;
             }
 
             @Override
@@ -378,7 +382,7 @@ public class FirstScreen implements Screen {
                 if (!paused) return false;
                 hoveredPauseButton = getPauseButtonAt(
                         getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
-                return true;
+                return hoveredPauseButton >= 0 || !settingsOpen;
             }
         };
 
