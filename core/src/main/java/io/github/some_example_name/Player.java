@@ -890,7 +890,8 @@ public class Player {
 
     // Called by enemy attacks; reaching zero health starts the existing death state.
     public void takeDamage(float amount) {
-        if ((dead || amount <= 0f)) return;
+        // Dash i-frames: ignore incoming damage for the entire dash duration.
+        if (dead || dashing || amount <= 0f) return;
         health = Math.max(0f, health - amount);
         if (health <= 0f) die();
     }
