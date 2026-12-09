@@ -633,8 +633,20 @@ public class FirstScreen implements Screen {
         boolean attackingNow = slime.isAttacking();
         boolean wasAttacking = slimeWasAttacking.getOrDefault(slime, false);
 
-        if (attackingNow && !wasAttacking && slimeAttackSound != null) {
-            slimeAttackSoundId = slimeAttackSound.play(enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
+        if (attackingNow && !wasAttacking) {
+            if (slimeAttackSound != null) {
+                slimeAttackSoundId = slimeAttackSound.play(
+                        enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue(),
+                        getRandomSfxPitch(), 0f);
+            }
+
+            // Register one hit when a slime begins an attack close to the player.
+            float dx = slime.getX() - player.getX();
+            float dy = slime.getY() - player.getY();
+            if (!slime.isDead() && dx * dx + dy * dy <= 70f * 70f) {
+                player.takeDamage(10f);
+                cameraShakeTimer = CAMERA_SHAKE_DURATION;
+            }
         }
 
         slimeWasAttacking.put(slime, attackingNow);
