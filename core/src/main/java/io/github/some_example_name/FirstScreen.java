@@ -426,7 +426,7 @@ public class FirstScreen implements Screen {
         float hpWidth = hpBarTexture.getWidth() * player.getHealth() / player.getMaxHealth();
         // Bar coordinates are measured from the GUI image's top-left corner.
         batch.draw(hpBarTexture, left + 28f * scale,
-                screenHeight - top - 9f * scale - 2f * scale,
+                screenHeight - top - 8f * scale - 2f * scale,
                 hpWidth * scale, 2f * scale);
 
         // Crop from the left so partial bars retain their original pixel-art shape.
@@ -437,7 +437,7 @@ public class FirstScreen implements Screen {
                     manaBarTexture, 0, 0, manaPixels, manaBarTexture.getHeight());
             batch.draw(manaRegion,
                     left + 31f * scale,
-                    screenHeight - top - 14f * scale - 2f * scale,
+                    screenHeight - top - 13f * scale - 2f * scale,
                     manaPixels * scale, 2f * scale);
         }
 
@@ -448,7 +448,7 @@ public class FirstScreen implements Screen {
                     staminaBarTexture, 0, 0, staminaPixels, staminaBarTexture.getHeight());
             batch.draw(staminaRegion,
                     left + 29f * scale,
-                    screenHeight - top - 19f * scale - 2f * scale,
+                    screenHeight - top - 18f * scale - 2f * scale,
                     staminaPixels * scale, 2f * scale);
         }
         batch.end();
