@@ -89,7 +89,6 @@ public class FirstScreen implements Screen {
     private float pauseMenuX;
     private float pauseMenuY;
     private float pauseMenuScale;
-    private int pressedPauseButton = -1; // Tracks the button currently being clicked.
 
     private OrthographicCamera camera;
     private Viewport viewport;
@@ -115,7 +114,6 @@ public class FirstScreen implements Screen {
     private Sound playerMoveSound;
 
     private Stage audioStage;
-    private Table audioRoot;
     private Skin audioSkin;
     private Slider playerVolumeSlider;
     private Slider enemyVolumeSlider;
@@ -197,8 +195,8 @@ public class FirstScreen implements Screen {
         manaBarTexture = new Texture(Gdx.files.internal("ui/hud/Mana Bar.png"));
         staminaBarTexture = new Texture(Gdx.files.internal("ui/hud/Stamina Bar.png"));
         pauseMenuTexture = new Texture(Gdx.files.internal("ui/Game UI/Main_menu.png"));
-        // Use the blank parchment panel so the individual button sprites can be drawn over it.
-        pauseMenuRegion = new TextureRegion(pauseMenuTexture, 82, 4, 82, 172);
+        // The first 80x172 region contains the complete parchment pause panel.
+        pauseMenuRegion = new TextureRegion(pauseMenuTexture, 0, 4, 80, 172);
 
         debugRenderer = new ShapeRenderer();
 
@@ -299,7 +297,7 @@ public class FirstScreen implements Screen {
             }
         };
 
-        audioRoot.setVisible(false);
+        audioStage.setVisible(false);
 
         InputAdapter pauseInput = new InputAdapter() {
             @Override
@@ -307,7 +305,7 @@ public class FirstScreen implements Screen {
                 if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE) {
                     paused = !paused;
                     settingsOpen = false;
-                    audioRoot.setVisible(false);
+                    audioStage.setVisible(false);
                     return true;
                 }
                 return paused;
@@ -318,40 +316,27 @@ public class FirstScreen implements Screen {
                 if (!paused) return false;
 
                 float localX = (screenX - pauseMenuX) / pauseMenuScale;
-                float localY = 172f - ((Gdx.graphics.getHeight() - screenY - pauseMenuY) / pauseMenuScale);
-
-                // Let the audio mixer receive clicks outside the menu while settings is open.
-                if (settingsOpen && (localX < 0f || localX > 80f || localY < 0f || localY > 172f)) {
-                    return false;
-                }
-
-                pressedPauseButton = getPauseButtonAt(localX, localY);
+                float localY = (screenY - pauseMenuY) / pauseMenuScale;
 
                 // The close icon and Resume button both close the pause menu.
                 if ((localX >= 66f && localX <= 77f && localY >= 4f && localY <= 15f)
-                        || pressedPauseButton == 0) {
+                        || isPauseButton(localX, localY, 0)) {
                     paused = false;
                     settingsOpen = false;
-                    audioRoot.setVisible(false);
-                } else if (pressedPauseButton == 1) {
+                    audioStage.setVisible(false);
+                } else if (isPauseButton(localX, localY, 1)) {
                     player.resetPlayer();
                     respawnTimer = 0f;
                     paused = false;
                     settingsOpen = false;
-                    audioRoot.setVisible(false);
-                } else if (pressedPauseButton == 2) {
+                    audioStage.setVisible(false);
+                } else if (isPauseButton(localX, localY, 2)) {
                     settingsOpen = !settingsOpen;
-                    audioRoot.setVisible(settingsOpen);
-                } else if (pressedPauseButton == 8) {
+                    audioStage.setVisible(settingsOpen);
+                } else if (isPauseButton(localX, localY, 8)) {
                     Gdx.app.exit();
                 }
                 return true;
-            }
-
-            @Override
-            public boolean touchUp(int screenX, int screenY, int pointer, int button) {
-                pressedPauseButton = -1;
-                return paused;
             }
         };
 
@@ -470,15 +455,10 @@ public class FirstScreen implements Screen {
         updateActiveSoundVolumes();
     }
 
-    // Button rows are measured in the original 80x172 menu artwork.
-    private int getPauseButtonAt(float x, float y) {
-        for (int index = 0; index < 9; index++) {
-            float top = 17f + index * 16f;
-            if (x >= 19f && x <= 61f && y >= top && y <= top + 12f) {
-                return index;
-            }
-        }
-        return -1;
+    // Pause menu button rows are measured in the original 80x172 artwork.
+    private boolean isPauseButton(float x, float y, int index) {
+        float top = 17f + index * 16f;
+        return x >= 12f && x <= 70f && y >= top && y <= top + 12f;
     }
 
     private void renderPauseMenu() {
@@ -486,7 +466,7 @@ public class FirstScreen implements Screen {
         float screenHeight = Gdx.graphics.getHeight();
 
         pauseMenuScale = Math.min(3f, Math.max(1f, screenHeight / 180f));
-        float panelWidth = 82f * pauseMenuScale;
+        float panelWidth = 80f * pauseMenuScale;
         float panelHeight = 172f * pauseMenuScale;
         pauseMenuX = (screenWidth - panelWidth) / 2f;
         pauseMenuY = (screenHeight - panelHeight) / 2f;
@@ -506,20 +486,6 @@ public class FirstScreen implements Screen {
         batch.begin();
         batch.draw(pauseMenuRegion, pauseMenuX, pauseMenuY,
                 panelWidth, panelHeight);
-
-        // Normal buttons come from the right side of the sprite sheet.
-        // While pressed, swap to the matching pressed-state sprites on the left.
-        for (int index = 0; index < 9; index++) {
-            int sourceX = (index == pressedPauseButton) ? 188 : 430;
-            int sourceY = 3 + index * 16;
-            TextureRegion buttonRegion = new TextureRegion(
-                    pauseMenuTexture, sourceX, sourceY, 42, 12);
-
-            float buttonX = pauseMenuX + 20f * pauseMenuScale;
-            float buttonY = pauseMenuY + panelHeight - (17f + index * 16f + 12f) * pauseMenuScale;
-            batch.draw(buttonRegion, buttonX, buttonY,
-                    56f * pauseMenuScale, 12f * pauseMenuScale);
-        }
         batch.end();
     }
 
@@ -579,7 +545,6 @@ public class FirstScreen implements Screen {
         audioStage = new Stage(new ScreenViewport());
 
         Table root = new Table();
-        audioRoot = root;
         root.setFillParent(true);
         root.top().right().pad(14f);
 
