@@ -16,6 +16,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -72,6 +74,12 @@ public class FirstScreen implements Screen {
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
+
+    // Pixel-art status HUD textures.
+    private Texture statusGuiTexture;
+    private Texture hpBarTexture;
+    private Texture manaBarTexture;
+    private Texture staminaBarTexture;
 
     private OrthographicCamera camera;
     private Viewport viewport;
@@ -170,6 +178,11 @@ public class FirstScreen implements Screen {
     public void show() {
 
         batch = new SpriteBatch();
+
+        statusGuiTexture = new Texture(Gdx.files.internal("ui/hud/Character Status GUI.png"));
+        hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
+        manaBarTexture = new Texture(Gdx.files.internal("ui/hud/Mana Bar.png"));
+        staminaBarTexture = new Texture(Gdx.files.internal("ui/hud/Stamina Bar.png"));
 
         debugRenderer = new ShapeRenderer();
 
@@ -370,9 +383,34 @@ public class FirstScreen implements Screen {
         audioStage.act(delta);
         audioStage.draw();
 
+        renderStatusHud();
+
         // Apply music and currently playing sound-effect volumes live.
         backgroundMusic.setVolume(musicVolumeSlider.getValue());
         updateActiveSoundVolumes();
+    }
+
+    // Draw the status frame and scale each colored bar to its current resource.
+    private void renderStatusHud() {
+        float screenHeight = Gdx.graphics.getHeight();
+        float left = 16f;
+        float top = 16f;
+        float guiY = screenHeight - top - 30f;
+
+        batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, Gdx.graphics.getWidth(), screenHeight));
+        batch.begin();
+        batch.draw(statusGuiTexture, left, guiY, 84f, 30f);
+
+        float hpWidth = hpBarTexture.getWidth() * player.getHealth() / player.getMaxHealth();
+        float manaWidth = manaBarTexture.getWidth() * player.getMana() / player.getMaxMana();
+        float staminaWidth = staminaBarTexture.getWidth() * player.getStamina() / player.getMaxStamina();
+
+        // Bar coordinates are measured from the GUI image's top-left corner.
+        batch.draw(hpBarTexture, left + 28f, screenHeight - top - 9f - 2f, hpWidth, 2f);
+        batch.draw(manaBarTexture, left + 31f, screenHeight - top - 14f - 2f, manaWidth, 2f);
+        batch.draw(staminaBarTexture, left + 29f, screenHeight - top - 19f - 2f, staminaWidth, 2f);
+        batch.end();
     }
 
     private void createAudioControls() {
@@ -979,6 +1017,11 @@ public class FirstScreen implements Screen {
 
         if (audioSkin != null)
             audioSkin.dispose();
+
+        if (statusGuiTexture != null) statusGuiTexture.dispose();
+        if (hpBarTexture != null) hpBarTexture.dispose();
+        if (manaBarTexture != null) manaBarTexture.dispose();
+        if (staminaBarTexture != null) staminaBarTexture.dispose();
 
         slimeWasAttacking.clear();
         slimeMoveSoundTimers.clear();
