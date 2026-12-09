@@ -24,6 +24,11 @@ public class Player {
     private static final float DASH_DURATION = 0.18f;
     private static final float DASH_COOLDOWN = 0.65f;
     private static final float DASH_FRAME_DURATION = 0.09f;
+    private static final float MAX_HEALTH = 100f;
+    private static final float MAX_MANA = 100f;
+    private static final float MAX_STAMINA = 100f;
+    private static final float DASH_STAMINA_COST = 25f;
+    private static final float STAMINA_REGEN_RATE = 20f;
 
     private static final float JUMP_FRAME_DURATION = 0.09f;
     private static final float JUMP_DUST_DURATION = 0.35f;
@@ -83,6 +88,10 @@ public class Player {
     private boolean dashing;
     private boolean attacking;
     private boolean dead;
+
+    private float health = MAX_HEALTH;
+    private float mana = MAX_MANA;
+    private float stamina = MAX_STAMINA;
 
     private float stateTime;
     private float jumpElapsed;
@@ -326,6 +335,11 @@ public class Player {
         if (dead) {
             deathElapsed += delta;
             return;
+        }
+
+        // Stamina recovers gradually whenever the player is not dashing.
+        if (!dashing && stamina < MAX_STAMINA) {
+            stamina = Math.min(MAX_STAMINA, stamina + STAMINA_REGEN_RATE * delta);
         }
 
         readMovement();
@@ -651,7 +665,8 @@ public class Player {
 
     private void tryStartDash() {
 
-        if (dead || dashing || attacking || dashCooldownTimer > 0f)
+        if (dead || dashing || attacking || dashCooldownTimer > 0f
+                || stamina < DASH_STAMINA_COST)
             return;
         if (!moving && !jumping)
             return;
@@ -669,6 +684,7 @@ public class Player {
         updateDirection(dashDirectionX, dashDirectionY);
 
         dashing = true;
+        stamina = Math.max(0f, stamina - DASH_STAMINA_COST);
         dashTimer = DASH_DURATION;
         dashElapsed = 0f;
         dashCooldownTimer = DASH_COOLDOWN;
@@ -747,6 +763,9 @@ public class Player {
         x = WORLD_WIDTH / 2f;
         y = WORLD_HEIGHT / 2f;
         direction = DOWN;
+        health = MAX_HEALTH;
+        mana = MAX_MANA;
+        stamina = MAX_STAMINA;
 
         jumping = false;
         dashing = false;
@@ -860,6 +879,20 @@ public class Player {
 
     public boolean isDead() {
         return dead;
+    }
+
+    public float getHealth() { return health; }
+    public float getMaxHealth() { return MAX_HEALTH; }
+    public float getMana() { return mana; }
+    public float getMaxMana() { return MAX_MANA; }
+    public float getStamina() { return stamina; }
+    public float getMaxStamina() { return MAX_STAMINA; }
+
+    // Called by enemy attacks; reaching zero health starts the existing death state.
+    public void takeDamage(float amount) {
+        if ((dead || amount <= 0f)) return;
+        health = Math.max(0f, health - amount);
+        if (health <= 0f) die();
     }
 
     public boolean isJumping() {
