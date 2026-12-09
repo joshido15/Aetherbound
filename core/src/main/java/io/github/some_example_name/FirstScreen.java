@@ -93,6 +93,7 @@ public class FirstScreen implements Screen {
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
+    private float respawnTimer;
 
     // Screen-owned audio resources for the current gameplay test.
     private Music backgroundMusic;
@@ -135,6 +136,7 @@ public class FirstScreen implements Screen {
 
     private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
     private static final float PLAYER_MOVE_SOUND_INTERVAL = 0.32f;
+    private static final float AUTO_RESPAWN_DELAY = 2f;
 
     // Each sound trigger randomly selects one of five playback pitches.
     private static final float[] SFX_PITCH_LEVELS = {
@@ -309,6 +311,17 @@ public class FirstScreen implements Screen {
 
         updateSlimes(delta);
 
+        // Automatically respawn two seconds after the player dies.
+        if (player.isDead()) {
+            respawnTimer += delta;
+            if (respawnTimer >= AUTO_RESPAWN_DELAY) {
+                player.resetPlayer();
+                respawnTimer = 0f;
+            }
+        } else {
+            respawnTimer = 0f;
+        }
+
         // Smooth camera follow
         float smooth = 1f - (float) Math.exp(
                 -CAMERA_SMOOTH_SPEED * delta);
@@ -393,16 +406,20 @@ public class FirstScreen implements Screen {
 
     // Draw the status frame and scale each colored bar to its current resource.
     private void renderStatusHud() {
+        float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
-        float left = 16f;
-        float top = 16f;
-        float scale = 2f; // Enlarge the original 84x30 pixel-art HUD to 168x60.
+
+        // Scale with window height so the HUD keeps the same relative size
+        // in windowed and fullscreen modes (2x at the 540px reference height).
+        float scale = 2f * (screenHeight / VIEW_HEIGHT);
+        float left = 16f * scale;
+        float top = 16f * scale;
         float guiWidth = statusGuiTexture.getWidth() * scale;
         float guiHeight = statusGuiTexture.getHeight() * scale;
         float guiY = screenHeight - top - guiHeight;
 
         batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
-                0f, 0f, Gdx.graphics.getWidth(), screenHeight));
+                0f, 0f, screenWidth, screenHeight));
         batch.begin();
         batch.draw(statusGuiTexture, left, guiY, guiWidth, guiHeight);
 
