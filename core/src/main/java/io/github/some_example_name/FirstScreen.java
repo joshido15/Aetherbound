@@ -19,6 +19,8 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -82,13 +84,24 @@ public class FirstScreen implements Screen {
     private Texture hpBarTexture;
     private Texture manaBarTexture;
     private Texture staminaBarTexture;
-    private Texture pauseMenuTexture;
-    private TextureRegion pauseMenuRegion;
+    private Texture pauseBoardTexture;
+    private final Texture[] pauseButtonTextures = new Texture[7];
+    private BitmapFont pauseFont;
     private boolean paused;
     private boolean settingsOpen;
     private float pauseMenuX;
     private float pauseMenuY;
     private float pauseMenuScale;
+    private int pressedPauseButton = -1;
+    private int hoveredPauseButton = -1;
+    private String pauseNotice;
+    private float pauseNoticeTimer;
+
+    // The exported button PNGs share the original 80x132 canvas and artwork position.
+    private static final float PAUSE_BUTTON_SOURCE_CENTER_Y = 66f;
+    private static final float[] PAUSE_BUTTON_ROW_CENTERS = {
+            25f, 39f, 53f, 67f, 81f, 95f, 109f
+    };
 
     private OrthographicCamera camera;
     private Viewport viewport;
@@ -194,9 +207,15 @@ public class FirstScreen implements Screen {
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
         manaBarTexture = new Texture(Gdx.files.internal("ui/hud/Mana Bar.png"));
         staminaBarTexture = new Texture(Gdx.files.internal("ui/hud/Stamina Bar.png"));
-        pauseMenuTexture = new Texture(Gdx.files.internal("ui/Game UI/Main_menu.png"));
-        // The first 80x172 region contains the complete parchment pause panel.
-        pauseMenuRegion = new TextureRegion(pauseMenuTexture, 0, 4, 80, 172);
+        pauseBoardTexture = new Texture(Gdx.files.internal("ui/pause/Pause_Menu-Pause.png"));
+        String[] pauseButtonFiles = {
+                "resume", "settings", "inventory", "equipment", "shop", "craft", "quit"
+        };
+        for (int i = 0; i < pauseButtonFiles.length; i++) {
+            pauseButtonTextures[i] = new Texture(Gdx.files.internal(
+                    "ui/pause/Pause_Menu-" + pauseButtonFiles[i] + ".png"));
+        }
+        pauseFont = new BitmapFont();
 
         debugRenderer = new ShapeRenderer();
 
@@ -305,6 +324,9 @@ public class FirstScreen implements Screen {
                 if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE) {
                     paused = !paused;
                     settingsOpen = false;
+                    pauseNotice = null;
+                    pressedPauseButton = -1;
+                    hoveredPauseButton = -1;
                     audioStage.setVisible(false);
                     return true;
                 }
@@ -315,27 +337,47 @@ public class FirstScreen implements Screen {
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 if (!paused) return false;
 
-                float localX = (screenX - pauseMenuX) / pauseMenuScale;
-                float localY = (screenY - pauseMenuY) / pauseMenuScale;
+                float localX = getPauseMenuLocalX(screenX);
+                float localY = getPauseMenuLocalY(screenY);
 
-                // The close icon and Resume button both close the pause menu.
-                if ((localX >= 66f && localX <= 77f && localY >= 4f && localY <= 15f)
-                        || isPauseButton(localX, localY, 0)) {
-                    paused = false;
-                    settingsOpen = false;
-                    audioStage.setVisible(false);
-                } else if (isPauseButton(localX, localY, 1)) {
-                    player.resetPlayer();
-                    respawnTimer = 0f;
-                    paused = false;
-                    settingsOpen = false;
-                    audioStage.setVisible(false);
-                } else if (isPauseButton(localX, localY, 2)) {
-                    settingsOpen = !settingsOpen;
-                    audioStage.setVisible(settingsOpen);
-                } else if (isPauseButton(localX, localY, 8)) {
-                    Gdx.app.exit();
+                if (isPauseCloseButton(localX, localY)) {
+                    closePauseMenu();
+                    return true;
                 }
+
+                pressedPauseButton = getPauseButtonAt(localX, localY);
+                if (pressedPauseButton >= 0) return true;
+
+                // Let the audio mixer receive clicks outside the pause board.
+                return !settingsOpen;
+            }
+
+            @Override
+            public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+                if (!paused) return false;
+
+                int releasedButton = getPauseButtonAt(
+                        getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
+                if (pressedPauseButton >= 0 && releasedButton == pressedPauseButton) {
+                    activatePauseButton(pressedPauseButton);
+                }
+                pressedPauseButton = -1;
+                return true;
+            }
+
+            @Override
+            public boolean mouseMoved(int screenX, int screenY) {
+                if (!paused) return false;
+                hoveredPauseButton = getPauseButtonAt(
+                        getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
+                return true;
+            }
+
+            @Override
+            public boolean touchDragged(int screenX, int screenY, int pointer) {
+                if (!paused) return false;
+                hoveredPauseButton = getPauseButtonAt(
+                        getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
                 return true;
             }
         };
@@ -447,7 +489,7 @@ public class FirstScreen implements Screen {
         renderStatusHud();
 
         if (paused) {
-            renderPauseMenu();
+            renderPauseMenu(delta);
         }
 
         // Apply music and currently playing sound-effect volumes live.
@@ -455,23 +497,78 @@ public class FirstScreen implements Screen {
         updateActiveSoundVolumes();
     }
 
-    // Pause menu button rows are measured in the original 80x172 artwork.
-    private boolean isPauseButton(float x, float y, int index) {
-        float top = 17f + index * 16f;
-        return x >= 12f && x <= 70f && y >= top && y <= top + 12f;
+    private float getPauseMenuLocalX(int screenX) {
+        return (screenX - pauseMenuX) / pauseMenuScale;
     }
 
-    private void renderPauseMenu() {
+    private float getPauseMenuLocalY(int screenY) {
+        float panelTop = Gdx.graphics.getHeight()
+                - pauseMenuY - 132f * pauseMenuScale;
+        return (screenY - panelTop) / pauseMenuScale;
+    }
+
+    private boolean isPauseCloseButton(float x, float y) {
+        return x >= 68f && x <= 78f && y >= 2f && y <= 13f;
+    }
+
+    private int getPauseButtonAt(float x, float y) {
+        if (x < 13f || x > 69f) return -1;
+        for (int i = 0; i < PAUSE_BUTTON_ROW_CENTERS.length; i++) {
+            if (Math.abs(y - PAUSE_BUTTON_ROW_CENTERS[i]) <= 5f) return i;
+        }
+        return -1;
+    }
+
+    private void closePauseMenu() {
+        paused = false;
+        settingsOpen = false;
+        pauseNotice = null;
+        pressedPauseButton = -1;
+        hoveredPauseButton = -1;
+        audioStage.setVisible(false);
+    }
+
+    private void activatePauseButton(int index) {
+        switch (index) {
+            case 0: // Resume
+                closePauseMenu();
+                break;
+            case 1: // Settings
+                settingsOpen = !settingsOpen;
+                audioStage.setVisible(settingsOpen);
+                pauseNotice = null;
+                break;
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+                pauseNotice = "COMING SOON";
+                pauseNoticeTimer = 2f;
+                break;
+            case 6: // Quit
+                Gdx.app.exit();
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void renderPauseMenu(float delta) {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
         pauseMenuScale = Math.min(3f, Math.max(1f, screenHeight / 180f));
         float panelWidth = 80f * pauseMenuScale;
-        float panelHeight = 172f * pauseMenuScale;
+        float panelHeight = 132f * pauseMenuScale;
         pauseMenuX = (screenWidth - panelWidth) / 2f;
         pauseMenuY = (screenHeight - panelHeight) / 2f;
 
-        // Dim the paused game without changing the world rendering.
+        if (pauseNoticeTimer > 0f) {
+            pauseNoticeTimer = Math.max(0f, pauseNoticeTimer - delta);
+            if (pauseNoticeTimer == 0f) pauseNotice = null;
+        }
+
+        // Dim the paused game without advancing gameplay simulation.
         Gdx.gl.glEnable(GL20.GL_BLEND);
         debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
                 0f, 0f, screenWidth, screenHeight));
@@ -484,8 +581,41 @@ public class FirstScreen implements Screen {
         batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
                 0f, 0f, screenWidth, screenHeight));
         batch.begin();
-        batch.draw(pauseMenuRegion, pauseMenuX, pauseMenuY,
+        batch.setColor(com.badlogic.gdx.graphics.Color.WHITE);
+        batch.draw(pauseBoardTexture, pauseMenuX, pauseMenuY,
                 panelWidth, panelHeight);
+
+        for (int i = 0; i < pauseButtonTextures.length; i++) {
+            float targetCenterFromBottom = 132f - PAUSE_BUTTON_ROW_CENTERS[i];
+            float buttonY = pauseMenuY
+                    + (targetCenterFromBottom - PAUSE_BUTTON_SOURCE_CENTER_Y) * pauseMenuScale;
+
+            if (pressedPauseButton == i) {
+                batch.setColor(0.72f, 0.72f, 0.72f, 1f);
+                buttonY -= pauseMenuScale;
+            } else if (hoveredPauseButton == i) {
+                batch.setColor(1.25f, 1.25f, 1.25f, 1f);
+            } else {
+                batch.setColor(com.badlogic.gdx.graphics.Color.WHITE);
+            }
+
+            batch.draw(pauseButtonTextures[i], pauseMenuX, buttonY,
+                    panelWidth, panelHeight);
+        }
+        batch.setColor(com.badlogic.gdx.graphics.Color.WHITE);
+
+        if (pauseNotice != null) {
+            GlyphLayout noticeLayout = new GlyphLayout(
+                    pauseFont, pauseNotice);
+            pauseFont.getData().setScale(pauseMenuScale * 0.55f);
+            noticeLayout.setText(pauseFont, pauseNotice);
+            float noticeX = pauseMenuX + (panelWidth - noticeLayout.width) / 2f;
+            float noticeY = pauseMenuY + panelHeight * 0.52f;
+            pauseFont.setColor(0.22f, 0.16f, 0.08f, 1f);
+            pauseFont.draw(batch, pauseNotice, noticeX, noticeY);
+            pauseFont.getData().setScale(1f);
+            pauseFont.setColor(com.badlogic.gdx.graphics.Color.WHITE);
+        }
         batch.end();
     }
 
@@ -1156,7 +1286,11 @@ public class FirstScreen implements Screen {
         if (audioSkin != null)
             audioSkin.dispose();
 
-        if (pauseMenuTexture != null) pauseMenuTexture.dispose();
+        if (pauseBoardTexture != null) pauseBoardTexture.dispose();
+        for (Texture buttonTexture : pauseButtonTextures) {
+            if (buttonTexture != null) buttonTexture.dispose();
+        }
+        if (pauseFont != null) pauseFont.dispose();
         if (statusGuiTexture != null) statusGuiTexture.dispose();
         if (hpBarTexture != null) hpBarTexture.dispose();
         if (manaBarTexture != null) manaBarTexture.dispose();
