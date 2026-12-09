@@ -198,7 +198,7 @@ public class FirstScreen implements Screen {
         staminaBarTexture = new Texture(Gdx.files.internal("ui/hud/Stamina Bar.png"));
         pauseMenuTexture = new Texture(Gdx.files.internal("ui/Game UI/Main_menu.png"));
         // Use the blank parchment panel so the individual button sprites can be drawn over it.
-        pauseMenuRegion = new TextureRegion(pauseMenuTexture, 82, 4, 80, 172);
+        pauseMenuRegion = new TextureRegion(pauseMenuTexture, 82, 4, 82, 172);
 
         debugRenderer = new ShapeRenderer();
 
@@ -474,7 +474,7 @@ public class FirstScreen implements Screen {
     private int getPauseButtonAt(float x, float y) {
         for (int index = 0; index < 9; index++) {
             float top = 17f + index * 16f;
-            if (x >= 12f && x <= 68f && y >= top && y <= top + 12f) {
+            if (x >= 19f && x <= 61f && y >= top && y <= top + 12f) {
                 return index;
             }
         }
@@ -486,7 +486,7 @@ public class FirstScreen implements Screen {
         float screenHeight = Gdx.graphics.getHeight();
 
         pauseMenuScale = Math.min(3f, Math.max(1f, screenHeight / 180f));
-        float panelWidth = 80f * pauseMenuScale;
+        float panelWidth = 82f * pauseMenuScale;
         float panelHeight = 172f * pauseMenuScale;
         pauseMenuX = (screenWidth - panelWidth) / 2f;
         pauseMenuY = (screenHeight - panelHeight) / 2f;
@@ -513,9 +513,9 @@ public class FirstScreen implements Screen {
             int sourceX = (index == pressedPauseButton) ? 188 : 430;
             int sourceY = 3 + index * 16;
             TextureRegion buttonRegion = new TextureRegion(
-                    pauseMenuTexture, sourceX, sourceY, 56, 12);
+                    pauseMenuTexture, sourceX, sourceY, 42, 12);
 
-            float buttonX = pauseMenuX + 12f * pauseMenuScale;
+            float buttonX = pauseMenuX + 20f * pauseMenuScale;
             float buttonY = pauseMenuY + panelHeight - (17f + index * 16f + 12f) * pauseMenuScale;
             batch.draw(buttonRegion, buttonX, buttonY,
                     56f * pauseMenuScale, 12f * pauseMenuScale);
