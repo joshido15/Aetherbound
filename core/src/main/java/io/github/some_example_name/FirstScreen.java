@@ -114,6 +114,7 @@ public class FirstScreen implements Screen {
     private Sound playerMoveSound;
 
     private Stage audioStage;
+    private Table audioRoot;
     private Skin audioSkin;
     private Slider playerVolumeSlider;
     private Slider enemyVolumeSlider;
@@ -297,7 +298,7 @@ public class FirstScreen implements Screen {
             }
         };
 
-        audioStage.setVisible(false);
+        audioRoot.setVisible(false);
 
         InputAdapter pauseInput = new InputAdapter() {
             @Override
@@ -305,7 +306,7 @@ public class FirstScreen implements Screen {
                 if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE) {
                     paused = !paused;
                     settingsOpen = false;
-                    audioStage.setVisible(false);
+                    audioRoot.setVisible(false);
                     return true;
                 }
                 return paused;
@@ -316,23 +317,28 @@ public class FirstScreen implements Screen {
                 if (!paused) return false;
 
                 float localX = (screenX - pauseMenuX) / pauseMenuScale;
-                float localY = (screenY - pauseMenuY) / pauseMenuScale;
+                float localY = 172f - ((Gdx.graphics.getHeight() - screenY - pauseMenuY) / pauseMenuScale);
+
+                // Let the audio mixer receive clicks while its settings panel is open.
+                if (settingsOpen && (localX < 0f || localX > 80f || localY < 0f || localY > 172f)) {
+                    return false;
+                }
 
                 // The close icon and Resume button both close the pause menu.
                 if ((localX >= 66f && localX <= 77f && localY >= 4f && localY <= 15f)
                         || isPauseButton(localX, localY, 0)) {
                     paused = false;
                     settingsOpen = false;
-                    audioStage.setVisible(false);
+                    audioRoot.setVisible(false);
                 } else if (isPauseButton(localX, localY, 1)) {
                     player.resetPlayer();
                     respawnTimer = 0f;
                     paused = false;
                     settingsOpen = false;
-                    audioStage.setVisible(false);
+                    audioRoot.setVisible(false);
                 } else if (isPauseButton(localX, localY, 2)) {
                     settingsOpen = !settingsOpen;
-                    audioStage.setVisible(settingsOpen);
+                    audioRoot.setVisible(settingsOpen);
                 } else if (isPauseButton(localX, localY, 8)) {
                     Gdx.app.exit();
                 }
@@ -545,6 +551,7 @@ public class FirstScreen implements Screen {
         audioStage = new Stage(new ScreenViewport());
 
         Table root = new Table();
+        audioRoot = root;
         root.setFillParent(true);
         root.top().right().pad(14f);
 
