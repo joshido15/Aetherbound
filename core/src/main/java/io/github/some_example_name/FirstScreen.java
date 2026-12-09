@@ -316,7 +316,7 @@ public class FirstScreen implements Screen {
             }
         };
 
-        audioStage.setVisible(false);
+        audioStage.getRoot().setVisible(false);
 
         InputAdapter pauseInput = new InputAdapter() {
             @Override
@@ -327,7 +327,7 @@ public class FirstScreen implements Screen {
                     pauseNotice = null;
                     pressedPauseButton = -1;
                     hoveredPauseButton = -1;
-                    audioStage.setVisible(false);
+                    audioStage.getRoot().setVisible(false);
                     return true;
                 }
                 return paused;
@@ -529,7 +529,7 @@ public class FirstScreen implements Screen {
         pauseNotice = null;
         pressedPauseButton = -1;
         hoveredPauseButton = -1;
-        audioStage.setVisible(false);
+        audioStage.getRoot().setVisible(false);
     }
 
     private void activatePauseButton(int index) {
@@ -539,7 +539,7 @@ public class FirstScreen implements Screen {
                 break;
             case 1: // Settings
                 settingsOpen = !settingsOpen;
-                audioStage.setVisible(settingsOpen);
+                audioStage.getRoot().setVisible(settingsOpen);
                 pauseNotice = null;
                 break;
             case 2:
