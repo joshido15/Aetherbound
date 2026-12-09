@@ -396,27 +396,32 @@ public class FirstScreen implements Screen {
         float screenHeight = Gdx.graphics.getHeight();
         float left = 16f;
         float top = 16f;
-        float guiY = screenHeight - top - 30f;
+        float scale = 2f; // Enlarge the original 84x30 pixel-art HUD to 168x60.
+        float guiWidth = statusGuiTexture.getWidth() * scale;
+        float guiHeight = statusGuiTexture.getHeight() * scale;
+        float guiY = screenHeight - top - guiHeight;
 
         batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
                 0f, 0f, Gdx.graphics.getWidth(), screenHeight));
         batch.begin();
-        batch.draw(statusGuiTexture, left, guiY, 84f, 30f);
+        batch.draw(statusGuiTexture, left, guiY, guiWidth, guiHeight);
 
         float hpWidth = hpBarTexture.getWidth() * player.getHealth() / player.getMaxHealth();
-        float manaWidth = manaBarTexture.getWidth() * player.getMana() / player.getMaxMana();
-        float staminaWidth = staminaBarTexture.getWidth() * player.getStamina() / player.getMaxStamina();
-
         // Bar coordinates are measured from the GUI image's top-left corner.
-        batch.draw(hpBarTexture, left + 28f, screenHeight - top - 9f - 2f, hpWidth, 2f);
+        batch.draw(hpBarTexture, left + 28f * scale,
+                screenHeight - top - 9f * scale - 2f * scale,
+                hpWidth * scale, 2f * scale);
+
         // Crop from the left so partial bars retain their original pixel-art shape.
         float manaRatio = player.getMana() / player.getMaxMana();
         int manaPixels = Math.round(manaBarTexture.getWidth() * manaRatio);
         if (manaPixels > 0) {
             TextureRegion manaRegion = new TextureRegion(
                     manaBarTexture, 0, 0, manaPixels, manaBarTexture.getHeight());
-            batch.draw(manaRegion, left + 31f, screenHeight - top - 14f - 2f,
-                    manaPixels, 2f);
+            batch.draw(manaRegion,
+                    left + 31f * scale,
+                    screenHeight - top - 14f * scale - 2f * scale,
+                    manaPixels * scale, 2f * scale);
         }
 
         float staminaRatio = player.getStamina() / player.getMaxStamina();
@@ -424,8 +429,10 @@ public class FirstScreen implements Screen {
         if (staminaPixels > 0) {
             TextureRegion staminaRegion = new TextureRegion(
                     staminaBarTexture, 0, 0, staminaPixels, staminaBarTexture.getHeight());
-            batch.draw(staminaRegion, left + 29f, screenHeight - top - 19f - 2f,
-                    staminaPixels, 2f);
+            batch.draw(staminaRegion,
+                    left + 29f * scale,
+                    screenHeight - top - 19f * scale - 2f * scale,
+                    staminaPixels * scale, 2f * scale);
         }
         batch.end();
     }
