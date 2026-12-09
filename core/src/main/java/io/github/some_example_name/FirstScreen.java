@@ -474,7 +474,7 @@ public class FirstScreen implements Screen {
     private int getPauseButtonAt(float x, float y) {
         for (int index = 0; index < 9; index++) {
             float top = 17f + index * 16f;
-            if (x >= 12f && x <= 70f && y >= top && y <= top + 12f) {
+            if (x >= 12f && x <= 68f && y >= top && y <= top + 12f) {
                 return index;
             }
         }
@@ -510,15 +510,15 @@ public class FirstScreen implements Screen {
         // Normal buttons come from the right side of the sprite sheet.
         // While pressed, swap to the matching pressed-state sprites on the left.
         for (int index = 0; index < 9; index++) {
-            int sourceX = (index == pressedPauseButton) ? 188 : 432;
+            int sourceX = (index == pressedPauseButton) ? 188 : 430;
             int sourceY = 3 + index * 16;
             TextureRegion buttonRegion = new TextureRegion(
-                    pauseMenuTexture, sourceX, sourceY, 42, 12);
+                    pauseMenuTexture, sourceX, sourceY, 56, 12);
 
             float buttonX = pauseMenuX + 12f * pauseMenuScale;
             float buttonY = pauseMenuY + panelHeight - (17f + index * 16f + 12f) * pauseMenuScale;
             batch.draw(buttonRegion, buttonX, buttonY,
-                    42f * pauseMenuScale, 12f * pauseMenuScale);
+                    56f * pauseMenuScale, 12f * pauseMenuScale);
         }
         batch.end();
     }
