@@ -41,6 +41,12 @@ public class Player {
     private static final float FIREBOLT_SPEED = 260f;
     private static final float FIREBOLT_RANGE = 220f;
     private static final float FIREBOLT_FADE_DURATION = 0.45f;
+    private static final float FIRE_ULTIMATE_FRAME_DURATION = 0.08f;
+    private static final float FIRE_ULTIMATE_OFFSET = 100f;
+    private static final float FIRE_ULTIMATE_SIZE = 96f;
+    private static final float FIRE_ULTIMATE_DAMAGE_RADIUS = 54f;
+    private static final int FIRE_ULTIMATE_DAMAGE = 50;
+    private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 0.96f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
@@ -79,6 +85,9 @@ public class Player {
     private Animation<TextureRegion> jumpShadowAnimation;
     private Animation<TextureRegion> fireboltFlightAnimation;
     private Animation<TextureRegion> fireboltImpactAnimation;
+    private Animation<TextureRegion> fireUltimateStartAnimation;
+    private Animation<TextureRegion> fireUltimateSustainAnimation;
+    private Animation<TextureRegion> fireUltimateFadeAnimation;
 
     private final Map<String, Texture> loadedTextures = new HashMap<>();
 
@@ -125,6 +134,16 @@ public class Player {
     private float fireboltDirectionX;
     private float fireboltDirectionY;
     private float fireboltAngle;
+    // 0 = inactive, 1 = initial burst, 2 = sustained explosion, 3 = fading fire.
+    private int fireUltimatePhase;
+    private float fireUltimateElapsed;
+    private float fireUltimateSustainElapsed;
+    private float fireUltimateX;
+    private float fireUltimateY;
+    private float fireUltimateAngle;
+    private float fireUltimateDirectionX;
+    private float fireUltimateDirectionY;
+    private boolean fireUltimateDamageEvent;
 
     private float dashTimer;
     private float dashCooldownTimer;
@@ -312,6 +331,27 @@ public class Player {
                 fireboltFrames[0][8], fireboltFrames[0][9], fireboltFrames[0][10]);
         fireboltFlightAnimation.setPlayMode(Animation.PlayMode.LOOP);
         fireboltImpactAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+
+        // Fire Effect 2: 8-frame burst, 4-frame sustained explosion, 6-frame fade.
+        TextureRegion[][] fireUltimateFrames = TextureRegion.split(
+                loadTexture("effects/Fire Effect 2/Explosion 2 SpriteSheet.png"),
+                48,
+                48);
+        fireUltimateStartAnimation = new Animation<>(FIRE_ULTIMATE_FRAME_DURATION,
+                fireUltimateFrames[0][0], fireUltimateFrames[0][1],
+                fireUltimateFrames[0][2], fireUltimateFrames[0][3],
+                fireUltimateFrames[0][4], fireUltimateFrames[0][5],
+                fireUltimateFrames[0][6], fireUltimateFrames[0][7]);
+        fireUltimateSustainAnimation = new Animation<>(FIRE_ULTIMATE_FRAME_DURATION,
+                fireUltimateFrames[0][8], fireUltimateFrames[0][9],
+                fireUltimateFrames[0][10], fireUltimateFrames[0][11]);
+        fireUltimateFadeAnimation = new Animation<>(FIRE_ULTIMATE_FRAME_DURATION,
+                fireUltimateFrames[0][12], fireUltimateFrames[0][13],
+                fireUltimateFrames[0][14], fireUltimateFrames[0][15],
+                fireUltimateFrames[0][16], fireUltimateFrames[0][17]);
+        fireUltimateStartAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+        fireUltimateSustainAnimation.setPlayMode(Animation.PlayMode.LOOP);
+        fireUltimateFadeAnimation.setPlayMode(Animation.PlayMode.NORMAL);
     }
 
     private void loadEffects() {
@@ -426,6 +466,7 @@ public class Player {
         }
 
         updateFirebolt(delta);
+        updateFireUltimate(delta);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
             die();
@@ -448,6 +489,10 @@ public class Player {
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
             launchFirebolt();
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
+            launchFireUltimate();
         }
 
         if (attacking) {
@@ -505,6 +550,75 @@ public class Player {
         }
         fireboltImpacting = true;
         fireboltElapsed = 0f;
+    }
+
+    private void launchFireUltimate() {
+        if (dead || attacking || dashing || jumping || fireboltActive || fireUltimatePhase != 0) {
+            return;
+        }
+
+        float[] directionVector = getDirectionVector(direction);
+        fireUltimateDirectionX = directionVector[0];
+        fireUltimateDirectionY = directionVector[1];
+        fireUltimateAngle = (float) Math.toDegrees(
+                Math.atan2(fireUltimateDirectionY, fireUltimateDirectionX));
+        // Place the explosion in front of the player rather than centered on them.
+        fireUltimateX = x + fireUltimateDirectionX * FIRE_ULTIMATE_OFFSET;
+        fireUltimateY = y + fireUltimateDirectionY * FIRE_ULTIMATE_OFFSET;
+        fireUltimateElapsed = 0f;
+        fireUltimateSustainElapsed = 0f;
+        fireUltimateDamageEvent = false;
+        fireUltimatePhase = 1;
+    }
+
+    public boolean consumeFireUltimateDamageEvent() {
+        if (!fireUltimateDamageEvent) {
+            return false;
+        }
+        fireUltimateDamageEvent = false;
+        return true;
+    }
+
+    public float getFireUltimateX() {
+        return fireUltimateX;
+    }
+
+    public float getFireUltimateY() {
+        return fireUltimateY;
+    }
+
+    public float getFireUltimateDamageRadius() {
+        return FIRE_ULTIMATE_DAMAGE_RADIUS;
+    }
+
+    public int getFireUltimateDamage() {
+        return FIRE_ULTIMATE_DAMAGE;
+    }
+
+    private void updateFireUltimate(float delta) {
+        if (fireUltimatePhase == 0) {
+            return;
+        }
+
+        fireUltimateElapsed += delta;
+        if (fireUltimatePhase == 1
+                && fireUltimateStartAnimation.isAnimationFinished(fireUltimateElapsed)) {
+            fireUltimatePhase = 2;
+            fireUltimateElapsed = 0f;
+            fireUltimateSustainElapsed = 0f;
+            // Deal damage once when the sustained explosion begins.
+            fireUltimateDamageEvent = true;
+        } else if (fireUltimatePhase == 2) {
+            fireUltimateSustainElapsed += delta;
+            if (fireUltimateSustainElapsed >= FIRE_ULTIMATE_SUSTAIN_DURATION) {
+                fireUltimatePhase = 3;
+                fireUltimateElapsed = 0f;
+            }
+        } else if (fireUltimatePhase == 3
+                && fireUltimateFadeAnimation.isAnimationFinished(fireUltimateElapsed)) {
+            fireUltimatePhase = 0;
+            fireUltimateElapsed = 0f;
+        }
     }
 
     private void updateFirebolt(float delta) {
@@ -971,6 +1085,25 @@ public class Player {
         }
 
         batch.draw(currentFrame, drawX, drawY, drawWidth, drawHeight);
+
+        // Render the ultimate explosion in front of the player.
+        if (fireUltimatePhase != 0) {
+            Animation<TextureRegion> ultimateAnimation = fireUltimatePhase == 1
+                    ? fireUltimateStartAnimation
+                    : fireUltimatePhase == 2 ? fireUltimateSustainAnimation : fireUltimateFadeAnimation;
+            TextureRegion ultimateFrame = ultimateAnimation.getKeyFrame(fireUltimateElapsed,
+                    fireUltimatePhase == 2);
+            batch.draw(ultimateFrame,
+                    fireUltimateX - FIRE_ULTIMATE_SIZE / 2f,
+                    fireUltimateY - FIRE_ULTIMATE_SIZE / 2f,
+                    FIRE_ULTIMATE_SIZE / 2f,
+                    FIRE_ULTIMATE_SIZE / 2f,
+                    FIRE_ULTIMATE_SIZE,
+                    FIRE_ULTIMATE_SIZE,
+                    1f,
+                    1f,
+                    fireUltimateAngle);
+        }
 
         // Render the bolt; only enemy contact triggers the impact animation.
         if (fireboltActive) {
