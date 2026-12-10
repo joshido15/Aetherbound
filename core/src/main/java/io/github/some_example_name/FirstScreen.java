@@ -126,7 +126,7 @@ public class FirstScreen implements Screen {
     private float ultimateBaseCameraX;
     private float ultimateBaseCameraY;
     private static final float ULTIMATE_SLOW_MOTION = 0.16f;
-    private static final float ULTIMATE_CINEMATIC_DURATION = 0.64f;
+    private static final float ULTIMATE_CINEMATIC_DURATION = 4.0f;
     private static final float ULTIMATE_CAMERA_ZOOM = 0.62f;
 
     // Screen-owned audio resources for the current gameplay test.
@@ -459,7 +459,8 @@ public class FirstScreen implements Screen {
     public void render(float delta) {
 
         if (!paused) {
-            float worldDelta = ultimateTargeting ? delta * ULTIMATE_SLOW_MOTION : delta;
+            float worldDelta = (ultimateTargeting || ultimateCinematicTime > 0f)
+                    ? delta * ULTIMATE_SLOW_MOTION : delta;
             if (ultimateCinematicTime > 0f) {
                 ultimateCinematicTime = Math.max(0f, ultimateCinematicTime - delta);
             }
