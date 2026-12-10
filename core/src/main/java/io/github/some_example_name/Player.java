@@ -27,6 +27,9 @@ public class Player {
     private static final float DASH_FRAME_DURATION = 0.09f;
     private static final float MAX_HEALTH = 100f;
     private static final float MAX_MANA = 100f;
+    private static final float MANA_REGEN_RATE = 8f;
+    private static final float FIREBOLT_MANA_COST = 10f;
+    private static final float FIRE_ULTIMATE_MANA_COST = 40f;
     private static final float MAX_STAMINA = 100f;
     private static final float DASH_STAMINA_COST = 25f;
     private static final float STAMINA_REGEN_RATE = 20f;
@@ -427,6 +430,11 @@ public class Player {
             return;
         }
 
+        // Mana regenerates gradually while the player is alive.
+        if (mana < MAX_MANA) {
+            mana = Math.min(MAX_MANA, mana + MANA_REGEN_RATE * delta);
+        }
+
         if (ultimateTargeting) return;
 
         // Stamina recovers gradually whenever the player is not dashing.
@@ -528,10 +536,12 @@ public class Player {
     // Improved collision movement.
     // Horizontal and vertical axes are resolved independently.
     private void launchFirebolt() {
-        if (dead || attacking || dashing || jumping || fireboltActive) {
+        if (dead || attacking || dashing || jumping || fireboltActive
+                || mana < FIREBOLT_MANA_COST) {
             return;
         }
 
+        mana -= FIREBOLT_MANA_COST;
         float[] directionVector = getDirectionVector(direction);
         fireboltDirectionX = directionVector[0];
         fireboltDirectionY = directionVector[1];
@@ -569,11 +579,13 @@ public class Player {
 
     public boolean canStartFireUltimate() {
         return !dead && !attacking && !dashing && !jumping
-                && !fireboltActive && fireUltimatePhase == 0;
+                && !fireboltActive && fireUltimatePhase == 0
+                && mana >= FIRE_ULTIMATE_MANA_COST;
     }
 
     public void castFireUltimateAt(float targetX, float targetY) {
         if (!canStartFireUltimate()) return;
+        mana -= FIRE_ULTIMATE_MANA_COST;
         fireUltimateX = targetX;
         fireUltimateY = targetY;
         fireUltimateElapsed = 0f;
