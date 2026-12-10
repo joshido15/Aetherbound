@@ -927,7 +927,8 @@ public class Player {
                     fireBreathPhase == 2);
             float[] fireDirection = getDirectionVector(fireBreathDirection);
             float fireCenterX = x + fireDirection[0] * 30f;
-            float fireCenterY = y + fireDirection[1] * 30f;
+            // Raise the effect so it lines up with the character's upper body.
+            float fireCenterY = y + fireDirection[1] * 30f + 18f;
             float fireSize = 72f;
             // Mirror the right-facing sheet for LEFT instead of rotating it 180 degrees.
             // A 180-degree rotation turns the flame upside down.
