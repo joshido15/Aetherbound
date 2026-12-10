@@ -36,6 +36,9 @@ public class Player {
 
     private static final float ATTACK_FRAME_DURATION = 0.07f;
     private static final float ATTACK_LUNGE_DISTANCE = 42f;
+    private static final float FIRE_IGNITE_FRAME_DURATION = 0.10f;
+    private static final float FIRE_BREATH_FRAME_DURATION = 0.08f;
+    private static final float FIRE_EXTINGUISH_FRAME_DURATION = 0.08f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
@@ -72,6 +75,9 @@ public class Player {
     private Animation<TextureRegion>[] dashDustAnimations;
     private Animation<TextureRegion>[] jumpDustAnimations;
     private Animation<TextureRegion> jumpShadowAnimation;
+    private Animation<TextureRegion> fireIgniteAnimation;
+    private Animation<TextureRegion> fireBreathAnimation;
+    private Animation<TextureRegion> fireExtinguishAnimation;
 
     private final Map<String, Texture> loadedTextures = new HashMap<>();
 
@@ -105,6 +111,11 @@ public class Player {
 
     private float attackLungeAppliedDistance;
     private int attackSequence;
+
+    // 0 = inactive, 1 = ignition, 2 = looping breath, 3 = extinguishing.
+    private int fireBreathPhase;
+    private float fireBreathElapsed;
+    private int fireBreathDirection = DOWN;
 
     private float dashTimer;
     private float dashCooldownTimer;
@@ -276,6 +287,22 @@ public class Player {
                 "Sprites/Player/Jump_Shadow.png", JUMP_FRAME_DURATION);
 
         jumpShadowAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+
+        // The 48x48 fire sheet has 3 ignition, 4 breath, and 7 extinguish frames.
+        TextureRegion[][] fireFrames = TextureRegion.split(
+                loadTexture("effects/Fire Effect 1/Fire Breath SpriteSheet.png"),
+                48,
+                48);
+        fireIgniteAnimation = new Animation<>(FIRE_IGNITE_FRAME_DURATION,
+                fireFrames[0][0], fireFrames[0][1], fireFrames[0][2]);
+        fireBreathAnimation = new Animation<>(FIRE_BREATH_FRAME_DURATION,
+                fireFrames[1][0], fireFrames[1][1], fireFrames[1][2], fireFrames[1][3]);
+        fireExtinguishAnimation = new Animation<>(FIRE_EXTINGUISH_FRAME_DURATION,
+                fireFrames[2][0], fireFrames[2][1], fireFrames[2][2], fireFrames[2][3],
+                fireFrames[2][4], fireFrames[2][5], fireFrames[2][6]);
+        fireIgniteAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+        fireBreathAnimation.setPlayMode(Animation.PlayMode.LOOP);
+        fireExtinguishAnimation.setPlayMode(Animation.PlayMode.NORMAL);
     }
 
     private void loadEffects() {
@@ -344,7 +371,7 @@ public class Player {
 
         readMovement();
 
-        if (moving && !dashing && !attacking && !jumping) {
+        if (moving && !dashing && !attacking && !jumping && fireBreathPhase == 0) {
             updateDirection(movementX, movementY);
         }
 
@@ -389,26 +416,30 @@ public class Player {
             }
         }
 
+        updateFireBreath(delta);
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
             die();
             return;
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.J)
-                || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-            attack();
+        if (fireBreathPhase == 0) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.J)
+                    || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                attack();
+            }
+
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+                jump();
+            }
+
+            if (Gdx.input.isKeyJustPressed(Input.Keys.SHIFT_LEFT)
+                    || Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
+                tryStartDash();
+            }
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            jump();
-        }
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.SHIFT_LEFT)
-                || Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
-            tryStartDash();
-        }
-
-        if (attacking) {
+        if (attacking || fireBreathPhase != 0) {
             return;
         }
 
@@ -425,6 +456,40 @@ public class Player {
 
     // Improved collision movement.
     // Horizontal and vertical axes are resolved independently.
+    private void updateFireBreath(float delta) {
+
+        if (fireBreathPhase == 0) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.E)
+                    && !attacking && !dashing && !jumping) {
+                fireBreathPhase = 1;
+                fireBreathElapsed = 0f;
+                fireBreathDirection = direction;
+            }
+            return;
+        }
+
+        if (fireBreathPhase == 1) {
+            fireBreathElapsed += delta;
+            if (fireIgniteAnimation.isAnimationFinished(fireBreathElapsed)) {
+                fireBreathPhase = 2;
+                fireBreathElapsed = 0f;
+            }
+        } else if (fireBreathPhase == 2) {
+            if (!Gdx.input.isKeyPressed(Input.Keys.E)) {
+                fireBreathPhase = 3;
+                fireBreathElapsed = 0f;
+            } else {
+                fireBreathElapsed += delta;
+            }
+        } else if (fireBreathPhase == 3) {
+            fireBreathElapsed += delta;
+            if (fireExtinguishAnimation.isAnimationFinished(fireBreathElapsed)) {
+                fireBreathPhase = 0;
+                fireBreathElapsed = 0f;
+            }
+        }
+    }
+
     private void moveWithCollision(float dx, float dy) {
 
         // If collision is not assigned, move normally.
@@ -745,6 +810,8 @@ public class Player {
         dashing = false;
         attacking = false;
         moving = false;
+        fireBreathPhase = 0;
+        fireBreathElapsed = 0f;
 
         dashDustTimer = 0f;
         jumpDustTimer = 0f;
@@ -772,6 +839,8 @@ public class Player {
         attacking = false;
         dead = false;
         moving = false;
+        fireBreathPhase = 0;
+        fireBreathElapsed = 0f;
 
         stateTime = 0f;
         jumpElapsed = 0f;
@@ -848,6 +917,31 @@ public class Player {
         }
 
         batch.draw(currentFrame, drawX, drawY, drawWidth, drawHeight);
+
+        // Draw the fire in front of the character, rotated toward the locked facing direction.
+        if (fireBreathPhase != 0) {
+            Animation<TextureRegion> fireAnimation = fireBreathPhase == 1
+                    ? fireIgniteAnimation
+                    : fireBreathPhase == 2 ? fireBreathAnimation : fireExtinguishAnimation;
+            TextureRegion fireFrame = fireAnimation.getKeyFrame(fireBreathElapsed,
+                    fireBreathPhase == 2);
+            float[] fireDirection = getDirectionVector(fireBreathDirection);
+            float fireCenterX = x + fireDirection[0] * 30f;
+            float fireCenterY = y + fireDirection[1] * 30f;
+            float fireSize = 72f;
+            float fireAngle = (float) Math.toDegrees(
+                    Math.atan2(fireDirection[1], fireDirection[0]));
+            batch.draw(fireFrame,
+                    fireCenterX - fireSize / 2f,
+                    fireCenterY - fireSize / 2f,
+                    fireSize / 2f,
+                    fireSize / 2f,
+                    fireSize,
+                    fireSize,
+                    1f,
+                    1f,
+                    fireAngle);
+        }
     }
 
     private void drawEffect(
