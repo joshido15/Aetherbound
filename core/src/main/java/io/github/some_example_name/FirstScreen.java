@@ -127,8 +127,13 @@ public class FirstScreen implements Screen {
     private float ultimateBaseCameraX;
     private float ultimateBaseCameraY;
     private static final float ULTIMATE_SLOW_MOTION = 0.16f;
-    // Six opening frames at 0.08s each; camera returns as the bomb phase begins.
-    private static final float ULTIMATE_CINEMATIC_DURATION = 0.48f;
+    // Three-second lead-in + six opening frames + three-second post-opening hold.
+    private static final float ULTIMATE_PRE_DELAY = 3.0f;
+    private static final float ULTIMATE_POST_DELAY = 3.0f;
+    private static final float ULTIMATE_OPENING_DURATION = 0.48f;
+    private static final float ULTIMATE_CINEMATIC_DURATION =
+            ULTIMATE_PRE_DELAY + ULTIMATE_OPENING_DURATION + ULTIMATE_POST_DELAY;
+    private static final float ULTIMATE_ZOOM_IN_DURATION = 3.5f;
     private static final float ULTIMATE_CAMERA_RETURN_DURATION = 0.55f;
     private static final float ULTIMATE_CAMERA_ZOOM = 0.62f;
 
@@ -514,7 +519,8 @@ public class FirstScreen implements Screen {
                     -CAMERA_SMOOTH_SPEED * delta);
 
             if (ultimateCinematicTime > 0f) {
-                float progress = 1f - ultimateCinematicTime / ULTIMATE_CINEMATIC_DURATION;
+                float elapsed = ULTIMATE_CINEMATIC_DURATION - ultimateCinematicTime;
+                float progress = MathUtils.clamp(elapsed / ULTIMATE_ZOOM_IN_DURATION, 0f, 1f);
                 float eased = progress * progress * (3f - 2f * progress);
                 cameraFollowX += (ultimateTargetX - cameraFollowX) * Math.min(1f, smooth * 3f);
                 cameraFollowY += (ultimateTargetY - cameraFollowY) * Math.min(1f, smooth * 3f);
