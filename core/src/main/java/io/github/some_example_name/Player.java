@@ -3,6 +3,7 @@ package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -39,6 +40,7 @@ public class Player {
     private static final float FIREBOLT_FRAME_DURATION = 0.08f;
     private static final float FIREBOLT_SPEED = 260f;
     private static final float FIREBOLT_RANGE = 220f;
+    private static final float FIREBOLT_FADE_DURATION = 0.45f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
@@ -114,6 +116,8 @@ public class Player {
     // One active firebolt at a time; the last seven sheet frames are its impact.
     private boolean fireboltActive;
     private boolean fireboltImpacting;
+    private boolean fireboltFading;
+    private float fireboltFadeElapsed;
     private float fireboltElapsed;
     private float fireboltTravelled;
     private float fireboltX;
@@ -476,8 +480,10 @@ public class Player {
         fireboltX = x + fireboltDirectionX * 28f;
         fireboltY = y + fireboltDirectionY * 28f;
         fireboltElapsed = 0f;
+        fireboltFadeElapsed = 0f;
         fireboltTravelled = 0f;
         fireboltImpacting = false;
+        fireboltFading = false;
         fireboltActive = true;
     }
 
@@ -507,6 +513,16 @@ public class Player {
         }
 
         fireboltElapsed += delta;
+
+        if (fireboltFading) {
+            // Fade out naturally when the bolt reaches its range without hitting an enemy.
+            fireboltFadeElapsed += delta;
+            if (fireboltFadeElapsed >= FIREBOLT_FADE_DURATION) {
+                fireboltActive = false;
+            }
+            return;
+        }
+
         if (!fireboltImpacting) {
             float distance = FIREBOLT_SPEED * delta;
             fireboltX += fireboltDirectionX * distance;
@@ -514,8 +530,8 @@ public class Player {
             fireboltTravelled += distance;
 
             if (fireboltTravelled >= FIREBOLT_RANGE) {
-                fireboltImpacting = true;
-                fireboltElapsed = 0f;
+                fireboltFading = true;
+                fireboltFadeElapsed = 0f;
             }
         } else if (fireboltImpactAnimation.isAnimationFinished(fireboltElapsed)) {
             fireboltActive = false;
@@ -844,6 +860,8 @@ public class Player {
         moving = false;
         fireboltActive = false;
         fireboltImpacting = false;
+        fireboltFading = false;
+        fireboltFadeElapsed = 0f;
         fireboltElapsed = 0f;
 
         dashDustTimer = 0f;
@@ -874,6 +892,8 @@ public class Player {
         moving = false;
         fireboltActive = false;
         fireboltImpacting = false;
+        fireboltFading = false;
+        fireboltFadeElapsed = 0f;
         fireboltElapsed = 0f;
 
         stateTime = 0f;
@@ -952,12 +972,18 @@ public class Player {
 
         batch.draw(currentFrame, drawX, drawY, drawWidth, drawHeight);
 
-        // Render the bolt while travelling, then play its impact frames in place.
+        // Render the bolt; only enemy contact triggers the impact animation.
         if (fireboltActive) {
             TextureRegion fireboltFrame = fireboltImpacting
                     ? fireboltImpactAnimation.getKeyFrame(fireboltElapsed, false)
                     : fireboltFlightAnimation.getKeyFrame(fireboltElapsed, true);
             float fireboltSize = fireboltImpacting ? 64f : 40f;
+            Color previousColor = batch.getColor().cpy();
+            float alpha = fireboltFading
+                    ? 1f - Math.min(1f, fireboltFadeElapsed / FIREBOLT_FADE_DURATION)
+                    : 1f;
+            batch.setColor(previousColor.r, previousColor.g, previousColor.b,
+                    previousColor.a * alpha);
             batch.draw(fireboltFrame,
                     fireboltX - fireboltSize / 2f,
                     fireboltY - fireboltSize / 2f,
@@ -968,6 +994,7 @@ public class Player {
                     1f,
                     1f,
                     fireboltAngle);
+            batch.setColor(previousColor);
         }
     }
 
