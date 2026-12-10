@@ -97,8 +97,7 @@ public class FirstScreen implements Screen {
     private String pauseNotice;
     private float pauseNoticeTimer;
 
-    // The exported button PNGs share the original 80x132 canvas and artwork position.
-    private static final float PAUSE_BUTTON_SOURCE_CENTER_Y = 66f;
+    // Each exported button PNG keeps its original position on the shared 80x132 canvas.
     private static final float[] PAUSE_BUTTON_ROW_CENTERS = {
             25f, 39f, 53f, 67f, 81f, 95f, 109f
     };
@@ -589,21 +588,17 @@ public class FirstScreen implements Screen {
         batch.draw(pauseBoardTexture, pauseMenuX, pauseMenuY,
                 panelWidth, panelHeight);
 
+        // All button layers use their exported canvas coordinates; draw them without offsets.
         for (int i = 0; i < pauseButtonTextures.length; i++) {
-            float targetCenterFromBottom = 132f - PAUSE_BUTTON_ROW_CENTERS[i];
-            float buttonY = pauseMenuY
-                    + (targetCenterFromBottom - PAUSE_BUTTON_SOURCE_CENTER_Y) * pauseMenuScale;
-
             if (pressedPauseButton == i) {
                 batch.setColor(0.72f, 0.72f, 0.72f, 1f);
-                buttonY -= pauseMenuScale;
             } else if (hoveredPauseButton == i) {
                 batch.setColor(1.25f, 1.25f, 1.25f, 1f);
             } else {
                 batch.setColor(com.badlogic.gdx.graphics.Color.WHITE);
             }
 
-            batch.draw(pauseButtonTextures[i], pauseMenuX, buttonY,
+            batch.draw(pauseButtonTextures[i], pauseMenuX, pauseMenuY,
                     panelWidth, panelHeight);
         }
         batch.setColor(com.badlogic.gdx.graphics.Color.WHITE);
