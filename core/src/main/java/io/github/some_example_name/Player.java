@@ -36,9 +36,9 @@ public class Player {
 
     private static final float ATTACK_FRAME_DURATION = 0.07f;
     private static final float ATTACK_LUNGE_DISTANCE = 42f;
-    private static final float FIRE_IGNITE_FRAME_DURATION = 0.10f;
-    private static final float FIRE_BREATH_FRAME_DURATION = 0.08f;
-    private static final float FIRE_EXTINGUISH_FRAME_DURATION = 0.08f;
+    private static final float FIREBOLT_FRAME_DURATION = 0.08f;
+    private static final float FIREBOLT_SPEED = 260f;
+    private static final float FIREBOLT_RANGE = 220f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
@@ -75,9 +75,8 @@ public class Player {
     private Animation<TextureRegion>[] dashDustAnimations;
     private Animation<TextureRegion>[] jumpDustAnimations;
     private Animation<TextureRegion> jumpShadowAnimation;
-    private Animation<TextureRegion> fireIgniteAnimation;
-    private Animation<TextureRegion> fireBreathAnimation;
-    private Animation<TextureRegion> fireExtinguishAnimation;
+    private Animation<TextureRegion> fireboltFlightAnimation;
+    private Animation<TextureRegion> fireboltImpactAnimation;
 
     private final Map<String, Texture> loadedTextures = new HashMap<>();
 
@@ -112,10 +111,16 @@ public class Player {
     private float attackLungeAppliedDistance;
     private int attackSequence;
 
-    // 0 = inactive, 1 = ignition, 2 = looping breath, 3 = extinguishing.
-    private int fireBreathPhase;
-    private float fireBreathElapsed;
-    private int fireBreathDirection = DOWN;
+    // One active firebolt at a time; the last seven sheet frames are its impact.
+    private boolean fireboltActive;
+    private boolean fireboltImpacting;
+    private float fireboltElapsed;
+    private float fireboltTravelled;
+    private float fireboltX;
+    private float fireboltY;
+    private float fireboltDirectionX;
+    private float fireboltDirectionY;
+    private float fireboltAngle;
 
     private float dashTimer;
     private float dashCooldownTimer;
@@ -288,21 +293,20 @@ public class Player {
 
         jumpShadowAnimation.setPlayMode(Animation.PlayMode.NORMAL);
 
-        // The 48x48 fire sheet has 3 ignition, 4 breath, and 7 extinguish frames.
-        TextureRegion[][] fireFrames = TextureRegion.split(
-                loadTexture("effects/Fire Effect 1/Fire Breath SpriteSheet.png"),
+        // The 11-frame sheet uses four frames for flight and seven for impact.
+        TextureRegion[][] fireboltFrames = TextureRegion.split(
+                loadTexture("effects/Fire Effect 1/Firebolt SpriteSheet.png"),
                 48,
                 48);
-        fireIgniteAnimation = new Animation<>(FIRE_IGNITE_FRAME_DURATION,
-                fireFrames[0][0], fireFrames[0][1], fireFrames[0][2]);
-        fireBreathAnimation = new Animation<>(FIRE_BREATH_FRAME_DURATION,
-                fireFrames[1][0], fireFrames[1][1], fireFrames[1][2], fireFrames[1][3]);
-        fireExtinguishAnimation = new Animation<>(FIRE_EXTINGUISH_FRAME_DURATION,
-                fireFrames[2][0], fireFrames[2][1], fireFrames[2][2], fireFrames[2][3],
-                fireFrames[2][4], fireFrames[2][5], fireFrames[2][6]);
-        fireIgniteAnimation.setPlayMode(Animation.PlayMode.NORMAL);
-        fireBreathAnimation.setPlayMode(Animation.PlayMode.LOOP);
-        fireExtinguishAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+        fireboltFlightAnimation = new Animation<>(FIREBOLT_FRAME_DURATION,
+                fireboltFrames[0][0], fireboltFrames[0][1],
+                fireboltFrames[0][2], fireboltFrames[0][3]);
+        fireboltImpactAnimation = new Animation<>(FIREBOLT_FRAME_DURATION,
+                fireboltFrames[0][4], fireboltFrames[0][5], fireboltFrames[0][6],
+                fireboltFrames[0][7], fireboltFrames[0][8], fireboltFrames[0][9],
+                fireboltFrames[0][10]);
+        fireboltFlightAnimation.setPlayMode(Animation.PlayMode.LOOP);
+        fireboltImpactAnimation.setPlayMode(Animation.PlayMode.NORMAL);
     }
 
     private void loadEffects() {
@@ -371,7 +375,7 @@ public class Player {
 
         readMovement();
 
-        if (moving && !dashing && !attacking && !jumping && fireBreathPhase == 0) {
+        if (moving && !dashing && !attacking && !jumping) {
             updateDirection(movementX, movementY);
         }
 
@@ -416,30 +420,32 @@ public class Player {
             }
         }
 
-        updateFireBreath(delta);
+        updateFirebolt(delta);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
             die();
             return;
         }
 
-        if (fireBreathPhase == 0) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.J)
-                    || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
-                attack();
-            }
-
-            if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-                jump();
-            }
-
-            if (Gdx.input.isKeyJustPressed(Input.Keys.SHIFT_LEFT)
-                    || Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
-                tryStartDash();
-            }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.J)
+                || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+            attack();
         }
 
-        if (attacking || fireBreathPhase != 0) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+            jump();
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SHIFT_LEFT)
+                || Gdx.input.isButtonJustPressed(Input.Buttons.RIGHT)) {
+            tryStartDash();
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
+            launchFirebolt();
+        }
+
+        if (attacking) {
             return;
         }
 
@@ -456,37 +462,42 @@ public class Player {
 
     // Improved collision movement.
     // Horizontal and vertical axes are resolved independently.
-    private void updateFireBreath(float delta) {
-
-        if (fireBreathPhase == 0) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.E)
-                    && !attacking && !dashing && !jumping) {
-                fireBreathPhase = 1;
-                fireBreathElapsed = 0f;
-                fireBreathDirection = direction;
-            }
+    private void launchFirebolt() {
+        if (dead || attacking || dashing || jumping || fireboltActive) {
             return;
         }
 
-        if (fireBreathPhase == 1) {
-            fireBreathElapsed += delta;
-            if (fireIgniteAnimation.isAnimationFinished(fireBreathElapsed)) {
-                fireBreathPhase = 2;
-                fireBreathElapsed = 0f;
+        float[] directionVector = getDirectionVector(direction);
+        fireboltDirectionX = directionVector[0];
+        fireboltDirectionY = directionVector[1];
+        fireboltAngle = (float) Math.toDegrees(
+                Math.atan2(fireboltDirectionY, fireboltDirectionX));
+        fireboltX = x + fireboltDirectionX * 28f;
+        fireboltY = y + fireboltDirectionY * 28f;
+        fireboltElapsed = 0f;
+        fireboltTravelled = 0f;
+        fireboltImpacting = false;
+        fireboltActive = true;
+    }
+
+    private void updateFirebolt(float delta) {
+        if (!fireboltActive) {
+            return;
+        }
+
+        fireboltElapsed += delta;
+        if (!fireboltImpacting) {
+            float distance = FIREBOLT_SPEED * delta;
+            fireboltX += fireboltDirectionX * distance;
+            fireboltY += fireboltDirectionY * distance;
+            fireboltTravelled += distance;
+
+            if (fireboltTravelled >= FIREBOLT_RANGE) {
+                fireboltImpacting = true;
+                fireboltElapsed = 0f;
             }
-        } else if (fireBreathPhase == 2) {
-            if (!Gdx.input.isKeyPressed(Input.Keys.E)) {
-                fireBreathPhase = 3;
-                fireBreathElapsed = 0f;
-            } else {
-                fireBreathElapsed += delta;
-            }
-        } else if (fireBreathPhase == 3) {
-            fireBreathElapsed += delta;
-            if (fireExtinguishAnimation.isAnimationFinished(fireBreathElapsed)) {
-                fireBreathPhase = 0;
-                fireBreathElapsed = 0f;
-            }
+        } else if (fireboltImpactAnimation.isAnimationFinished(fireboltElapsed)) {
+            fireboltActive = false;
         }
     }
 
@@ -810,8 +821,9 @@ public class Player {
         dashing = false;
         attacking = false;
         moving = false;
-        fireBreathPhase = 0;
-        fireBreathElapsed = 0f;
+        fireboltActive = false;
+        fireboltImpacting = false;
+        fireboltElapsed = 0f;
 
         dashDustTimer = 0f;
         jumpDustTimer = 0f;
@@ -839,8 +851,9 @@ public class Player {
         attacking = false;
         dead = false;
         moving = false;
-        fireBreathPhase = 0;
-        fireBreathElapsed = 0f;
+        fireboltActive = false;
+        fireboltImpacting = false;
+        fireboltElapsed = 0f;
 
         stateTime = 0f;
         jumpElapsed = 0f;
@@ -918,33 +931,22 @@ public class Player {
 
         batch.draw(currentFrame, drawX, drawY, drawWidth, drawHeight);
 
-        // Draw the fire in front of the character, rotated toward the locked facing direction.
-        if (fireBreathPhase != 0) {
-            Animation<TextureRegion> fireAnimation = fireBreathPhase == 1
-                    ? fireIgniteAnimation
-                    : fireBreathPhase == 2 ? fireBreathAnimation : fireExtinguishAnimation;
-            TextureRegion fireFrame = fireAnimation.getKeyFrame(fireBreathElapsed,
-                    fireBreathPhase == 2);
-            float[] fireDirection = getDirectionVector(fireBreathDirection);
-            float fireCenterX = x + fireDirection[0] * 30f;
-            // Raise the effect so it lines up with the character's upper body.
-            float fireCenterY = y + fireDirection[1] * 30f + 18f;
-            float fireSize = 72f;
-            // Mirror the right-facing sheet for LEFT instead of rotating it 180 degrees.
-            // A 180-degree rotation turns the flame upside down.
-            boolean facingLeft = fireBreathDirection == LEFT;
-            float fireAngle = facingLeft ? 0f : (float) Math.toDegrees(
-                    Math.atan2(fireDirection[1], fireDirection[0]));
-            batch.draw(fireFrame,
-                    fireCenterX - fireSize / 2f,
-                    fireCenterY - fireSize / 2f,
-                    fireSize / 2f,
-                    fireSize / 2f,
-                    fireSize,
-                    fireSize,
-                    facingLeft ? -1f : 1f,
+        // Render the bolt while travelling, then play its impact frames in place.
+        if (fireboltActive) {
+            TextureRegion fireboltFrame = fireboltImpacting
+                    ? fireboltImpactAnimation.getKeyFrame(fireboltElapsed, false)
+                    : fireboltFlightAnimation.getKeyFrame(fireboltElapsed, true);
+            float fireboltSize = fireboltImpacting ? 64f : 40f;
+            batch.draw(fireboltFrame,
+                    fireboltX - fireboltSize / 2f,
+                    fireboltY - fireboltSize / 2f,
+                    fireboltSize / 2f,
+                    fireboltSize / 2f,
+                    fireboltSize,
+                    fireboltSize,
                     1f,
-                    fireAngle);
+                    1f,
+                    fireboltAngle);
         }
     }
 
