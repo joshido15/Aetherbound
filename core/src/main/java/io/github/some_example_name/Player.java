@@ -1118,10 +1118,7 @@ public class Player {
         batch.draw(currentFrame, drawX, drawY, drawWidth, drawHeight);
 
         // Render the ultimate explosion in front of the player.
-        if (fireUltimatePhase != 0) {
-            if (fireUltimatePhase == 5 || fireUltimatePhase == 6) {
-                return;
-            }
+        if (fireUltimatePhase != 0 && fireUltimatePhase != 5 && fireUltimatePhase != 6) {
             Animation<TextureRegion> ultimateAnimation = fireUltimatePhase == 1
                     ? fireUltimateStartAnimation
                     : fireUltimatePhase == 2 ? fireUltimateBombAnimation
