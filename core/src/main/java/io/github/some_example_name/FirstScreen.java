@@ -151,6 +151,10 @@ public class FirstScreen implements Screen {
     private Sound fireUltimateInitialSound;
     private Sound fireUltimateDurationSound;
     private long fireUltimateDurationSoundId = -1L;
+    private static final float FIRE_ULTIMATE_SOUND_FADE_DURATION = 1.0f;
+    private boolean fireUltimateDurationSoundFading;
+    private float fireUltimateDurationSoundFadeElapsed;
+    private float fireUltimateDurationSoundFadeStartVolume;
 
     private Stage audioStage;
     private Skin audioSkin;
@@ -524,13 +528,37 @@ public class FirstScreen implements Screen {
                 if (fireUltimateDurationSoundId != -1L) {
                     fireUltimateDurationSound.stop(fireUltimateDurationSoundId);
                 }
+                fireUltimateDurationSoundFadeStartVolume =
+                        playerVolumeSlider.getValue() * 0.75f;
                 fireUltimateDurationSoundId = fireUltimateDurationSound.loop(
-                        playerVolumeSlider.getValue() * 0.75f);
+                        fireUltimateDurationSoundFadeStartVolume);
+                fireUltimateDurationSoundFading = false;
+                fireUltimateDurationSoundFadeElapsed = 0f;
             }
             if (player.consumeFireUltimateStopSoundEvent()
                     && fireUltimateDurationSoundId != -1L) {
-                fireUltimateDurationSound.stop(fireUltimateDurationSoundId);
-                fireUltimateDurationSoundId = -1L;
+                // Let the lingering fire audio fade naturally after the visual disappears.
+                fireUltimateDurationSoundFading = true;
+                fireUltimateDurationSoundFadeElapsed = 0f;
+            }
+
+            if (fireUltimateDurationSoundFading
+                    && fireUltimateDurationSoundId != -1L) {
+                fireUltimateDurationSoundFadeElapsed += delta;
+                float fadeProgress = MathUtils.clamp(
+                        fireUltimateDurationSoundFadeElapsed
+                                / FIRE_ULTIMATE_SOUND_FADE_DURATION,
+                        0f,
+                        1f);
+                fireUltimateDurationSound.setVolume(
+                        fireUltimateDurationSoundId,
+                        fireUltimateDurationSoundFadeStartVolume * (1f - fadeProgress));
+
+                if (fadeProgress >= 1f) {
+                    fireUltimateDurationSound.stop(fireUltimateDurationSoundId);
+                    fireUltimateDurationSoundId = -1L;
+                    fireUltimateDurationSoundFading = false;
+                }
             }
 
             // Pull nearby enemies toward the selected blast center during the fire duration.
