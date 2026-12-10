@@ -129,6 +129,13 @@ public class Player {
     private float attackLungeAppliedDistance;
     private int attackSequence;
 
+    // Small recoil applied only when a knife attack successfully hits an enemy.
+    private static final float MELEE_RECOIL_SPEED = 70f;
+    private static final float MELEE_RECOIL_DURATION = 0.12f;
+    private float meleeRecoilTimer;
+    private float meleeRecoilX;
+    private float meleeRecoilY;
+
     // One active firebolt at a time; the last seven sheet frames are its impact.
     private boolean fireboltActive;
     private boolean fireboltImpacting;
@@ -495,6 +502,7 @@ public class Player {
             }
         }
 
+        applyMeleeRecoil(delta);
         updateFirebolt(delta);
         updateFireUltimate(animationDelta);
 
@@ -1059,6 +1067,28 @@ public class Player {
             dashTimer = 0f;
             dashing = false;
         }
+    }
+
+    // Called only after a melee hitbox confirms a successful hit.
+    public void applyMeleeRecoil() {
+        if (dead || dashing) {
+            return;
+        }
+
+        meleeRecoilX = -getAttackDirectionX();
+        meleeRecoilY = -getAttackDirectionY();
+        meleeRecoilTimer = MELEE_RECOIL_DURATION;
+    }
+
+    private void applyMeleeRecoil(float delta) {
+        if (meleeRecoilTimer <= 0f) {
+            return;
+        }
+
+        float step = Math.min(delta, meleeRecoilTimer);
+        float distance = MELEE_RECOIL_SPEED * step;
+        moveWithCollision(meleeRecoilX * distance, meleeRecoilY * distance);
+        meleeRecoilTimer -= step;
     }
 
     public void attack() {
