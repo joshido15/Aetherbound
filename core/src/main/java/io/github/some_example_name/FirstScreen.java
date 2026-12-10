@@ -64,7 +64,7 @@ public class FirstScreen implements Screen {
     private static final float DEFAULT_CAMERA_ZOOM = 0.8f;
 
     private static final float CAMERA_SHAKE_DURATION = 0.18f;
-    private static final float CAMERA_SHAKE_INTENSITY = 7.5f;
+    private static final float CAMERA_SHAKE_INTENSITY = 3f;
 
     // Enemy spawning for gameplay testing.
     private static final float SLIME_SPAWN_INTERVAL = 10f;
