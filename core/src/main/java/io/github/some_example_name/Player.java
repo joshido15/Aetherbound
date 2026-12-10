@@ -46,6 +46,8 @@ public class Player {
     private static final float FIRE_ULTIMATE_SIZE = 96f;
     private static final float FIRE_ULTIMATE_DAMAGE_RADIUS = 54f;
     private static final int FIRE_ULTIMATE_DAMAGE = 50;
+    private static final float FIRE_ULTIMATE_PRE_DELAY = 3.0f;
+    private static final float FIRE_ULTIMATE_POST_DELAY = 3.0f;
     private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 2.4f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
@@ -572,7 +574,8 @@ public class Player {
         fireUltimateElapsed = 0f;
         fireUltimateSustainElapsed = 0f;
         fireUltimateDamageEvent = false;
-        fireUltimatePhase = 1;
+        // Hold the cast for three seconds before showing the opening animation.
+        fireUltimatePhase = 5;
     }
 
     public void setUltimateTargeting(boolean targeting) {
@@ -596,7 +599,8 @@ public class Player {
     }
 
     public boolean isFireUltimateActive() {
-        return fireUltimatePhase != 0;
+        // Enemy pull begins only once the bomb and fire effect actually appear.
+        return fireUltimatePhase >= 2 && fireUltimatePhase <= 4;
     }
 
     public float getFireUltimateDamageRadius() {
@@ -613,10 +617,21 @@ public class Player {
         }
 
         fireUltimateElapsed += delta;
-        if (fireUltimatePhase == 1
+        if (fireUltimatePhase == 5) {
+            if (fireUltimateElapsed >= FIRE_ULTIMATE_PRE_DELAY) {
+                fireUltimatePhase = 1;
+                fireUltimateElapsed = 0f;
+            }
+        } else if (fireUltimatePhase == 1
                 && fireUltimateStartAnimation.isAnimationFinished(fireUltimateElapsed)) {
-            fireUltimatePhase = 2;
+            // Keep the world in slow motion for three more seconds before the bomb appears.
+            fireUltimatePhase = 6;
             fireUltimateElapsed = 0f;
+        } else if (fireUltimatePhase == 6) {
+            if (fireUltimateElapsed >= FIRE_ULTIMATE_POST_DELAY) {
+                fireUltimatePhase = 2;
+                fireUltimateElapsed = 0f;
+            }
         } else if (fireUltimatePhase == 2
                 && fireUltimateBombAnimation.isAnimationFinished(fireUltimateElapsed)) {
             fireUltimatePhase = 3;
@@ -1104,6 +1119,9 @@ public class Player {
 
         // Render the ultimate explosion in front of the player.
         if (fireUltimatePhase != 0) {
+            if (fireUltimatePhase == 5 || fireUltimatePhase == 6) {
+                return;
+            }
             Animation<TextureRegion> ultimateAnimation = fireUltimatePhase == 1
                     ? fireUltimateStartAnimation
                     : fireUltimatePhase == 2 ? fireUltimateBombAnimation
