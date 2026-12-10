@@ -148,6 +148,9 @@ public class FirstScreen implements Screen {
     private Sound playerDashSound;
     private Sound playerJumpSound;
     private Sound playerMoveSound;
+    private Sound fireUltimateInitialSound;
+    private Sound fireUltimateDurationSound;
+    private long fireUltimateDurationSoundId = -1L;
 
     private Stage audioStage;
     private Skin audioSkin;
@@ -297,6 +300,10 @@ public class FirstScreen implements Screen {
                 Gdx.files.internal("Sounds/player_jump.wav"));
         playerMoveSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/player_move.wav"));
+        fireUltimateInitialSound = Gdx.audio.newSound(
+                Gdx.files.internal("audio/skills/fire_ultimate/explosion_initial.wav"));
+        fireUltimateDurationSound = Gdx.audio.newSound(
+                Gdx.files.internal("audio/skills/fire_ultimate/bomb_duration.wav"));
 
         // Player
         player = new Player();
@@ -508,6 +515,23 @@ public class FirstScreen implements Screen {
                     wasJumping);
 
             updateSlimes(worldDelta);
+
+            // Play each ultimate sound exactly when its animation phase begins.
+            if (player.consumeFireUltimateInitialSoundEvent()) {
+                fireUltimateInitialSound.play(playerVolumeSlider.getValue());
+            }
+            if (player.consumeFireUltimateDurationSoundEvent()) {
+                if (fireUltimateDurationSoundId != -1L) {
+                    fireUltimateDurationSound.stop(fireUltimateDurationSoundId);
+                }
+                fireUltimateDurationSoundId = fireUltimateDurationSound.loop(
+                        playerVolumeSlider.getValue() * 0.75f);
+            }
+            if (player.consumeFireUltimateStopSoundEvent()
+                    && fireUltimateDurationSoundId != -1L) {
+                fireUltimateDurationSound.stop(fireUltimateDurationSoundId);
+                fireUltimateDurationSoundId = -1L;
+            }
 
             // Pull nearby enemies toward the selected blast center during the fire duration.
             if (player.isFireUltimateActive()) {
@@ -1463,6 +1487,14 @@ public class FirstScreen implements Screen {
 
         if (playerMoveSound != null)
             playerMoveSound.dispose();
+
+        if (fireUltimateInitialSound != null)
+            fireUltimateInitialSound.dispose();
+
+        if (fireUltimateDurationSound != null) {
+            fireUltimateDurationSound.stop();
+            fireUltimateDurationSound.dispose();
+        }
 
         if (audioStage != null)
             audioStage.dispose();
