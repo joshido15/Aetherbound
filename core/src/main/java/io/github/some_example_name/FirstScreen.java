@@ -128,12 +128,12 @@ public class FirstScreen implements Screen {
     private float ultimateBaseCameraY;
     private static final float ULTIMATE_SLOW_MOTION = 0.16f;
     // Three-second lead-in + six opening frames + three-second post-opening hold.
-    private static final float ULTIMATE_PRE_DELAY = 3.0f;
-    private static final float ULTIMATE_POST_DELAY = 3.0f;
+    private static final float ULTIMATE_PRE_DELAY = 1.0f;
+    private static final float ULTIMATE_POST_DELAY = 1.0f;
     private static final float ULTIMATE_OPENING_DURATION = 0.48f;
     private static final float ULTIMATE_CINEMATIC_DURATION =
             ULTIMATE_PRE_DELAY + ULTIMATE_OPENING_DURATION + ULTIMATE_POST_DELAY;
-    private static final float ULTIMATE_ZOOM_IN_DURATION = 3.5f;
+    private static final float ULTIMATE_ZOOM_IN_DURATION = 1.5f;
     private static final float ULTIMATE_CAMERA_RETURN_DURATION = 0.55f;
     private static final float ULTIMATE_CAMERA_ZOOM = 0.62f;
 
