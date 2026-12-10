@@ -152,6 +152,9 @@ public class Player {
     private float fireUltimateDirectionX;
     private float fireUltimateDirectionY;
     private boolean fireUltimateDamageEvent;
+    private boolean fireUltimateInitialSoundEvent;
+    private boolean fireUltimateDurationSoundEvent;
+    private boolean fireUltimateStopSoundEvent;
     private boolean ultimateTargeting;
     private boolean suppressNextMouseAttack;
 
@@ -605,6 +608,24 @@ public class Player {
         suppressNextMouseAttack = true;
     }
 
+    public boolean consumeFireUltimateInitialSoundEvent() {
+        boolean event = fireUltimateInitialSoundEvent;
+        fireUltimateInitialSoundEvent = false;
+        return event;
+    }
+
+    public boolean consumeFireUltimateDurationSoundEvent() {
+        boolean event = fireUltimateDurationSoundEvent;
+        fireUltimateDurationSoundEvent = false;
+        return event;
+    }
+
+    public boolean consumeFireUltimateStopSoundEvent() {
+        boolean event = fireUltimateStopSoundEvent;
+        fireUltimateStopSoundEvent = false;
+        return event;
+    }
+
     public boolean consumeFireUltimateDamageEvent() {
         if (!fireUltimateDamageEvent) {
             return false;
@@ -643,6 +664,7 @@ public class Player {
         if (fireUltimatePhase == 5) {
             if (fireUltimateElapsed >= FIRE_ULTIMATE_PRE_DELAY) {
                 fireUltimatePhase = 1;
+                fireUltimateInitialSoundEvent = true;
                 fireUltimateElapsed = 0f;
             }
         } else if (fireUltimatePhase == 1
@@ -653,6 +675,7 @@ public class Player {
         } else if (fireUltimatePhase == 6) {
             if (fireUltimateElapsed >= FIRE_ULTIMATE_POST_DELAY) {
                 fireUltimatePhase = 2;
+                fireUltimateDurationSoundEvent = true;
                 fireUltimateElapsed = 0f;
             }
         } else if (fireUltimatePhase == 2
@@ -672,6 +695,7 @@ public class Player {
             }
             if (fireUltimateSustainElapsed >= FIRE_ULTIMATE_SUSTAIN_DURATION) {
                 fireUltimatePhase = 4;
+                fireUltimateStopSoundEvent = true;
                 fireUltimateElapsed = 0f;
             }
         } else if (fireUltimatePhase == 4
