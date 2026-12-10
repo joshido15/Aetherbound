@@ -141,6 +141,9 @@ public class Player {
     private float fireboltDirectionX;
     private float fireboltDirectionY;
     private float fireboltAngle;
+    private float fireboltTargetX;
+    private float fireboltTargetY;
+    private boolean hasFireboltTarget;
     // 0 = inactive, 1 = opening burst, 2 = bomb appearance, 3 = sustained blast, 4 = fading fire.
     private int fireUltimatePhase;
     private float fireUltimateElapsed;
@@ -545,9 +548,24 @@ public class Player {
         }
 
         mana -= FIREBOLT_MANA_COST;
-        float[] directionVector = getDirectionVector(direction);
-        fireboltDirectionX = directionVector[0];
-        fireboltDirectionY = directionVector[1];
+        if (hasFireboltTarget) {
+            float targetDeltaX = fireboltTargetX - x;
+            float targetDeltaY = fireboltTargetY - y;
+            float targetLength = (float) Math.sqrt(
+                    targetDeltaX * targetDeltaX + targetDeltaY * targetDeltaY);
+            if (targetLength > 0.001f) {
+                fireboltDirectionX = targetDeltaX / targetLength;
+                fireboltDirectionY = targetDeltaY / targetLength;
+            } else {
+                float[] directionVector = getDirectionVector(direction);
+                fireboltDirectionX = directionVector[0];
+                fireboltDirectionY = directionVector[1];
+            }
+        } else {
+            float[] directionVector = getDirectionVector(direction);
+            fireboltDirectionX = directionVector[0];
+            fireboltDirectionY = directionVector[1];
+        }
         fireboltAngle = (float) Math.toDegrees(
                 Math.atan2(fireboltDirectionY, fireboltDirectionX));
         fireboltX = x + fireboltDirectionX * 28f;
@@ -558,6 +576,14 @@ public class Player {
         fireboltImpacting = false;
         fireboltFading = false;
         fireboltActive = true;
+    }
+
+    public void setFireboltTarget(float targetX, float targetY, boolean available) {
+        hasFireboltTarget = available;
+        if (available) {
+            fireboltTargetX = targetX;
+            fireboltTargetY = targetY;
+        }
     }
 
     public boolean isFireboltFlying() {
