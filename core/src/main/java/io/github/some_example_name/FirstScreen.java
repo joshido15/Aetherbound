@@ -855,6 +855,13 @@ public class FirstScreen implements Screen {
 
             float previousX = currentSlime.getX();
             float previousY = currentSlime.getY();
+            // A firebolt stops at the first valid enemy hit and starts its impact animation.
+            if (player.isFireboltFlying()
+                    && currentSlime.receiveFireboltHit(
+                            player, player.getFireboltX(), player.getFireboltY())) {
+                player.impactFirebolt();
+            }
+
             currentSlime.update(delta, player);
 
             updateSlimeAudio(
