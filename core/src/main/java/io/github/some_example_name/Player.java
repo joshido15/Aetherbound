@@ -130,8 +130,8 @@ public class Player {
     private int attackSequence;
 
     // Small recoil applied only when a knife attack successfully hits an enemy.
-    private static final float MELEE_RECOIL_SPEED = 70f;
-    private static final float MELEE_RECOIL_DURATION = 0.12f;
+    private static final float MELEE_RECOIL_SPEED = 220f;
+    private static final float MELEE_RECOIL_DURATION = 0.20f;
     private float meleeRecoilTimer;
     private float meleeRecoilX;
     private float meleeRecoilY;
