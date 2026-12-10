@@ -502,7 +502,10 @@ public class FirstScreen implements Screen {
             boolean wasDashing = player.isDashing();
             boolean wasJumping = player.isJumping();
 
-            if (!ultimateTargeting) player.update(worldDelta, delta);
+            if (!ultimateTargeting) {
+                updateFireboltTarget();
+                player.update(worldDelta, delta);
+            }
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -1047,6 +1050,31 @@ public class FirstScreen implements Screen {
     }
 
     // SLIME SPAWNING + UPDATES
+
+    private void updateFireboltTarget() {
+        SlimeEnemy nearestEnemy = null;
+        float nearestDistanceSquared = 220f * 220f;
+
+        for (SlimeEnemy enemy : slimes) {
+            if (enemy.isDead()) {
+                continue;
+            }
+
+            float dx = enemy.getX() - player.getX();
+            float dy = enemy.getY() - player.getY();
+            float distanceSquared = dx * dx + dy * dy;
+
+            if (distanceSquared < nearestDistanceSquared) {
+                nearestDistanceSquared = distanceSquared;
+                nearestEnemy = enemy;
+            }
+        }
+
+        player.setFireboltTarget(
+                nearestEnemy == null ? 0f : nearestEnemy.getX(),
+                nearestEnemy == null ? 0f : nearestEnemy.getY(),
+                nearestEnemy != null);
+    }
 
     private void updateSlimes(float delta) {
 
