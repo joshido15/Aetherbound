@@ -344,7 +344,7 @@ public class FirstScreen implements Screen {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 if (!ultimateTargeting || button != com.badlogic.gdx.Input.Buttons.LEFT) return false;
-                Vector3 point = camera.unproject(new Vector3(screenX, screenY, 0f));
+                Vector2 point = viewport.unproject(new Vector2(screenX, screenY));
                 ultimateTargetX = point.x;
                 ultimateTargetY = point.y;
                 player.castFireUltimateAt(ultimateTargetX, ultimateTargetY);
