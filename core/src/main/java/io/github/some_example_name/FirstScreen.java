@@ -195,7 +195,7 @@ public class FirstScreen implements Screen {
     };
     private static final float DEFAULT_PLAYER_VOLUME = 0.8f;
     private static final float DEFAULT_ENEMY_VOLUME = 0.61f;
-    private static final float DEFAULT_MUSIC_VOLUME = 0.13f;
+    private static final float DEFAULT_MUSIC_VOLUME = 0.08f;
 
     private MapCollision mapCollision;
 
