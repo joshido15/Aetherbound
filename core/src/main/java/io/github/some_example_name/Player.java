@@ -148,6 +148,7 @@ public class Player {
     private float fireUltimateDirectionY;
     private boolean fireUltimateDamageEvent;
     private boolean ultimateTargeting;
+    private boolean suppressNextMouseAttack;
 
     private float dashTimer;
     private float dashCooldownTimer;
@@ -487,9 +488,11 @@ public class Player {
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.J)
-                || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+                || (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
+                        && !suppressNextMouseAttack)) {
             attack();
         }
+        suppressNextMouseAttack = false;
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             jump();
@@ -580,6 +583,11 @@ public class Player {
 
     public void setUltimateTargeting(boolean targeting) {
         ultimateTargeting = targeting;
+    }
+
+    // The mouse click used to confirm an ultimate target must not trigger a basic attack.
+    public void suppressNextMouseAttack() {
+        suppressNextMouseAttack = true;
     }
 
     public boolean consumeFireUltimateDamageEvent() {
