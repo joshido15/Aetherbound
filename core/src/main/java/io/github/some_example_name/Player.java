@@ -45,10 +45,11 @@ public class Player {
     private static final float FIRE_ULTIMATE_OFFSET = 100f;
     private static final float FIRE_ULTIMATE_SIZE = 96f;
     private static final float FIRE_ULTIMATE_DAMAGE_RADIUS = 54f;
-    private static final int FIRE_ULTIMATE_DAMAGE = 50;
+    private static final int FIRE_ULTIMATE_DAMAGE = 10;
     private static final float FIRE_ULTIMATE_PRE_DELAY = 1.0f;
-    private static final float FIRE_ULTIMATE_POST_DELAY = 0.5f;
+    private static final float FIRE_ULTIMATE_POST_DELAY = 0.3f;
     private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 2.4f;
+    private static final float FIRE_ULTIMATE_DAMAGE_INTERVAL = 0.5f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
@@ -141,6 +142,7 @@ public class Player {
     private int fireUltimatePhase;
     private float fireUltimateElapsed;
     private float fireUltimateSustainElapsed;
+    private float fireUltimateDamageTimer;
     private float fireUltimateX;
     private float fireUltimateY;
     private float fireUltimateAngle;
@@ -576,6 +578,7 @@ public class Player {
         fireUltimateY = targetY;
         fireUltimateElapsed = 0f;
         fireUltimateSustainElapsed = 0f;
+        fireUltimateDamageTimer = 0f;
         fireUltimateDamageEvent = false;
         // Hold the cast for three seconds before showing the opening animation.
         fireUltimatePhase = 5;
@@ -645,10 +648,16 @@ public class Player {
             fireUltimatePhase = 3;
             fireUltimateElapsed = 0f;
             fireUltimateSustainElapsed = 0f;
-            // Deal damage once when the sustained explosion begins.
+            // Start damage ticks as soon as the sustained explosion begins.
             fireUltimateDamageEvent = true;
+            fireUltimateDamageTimer = 0f;
         } else if (fireUltimatePhase == 3) {
             fireUltimateSustainElapsed += delta;
+            fireUltimateDamageTimer += delta;
+            if (fireUltimateDamageTimer >= FIRE_ULTIMATE_DAMAGE_INTERVAL) {
+                fireUltimateDamageTimer -= FIRE_ULTIMATE_DAMAGE_INTERVAL;
+                fireUltimateDamageEvent = true;
+            }
             if (fireUltimateSustainElapsed >= FIRE_ULTIMATE_SUSTAIN_DURATION) {
                 fireUltimatePhase = 4;
                 fireUltimateElapsed = 0f;
