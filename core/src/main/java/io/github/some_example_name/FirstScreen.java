@@ -609,6 +609,7 @@ public class FirstScreen implements Screen {
             debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(0f, 0f, w, h));
             debugRenderer.begin(ShapeRenderer.ShapeType.Line);
             Vector3 marker = camera.project(new Vector3(ultimateTargetX, ultimateTargetY, 0f));
+            marker.y = h - marker.y; // Convert camera screen coordinates to ShapeRenderer's bottom-left origin.
             debugRenderer.setColor(1f, 0.55f, 0.12f, 1f);
             debugRenderer.circle(marker.x, marker.y, 18f, 32);
             debugRenderer.line(marker.x - 24f, marker.y, marker.x + 24f, marker.y);
