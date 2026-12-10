@@ -357,6 +357,7 @@ public class FirstScreen implements Screen {
                 ultimateTargetX = point.x;
                 ultimateTargetY = point.y;
                 player.castFireUltimateAt(ultimateTargetX, ultimateTargetY);
+                player.suppressNextMouseAttack();
                 player.setUltimateTargeting(false);
                 ultimateTargeting = false;
                 ultimateCinematicTime = ULTIMATE_CINEMATIC_DURATION;
