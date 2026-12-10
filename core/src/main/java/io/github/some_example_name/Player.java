@@ -46,8 +46,8 @@ public class Player {
     private static final float FIRE_ULTIMATE_SIZE = 96f;
     private static final float FIRE_ULTIMATE_DAMAGE_RADIUS = 54f;
     private static final int FIRE_ULTIMATE_DAMAGE = 50;
-    private static final float FIRE_ULTIMATE_PRE_DELAY = 3.0f;
-    private static final float FIRE_ULTIMATE_POST_DELAY = 3.0f;
+    private static final float FIRE_ULTIMATE_PRE_DELAY = 1.0f;
+    private static final float FIRE_ULTIMATE_POST_DELAY = 1.0f;
     private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 2.4f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
@@ -624,7 +624,7 @@ public class Player {
             }
         } else if (fireUltimatePhase == 1
                 && fireUltimateStartAnimation.isAnimationFinished(fireUltimateElapsed)) {
-            // Keep the world in slow motion for three more seconds before the bomb appears.
+            // Keep the world in slow motion for one more second before the bomb appears.
             fireUltimatePhase = 6;
             fireUltimateElapsed = 0f;
         } else if (fireUltimatePhase == 6) {
