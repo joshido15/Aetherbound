@@ -603,6 +603,23 @@ public class Slime implements SlimeEnemy {
         return true;
     }
 
+    @Override
+    public boolean receiveFireUltimateHit(Player source, float explosionX, float explosionY,
+                                          float hitRadius, int damage) {
+        if (dead || state == State.HURT) {
+            return false;
+        }
+
+        float dx = x - explosionX;
+        float dy = y - explosionY;
+        if (dx * dx + dy * dy > hitRadius * hitRadius) {
+            return false;
+        }
+
+        takeDamage(damage, source);
+        return true;
+    }
+
     private void takeDamage(int amount, Player source) {
 
         if (dead || state == State.HURT) {
