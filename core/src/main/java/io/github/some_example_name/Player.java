@@ -587,6 +587,10 @@ public class Player {
         return fireUltimateY;
     }
 
+    public boolean isFireUltimateActive() {
+        return fireUltimatePhase != 0;
+    }
+
     public float getFireUltimateDamageRadius() {
         return FIRE_ULTIMATE_DAMAGE_RADIUS;
     }
@@ -1093,13 +1097,18 @@ public class Player {
                     : fireUltimatePhase == 2 ? fireUltimateSustainAnimation : fireUltimateFadeAnimation;
             TextureRegion ultimateFrame = ultimateAnimation.getKeyFrame(fireUltimateElapsed,
                     fireUltimatePhase == 2);
+            float ultimateScale = fireUltimatePhase == 1 ? 1f
+                    : fireUltimatePhase == 2
+                        ? 1f + 0.65f * (fireUltimateSustainElapsed / FIRE_ULTIMATE_SUSTAIN_DURATION)
+                        : 1.65f;
+            float ultimateSize = FIRE_ULTIMATE_SIZE * ultimateScale;
             batch.draw(ultimateFrame,
-                    fireUltimateX - FIRE_ULTIMATE_SIZE / 2f,
-                    fireUltimateY - FIRE_ULTIMATE_SIZE / 2f,
-                    FIRE_ULTIMATE_SIZE / 2f,
-                    FIRE_ULTIMATE_SIZE / 2f,
-                    FIRE_ULTIMATE_SIZE,
-                    FIRE_ULTIMATE_SIZE,
+                    fireUltimateX - ultimateSize / 2f,
+                    fireUltimateY - ultimateSize / 2f,
+                    ultimateSize / 2f,
+                    ultimateSize / 2f,
+                    ultimateSize,
+                    ultimateSize,
                     1f,
                     1f,
                     fireUltimateAngle);
