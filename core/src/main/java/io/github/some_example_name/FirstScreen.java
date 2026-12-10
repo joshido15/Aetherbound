@@ -535,8 +535,9 @@ public class FirstScreen implements Screen {
                 float elapsed = ULTIMATE_CINEMATIC_DURATION - ultimateCinematicTime;
                 float progress = MathUtils.clamp(elapsed / ULTIMATE_ZOOM_IN_DURATION, 0f, 1f);
                 float eased = progress * progress * (3f - 2f * progress);
-                cameraFollowX += (ultimateTargetX - cameraFollowX) * Math.min(1f, smooth * 3f);
-                cameraFollowY += (ultimateTargetY - cameraFollowY) * Math.min(1f, smooth * 3f);
+                // Move the camera toward the exact bomb location in sync with the zoom.
+                cameraFollowX = MathUtils.lerp(ultimateBaseCameraX, ultimateTargetX, eased);
+                cameraFollowY = MathUtils.lerp(ultimateBaseCameraY, ultimateTargetY, eased);
                 camera.zoom = MathUtils.lerp(ultimateBaseZoom,
                         ULTIMATE_CAMERA_ZOOM, eased);
             } else if (ultimateCameraReturnTime > 0f) {
