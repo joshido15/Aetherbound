@@ -300,11 +300,12 @@ public class Player {
                 48);
         fireboltFlightAnimation = new Animation<>(FIREBOLT_FRAME_DURATION,
                 fireboltFrames[0][0], fireboltFrames[0][1],
-                fireboltFrames[0][2], fireboltFrames[0][3]);
+                fireboltFrames[0][2], fireboltFrames[0][3],
+                fireboltFrames[0][4]);
+        // The impact animation begins on the sixth 48x48 cell of the sheet.
         fireboltImpactAnimation = new Animation<>(FIREBOLT_FRAME_DURATION,
-                fireboltFrames[0][4], fireboltFrames[0][5], fireboltFrames[0][6],
-                fireboltFrames[0][7], fireboltFrames[0][8], fireboltFrames[0][9],
-                fireboltFrames[0][10]);
+                fireboltFrames[0][5], fireboltFrames[0][6], fireboltFrames[0][7],
+                fireboltFrames[0][8], fireboltFrames[0][9], fireboltFrames[0][10]);
         fireboltFlightAnimation.setPlayMode(Animation.PlayMode.LOOP);
         fireboltImpactAnimation.setPlayMode(Animation.PlayMode.NORMAL);
     }
@@ -478,6 +479,26 @@ public class Player {
         fireboltTravelled = 0f;
         fireboltImpacting = false;
         fireboltActive = true;
+    }
+
+    public boolean isFireboltFlying() {
+        return fireboltActive && !fireboltImpacting;
+    }
+
+    public float getFireboltX() {
+        return fireboltX;
+    }
+
+    public float getFireboltY() {
+        return fireboltY;
+    }
+
+    public void impactFirebolt() {
+        if (!isFireboltFlying()) {
+            return;
+        }
+        fireboltImpacting = true;
+        fireboltElapsed = 0f;
     }
 
     private void updateFirebolt(float delta) {
