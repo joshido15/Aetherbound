@@ -1130,7 +1130,8 @@ public class Player {
                     fireUltimateSustainElapsed / FIRE_ULTIMATE_SUSTAIN_DURATION);
             float fadeProgress = Math.min(1f,
                     fireUltimateElapsed / fireUltimateFadeAnimation.getAnimationDuration());
-            float ultimateScale = fireUltimatePhase <= 2 ? 1f
+            float ultimateScale = fireUltimatePhase == 1 ? 1.5f
+                    : fireUltimatePhase == 2 ? 1f
                     : fireUltimatePhase == 3 ? 1f + 0.65f * sustainProgress
                     : 1.65f + 0.25f * fadeProgress;
             float ultimateSize = FIRE_ULTIMATE_SIZE * ultimateScale;
