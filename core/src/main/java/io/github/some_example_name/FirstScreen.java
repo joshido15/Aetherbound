@@ -22,6 +22,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -126,7 +127,9 @@ public class FirstScreen implements Screen {
     private float ultimateBaseCameraX;
     private float ultimateBaseCameraY;
     private static final float ULTIMATE_SLOW_MOTION = 0.16f;
-    private static final float ULTIMATE_CINEMATIC_DURATION = 4.0f;
+    // Six opening frames at 0.08s each; camera returns as the bomb phase begins.
+    private static final float ULTIMATE_CINEMATIC_DURATION = 0.48f;
+    private static final float ULTIMATE_CAMERA_RETURN_DURATION = 0.55f;
     private static final float ULTIMATE_CAMERA_ZOOM = 0.62f;
 
     // Screen-owned audio resources for the current gameplay test.
@@ -327,7 +330,7 @@ public class FirstScreen implements Screen {
             @Override
             public boolean mouseMoved(int screenX, int screenY) {
                 if (!ultimateTargeting) return false;
-                Vector3 point = camera.unproject(new Vector3(screenX, screenY, 0f));
+                Vector2 point = viewport.unproject(new Vector2(screenX, screenY));
                 ultimateTargetX = point.x;
                 ultimateTargetY = point.y;
                 return true;
@@ -465,7 +468,7 @@ public class FirstScreen implements Screen {
                 ultimateCinematicTime = Math.max(0f, ultimateCinematicTime - delta);
                 if (ultimateCinematicTime == 0f) {
                     // Start the camera and letterbox return only after the opening animation.
-                    ultimateCameraReturnTime = 0.55f;
+                    ultimateCameraReturnTime = ULTIMATE_CAMERA_RETURN_DURATION;
                 }
             } else if (ultimateCameraReturnTime > 0f) {
                 ultimateCameraReturnTime = Math.max(0f, ultimateCameraReturnTime - delta);
@@ -476,7 +479,7 @@ public class FirstScreen implements Screen {
             boolean wasDashing = player.isDashing();
             boolean wasJumping = player.isJumping();
 
-            if (!ultimateTargeting) player.update(worldDelta);
+            if (!ultimateTargeting) player.update(worldDelta, delta);
 
             updatePlayerAudio(
                     worldDelta,
@@ -518,7 +521,7 @@ public class FirstScreen implements Screen {
                 camera.zoom = MathUtils.lerp(ultimateBaseZoom,
                         ULTIMATE_CAMERA_ZOOM, eased);
             } else if (ultimateCameraReturnTime > 0f) {
-                float progress = 1f - ultimateCameraReturnTime / 0.55f;
+                float progress = 1f - ultimateCameraReturnTime / ULTIMATE_CAMERA_RETURN_DURATION;
                 float eased = progress * progress * (3f - 2f * progress);
                 cameraFollowX = MathUtils.lerp(ultimateTargetX, player.getX(), eased);
                 cameraFollowY = MathUtils.lerp(ultimateTargetY, player.getY(), eased);
@@ -608,8 +611,8 @@ public class FirstScreen implements Screen {
         if (ultimateTargeting) {
             debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(0f, 0f, w, h));
             debugRenderer.begin(ShapeRenderer.ShapeType.Line);
-            Vector3 marker = camera.project(new Vector3(ultimateTargetX, ultimateTargetY, 0f));
-            marker.y = h - marker.y; // Convert camera screen coordinates to ShapeRenderer's bottom-left origin.
+            Vector2 marker = viewport.project(new Vector2(ultimateTargetX, ultimateTargetY));
+            marker.y = h - marker.y; // Convert viewport screen origin to ShapeRenderer's bottom-left origin.
             debugRenderer.setColor(1f, 0.55f, 0.12f, 1f);
             debugRenderer.circle(marker.x, marker.y, 18f, 32);
             debugRenderer.line(marker.x - 24f, marker.y, marker.x + 24f, marker.y);
@@ -621,7 +624,7 @@ public class FirstScreen implements Screen {
         float barProgress = ultimateCinematicTime > 0f
                 ? 1f - ultimateCinematicTime / ULTIMATE_CINEMATIC_DURATION
                 : ultimateCameraReturnTime > 0f
-                    ? ultimateCameraReturnTime / 0.55f : 0f;
+                    ? ultimateCameraReturnTime / ULTIMATE_CAMERA_RETURN_DURATION : 0f;
         if (barProgress > 0f) {
             float barHeight = h * 0.11f * MathUtils.clamp(barProgress, 0f, 1f);
             debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(0f, 0f, w, h));
