@@ -495,8 +495,9 @@ public class FirstScreen implements Screen {
             renderPauseMenu(delta);
         }
 
-        // Apply music and currently playing sound-effect volumes live.
-        backgroundMusic.setVolume(musicVolumeSlider.getValue());
+        // Keep the background music quieter while the pause menu is open.
+        float pauseMusicMultiplier = paused ? 0.2f : 1f;
+        backgroundMusic.setVolume(musicVolumeSlider.getValue() * pauseMusicMultiplier);
         updateActiveSoundVolumes();
     }
 
