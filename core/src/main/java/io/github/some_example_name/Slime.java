@@ -534,7 +534,8 @@ public class Slime implements SlimeEnemy {
         }
 
         lastHitAttackSequence = currentSequence;
-        takeDamage(PLAYER_DAMAGE, player);
+        takeDamage(PLAYER_DAMAGE, player, true);
+        player.applyMeleeRecoil();
     }
 
     // DEBUG: draw the exact centered 12x10 enemy combat hurtbox.
@@ -599,7 +600,7 @@ public class Slime implements SlimeEnemy {
             return false;
         }
 
-        takeDamage(PLAYER_DAMAGE, source);
+        takeDamage(PLAYER_DAMAGE, source, false);
         return true;
     }
 
@@ -616,7 +617,7 @@ public class Slime implements SlimeEnemy {
             return false;
         }
 
-        takeDamage(damage, source);
+        takeDamage(damage, source, false);
         return true;
     }
 
@@ -634,7 +635,7 @@ public class Slime implements SlimeEnemy {
         y += dy / distance * pull;
     }
 
-    private void takeDamage(int amount, Player source) {
+    private void takeDamage(int amount, Player source, boolean applyKnockback) {
 
         if (dead || state == State.HURT) {
             return;
@@ -644,21 +645,25 @@ public class Slime implements SlimeEnemy {
         healthBarVisible = true;
         hurtEvent = true;
 
-        // Push the slime away from the player's attack.
-        float awayX = x - source.getX();
-        float awayY = y - source.getY();
-        float awayLength = (float) Math.sqrt(
-                awayX * awayX + awayY * awayY);
+        // Only melee hits physically push the slime away.
+        if (applyKnockback) {
+            float awayX = x - source.getX();
+            float awayY = y - source.getY();
+            float awayLength = (float) Math.sqrt(
+                    awayX * awayX + awayY * awayY);
 
-        if (awayLength > 0.001f) {
-            knockbackX = awayX / awayLength;
-            knockbackY = awayY / awayLength;
+            if (awayLength > 0.001f) {
+                knockbackX = awayX / awayLength;
+                knockbackY = awayY / awayLength;
+            } else {
+                knockbackX = source.getAttackDirectionX();
+                knockbackY = source.getAttackDirectionY();
+            }
+
+            knockbackTimer = KNOCKBACK_DURATION;
         } else {
-            knockbackX = source.getAttackDirectionX();
-            knockbackY = source.getAttackDirectionY();
+            knockbackTimer = 0f;
         }
-
-        knockbackTimer = KNOCKBACK_DURATION;
 
         // Face the attacker during the hurt/death animation.
         faceTarget(
