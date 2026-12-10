@@ -22,6 +22,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -114,6 +115,19 @@ public class FirstScreen implements Screen {
     private final List<SlimeEnemy> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
     private float respawnTimer;
+
+    // Targeting and cinematic state for the Q-key ultimate.
+    private boolean ultimateTargeting;
+    private float ultimateTargetX;
+    private float ultimateTargetY;
+    private float ultimateCinematicTime;
+    private float ultimateCameraReturnTime;
+    private float ultimateBaseZoom;
+    private float ultimateBaseCameraX;
+    private float ultimateBaseCameraY;
+    private static final float ULTIMATE_SLOW_MOTION = 0.16f;
+    private static final float ULTIMATE_CINEMATIC_DURATION = 0.64f;
+    private static final float ULTIMATE_CAMERA_ZOOM = 0.62f;
 
     // Screen-owned audio resources for the current gameplay test.
     private Music backgroundMusic;
@@ -291,11 +305,63 @@ public class FirstScreen implements Screen {
 
         // Mouse wheel zoom. The multiplexer also lets the sliders receive input.
         previousInputProcessor = Gdx.input.getInputProcessor();
+        InputAdapter targetingInput = new InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.Q && !paused
+                        && !ultimateTargeting && player.canStartFireUltimate()) {
+                    ultimateTargeting = true;
+                    player.setUltimateTargeting(true);
+                    ultimateTargetX = player.getX();
+                    ultimateTargetY = player.getY();
+                    return true;
+                }
+                if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE && ultimateTargeting) {
+                    ultimateTargeting = false;
+                    player.setUltimateTargeting(false);
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public boolean mouseMoved(int screenX, int screenY) {
+                if (!ultimateTargeting) return false;
+                Vector3 point = camera.unproject(new Vector3(screenX, screenY, 0f));
+                ultimateTargetX = point.x;
+                ultimateTargetY = point.y;
+                return true;
+            }
+
+            @Override
+            public boolean touchDragged(int screenX, int screenY, int pointer) {
+                return mouseMoved(screenX, screenY);
+            }
+
+            @Override
+            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                if (!ultimateTargeting || button != com.badlogic.gdx.Input.Buttons.LEFT) return false;
+                Vector3 point = camera.unproject(new Vector3(screenX, screenY, 0f));
+                ultimateTargetX = point.x;
+                ultimateTargetY = point.y;
+                player.castFireUltimateAt(ultimateTargetX, ultimateTargetY);
+                player.setUltimateTargeting(false);
+                ultimateTargeting = false;
+                ultimateCinematicTime = ULTIMATE_CINEMATIC_DURATION;
+                ultimateCameraReturnTime = 0.55f;
+                ultimateBaseZoom = camera.zoom;
+                ultimateBaseCameraX = cameraFollowX;
+                ultimateBaseCameraY = cameraFollowY;
+                return true;
+            }
+        };
+
         InputAdapter cameraInput = new InputAdapter() {
 
             @Override
             public boolean scrolled(float amountX, float amountY) {
 
+                if (ultimateTargeting) return true;
                 if (amountY > 0) {
                     camera.zoom += ZOOM_SPEED;
                 }
@@ -386,30 +452,44 @@ public class FirstScreen implements Screen {
         };
 
         Gdx.input.setInputProcessor(
-                new InputMultiplexer(pauseInput, audioStage, cameraInput));
+                new InputMultiplexer(pauseInput, targetingInput, audioStage, cameraInput));
     }
 
     @Override
     public void render(float delta) {
 
         if (!paused) {
+            float worldDelta = ultimateTargeting ? delta * ULTIMATE_SLOW_MOTION : delta;
+            if (ultimateCinematicTime > 0f) {
+                ultimateCinematicTime = Math.max(0f, ultimateCinematicTime - delta);
+            }
+            if (ultimateCameraReturnTime > 0f) {
+                ultimateCameraReturnTime = Math.max(0f, ultimateCameraReturnTime - delta);
+            }
             float previousPlayerX = player.getX();
             float previousPlayerY = player.getY();
             int previousAttackSequence = player.getAttackSequence();
             boolean wasDashing = player.isDashing();
             boolean wasJumping = player.isJumping();
 
-            player.update(delta);
+            if (!ultimateTargeting) player.update(worldDelta);
 
             updatePlayerAudio(
-                    delta,
+                    worldDelta,
                     previousPlayerX,
                     previousPlayerY,
                     previousAttackSequence,
                     wasDashing,
                     wasJumping);
 
-            updateSlimes(delta);
+            updateSlimes(worldDelta);
+
+            // Pull nearby enemies toward the selected blast center during the fire duration.
+            if (player.isFireUltimateActive()) {
+                for (SlimeEnemy enemy : slimes) {
+                    enemy.pullToward(player.getFireUltimateX(), player.getFireUltimateY(), 95f, worldDelta);
+                }
+            }
 
             // Automatically respawn two seconds after the player dies.
             if (player.isDead()) {
@@ -426,8 +506,24 @@ public class FirstScreen implements Screen {
             float smooth = 1f - (float) Math.exp(
                     -CAMERA_SMOOTH_SPEED * delta);
 
-            cameraFollowX += (player.getX() - cameraFollowX) * smooth;
-            cameraFollowY += (player.getY() - cameraFollowY) * smooth;
+            if (ultimateCinematicTime > 0f) {
+                float progress = 1f - ultimateCinematicTime / ULTIMATE_CINEMATIC_DURATION;
+                float eased = progress * progress * (3f - 2f * progress);
+                cameraFollowX += (ultimateTargetX - cameraFollowX) * Math.min(1f, smooth * 3f);
+                cameraFollowY += (ultimateTargetY - cameraFollowY) * Math.min(1f, smooth * 3f);
+                camera.zoom = MathUtils.lerp(ultimateBaseZoom,
+                        ULTIMATE_CAMERA_ZOOM, eased);
+            } else if (ultimateCameraReturnTime > 0f) {
+                float progress = 1f - ultimateCameraReturnTime / 0.55f;
+                float eased = progress * progress * (3f - 2f * progress);
+                cameraFollowX = MathUtils.lerp(ultimateTargetX, player.getX(), eased);
+                cameraFollowY = MathUtils.lerp(ultimateTargetY, player.getY(), eased);
+                camera.zoom = MathUtils.lerp(ULTIMATE_CAMERA_ZOOM, ultimateBaseZoom, eased);
+            } else if (!ultimateTargeting) {
+                cameraFollowX += (player.getX() - cameraFollowX) * smooth;
+                cameraFollowY += (player.getY() - cameraFollowY) * smooth;
+                camera.zoom = ultimateBaseZoom > 0f ? ultimateBaseZoom : camera.zoom;
+            }
 
             float shakeX = 0f;
             float shakeY = 0f;
@@ -490,6 +586,7 @@ public class FirstScreen implements Screen {
         }
 
         renderStatusHud();
+        renderUltimateOverlay();
 
         if (paused) {
             renderPauseMenu(delta);
@@ -499,6 +596,36 @@ public class FirstScreen implements Screen {
         float pauseMusicMultiplier = paused ? 0.2f : 1f;
         backgroundMusic.setVolume(musicVolumeSlider.getValue() * pauseMusicMultiplier);
         updateActiveSoundVolumes();
+    }
+
+    private void renderUltimateOverlay() {
+        float w = Gdx.graphics.getWidth();
+        float h = Gdx.graphics.getHeight();
+        if (ultimateTargeting) {
+            debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(0f, 0f, w, h));
+            debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+            Vector3 marker = camera.project(new Vector3(ultimateTargetX, ultimateTargetY, 0f));
+            debugRenderer.setColor(1f, 0.55f, 0.12f, 1f);
+            debugRenderer.circle(marker.x, marker.y, 18f, 32);
+            debugRenderer.line(marker.x - 24f, marker.y, marker.x + 24f, marker.y);
+            debugRenderer.line(marker.x, marker.y - 24f, marker.x, marker.y + 24f);
+            debugRenderer.end();
+        }
+
+        // Cinematic letterbox bars slide in with the opening blast and retreat during its duration.
+        float barProgress = ultimateCinematicTime > 0f
+                ? 1f - ultimateCinematicTime / ULTIMATE_CINEMATIC_DURATION
+                : ultimateCameraReturnTime > 0f
+                    ? ultimateCameraReturnTime / 0.55f : 0f;
+        if (barProgress > 0f) {
+            float barHeight = h * 0.11f * MathUtils.clamp(barProgress, 0f, 1f);
+            debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(0f, 0f, w, h));
+            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            debugRenderer.setColor(0f, 0f, 0f, 1f);
+            debugRenderer.rect(0f, h - barHeight, w, barHeight);
+            debugRenderer.rect(0f, 0f, w, barHeight);
+            debugRenderer.end();
+        }
     }
 
     private float getPauseMenuLocalX(int screenX) {
