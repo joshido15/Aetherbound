@@ -46,7 +46,7 @@ public class Player {
     private static final float FIRE_ULTIMATE_SIZE = 96f;
     private static final float FIRE_ULTIMATE_DAMAGE_RADIUS = 54f;
     private static final int FIRE_ULTIMATE_DAMAGE = 50;
-    private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 1.25f;
+    private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 2.4f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
@@ -86,6 +86,7 @@ public class Player {
     private Animation<TextureRegion> fireboltFlightAnimation;
     private Animation<TextureRegion> fireboltImpactAnimation;
     private Animation<TextureRegion> fireUltimateStartAnimation;
+    private Animation<TextureRegion> fireUltimateBombAnimation;
     private Animation<TextureRegion> fireUltimateSustainAnimation;
     private Animation<TextureRegion> fireUltimateFadeAnimation;
 
@@ -134,7 +135,7 @@ public class Player {
     private float fireboltDirectionX;
     private float fireboltDirectionY;
     private float fireboltAngle;
-    // 0 = inactive, 1 = initial burst, 2 = sustained explosion, 3 = fading fire.
+    // 0 = inactive, 1 = opening burst, 2 = bomb appearance, 3 = sustained blast, 4 = fading fire.
     private int fireUltimatePhase;
     private float fireUltimateElapsed;
     private float fireUltimateSustainElapsed;
@@ -333,7 +334,7 @@ public class Player {
         fireboltFlightAnimation.setPlayMode(Animation.PlayMode.LOOP);
         fireboltImpactAnimation.setPlayMode(Animation.PlayMode.NORMAL);
 
-        // Fire Effect 2: 8-frame burst, 4-frame sustained explosion, 6-frame fade.
+        // Fire Effect 2: 6-frame opening, 2-frame bomb reveal, 4-frame loop, 6-frame fade.
         TextureRegion[][] fireUltimateFrames = TextureRegion.split(
                 loadTexture("effects/Fire Effect 2/Explosion 2 SpriteSheet.png"),
                 48,
@@ -341,7 +342,8 @@ public class Player {
         fireUltimateStartAnimation = new Animation<>(FIRE_ULTIMATE_FRAME_DURATION,
                 fireUltimateFrames[0][0], fireUltimateFrames[0][1],
                 fireUltimateFrames[0][2], fireUltimateFrames[0][3],
-                fireUltimateFrames[0][4], fireUltimateFrames[0][5],
+                fireUltimateFrames[0][4], fireUltimateFrames[0][5]);
+        fireUltimateBombAnimation = new Animation<>(FIRE_ULTIMATE_FRAME_DURATION,
                 fireUltimateFrames[0][6], fireUltimateFrames[0][7]);
         fireUltimateSustainAnimation = new Animation<>(FIRE_ULTIMATE_FRAME_DURATION,
                 fireUltimateFrames[0][8], fireUltimateFrames[0][9],
@@ -351,6 +353,7 @@ public class Player {
                 fireUltimateFrames[0][14], fireUltimateFrames[0][15],
                 fireUltimateFrames[0][16], fireUltimateFrames[0][17]);
         fireUltimateStartAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+        fireUltimateBombAnimation.setPlayMode(Animation.PlayMode.NORMAL);
         fireUltimateSustainAnimation.setPlayMode(Animation.PlayMode.LOOP);
         fireUltimateFadeAnimation.setPlayMode(Animation.PlayMode.NORMAL);
     }
@@ -395,6 +398,11 @@ public class Player {
     }
 
     public void update(float delta) {
+        update(delta, delta);
+    }
+
+    // Gameplay can run in slow motion while the ultimate's own frames keep normal timing.
+    public void update(float delta, float animationDelta) {
 
         stateTime += delta;
 
@@ -469,7 +477,7 @@ public class Player {
         }
 
         updateFirebolt(delta);
-        updateFireUltimate(delta);
+        updateFireUltimate(animationDelta);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
             die();
@@ -609,16 +617,20 @@ public class Player {
                 && fireUltimateStartAnimation.isAnimationFinished(fireUltimateElapsed)) {
             fireUltimatePhase = 2;
             fireUltimateElapsed = 0f;
+        } else if (fireUltimatePhase == 2
+                && fireUltimateBombAnimation.isAnimationFinished(fireUltimateElapsed)) {
+            fireUltimatePhase = 3;
+            fireUltimateElapsed = 0f;
             fireUltimateSustainElapsed = 0f;
             // Deal damage once when the sustained explosion begins.
             fireUltimateDamageEvent = true;
-        } else if (fireUltimatePhase == 2) {
+        } else if (fireUltimatePhase == 3) {
             fireUltimateSustainElapsed += delta;
             if (fireUltimateSustainElapsed >= FIRE_ULTIMATE_SUSTAIN_DURATION) {
-                fireUltimatePhase = 3;
+                fireUltimatePhase = 4;
                 fireUltimateElapsed = 0f;
             }
-        } else if (fireUltimatePhase == 3
+        } else if (fireUltimatePhase == 4
                 && fireUltimateFadeAnimation.isAnimationFinished(fireUltimateElapsed)) {
             fireUltimatePhase = 0;
             fireUltimateElapsed = 0f;
@@ -1094,13 +1106,18 @@ public class Player {
         if (fireUltimatePhase != 0) {
             Animation<TextureRegion> ultimateAnimation = fireUltimatePhase == 1
                     ? fireUltimateStartAnimation
-                    : fireUltimatePhase == 2 ? fireUltimateSustainAnimation : fireUltimateFadeAnimation;
+                    : fireUltimatePhase == 2 ? fireUltimateBombAnimation
+                    : fireUltimatePhase == 3 ? fireUltimateSustainAnimation
+                    : fireUltimateFadeAnimation;
             TextureRegion ultimateFrame = ultimateAnimation.getKeyFrame(fireUltimateElapsed,
-                    fireUltimatePhase == 2);
-            float ultimateScale = fireUltimatePhase == 1 ? 1f
-                    : fireUltimatePhase == 2
-                        ? 1f + 0.65f * (fireUltimateSustainElapsed / FIRE_ULTIMATE_SUSTAIN_DURATION)
-                        : 1.65f;
+                    fireUltimatePhase == 3);
+            float sustainProgress = Math.min(1f,
+                    fireUltimateSustainElapsed / FIRE_ULTIMATE_SUSTAIN_DURATION);
+            float fadeProgress = Math.min(1f,
+                    fireUltimateElapsed / fireUltimateFadeAnimation.getAnimationDuration());
+            float ultimateScale = fireUltimatePhase <= 2 ? 1f
+                    : fireUltimatePhase == 3 ? 1f + 0.65f * sustainProgress
+                    : 1.65f + 0.25f * fadeProgress;
             float ultimateSize = FIRE_ULTIMATE_SIZE * ultimateScale;
             batch.draw(ultimateFrame,
                     fireUltimateX - ultimateSize / 2f,
