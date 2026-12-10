@@ -669,6 +669,24 @@ public class Slime3 implements SlimeEnemy {
                 angle);
     }
 
+    // Firebolt collision uses the same compact enemy hurtbox as melee combat.
+    @Override
+    public boolean receiveFireboltHit(Player source, float fireboltX, float fireboltY) {
+        if (dead || state == State.HURT) {
+            return false;
+        }
+
+        float dx = x - fireboltX;
+        float dy = y - fireboltY;
+        float hitRadius = 18f;
+        if (dx * dx + dy * dy > hitRadius * hitRadius) {
+            return false;
+        }
+
+        takeDamage(PLAYER_DAMAGE, source);
+        return true;
+    }
+
     private void takeDamage(int amount, Player source) {
 
         if (dead || state == State.HURT) {
