@@ -137,7 +137,7 @@ public class FirstScreen implements Screen {
             ULTIMATE_PRE_DELAY + ULTIMATE_OPENING_DURATION + ULTIMATE_POST_DELAY;
     private static final float ULTIMATE_ZOOM_IN_DURATION = 1.5f;
     private static final float ULTIMATE_CAMERA_RETURN_DURATION = 0.55f;
-    private static final float ULTIMATE_CAMERA_ZOOM = 0.62f;
+    private static final float ULTIMATE_CAMERA_ZOOM = 0.35f;
 
     // Screen-owned audio resources for the current gameplay test.
     private Music backgroundMusic;
