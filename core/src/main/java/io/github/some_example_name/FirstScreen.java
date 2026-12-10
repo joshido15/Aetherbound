@@ -847,6 +847,18 @@ public class FirstScreen implements Screen {
             }
         }
 
+        // Consume the ultimate hit event once, even if no enemies are currently spawned.
+        if (player.consumeFireUltimateDamageEvent()) {
+            for (SlimeEnemy enemy : slimes) {
+                enemy.receiveFireUltimateHit(
+                        player,
+                        player.getFireUltimateX(),
+                        player.getFireUltimateY(),
+                        player.getFireUltimateDamageRadius(),
+                        player.getFireUltimateDamage());
+            }
+        }
+
         Iterator<SlimeEnemy> iterator = slimes.iterator();
 
         while (iterator.hasNext()) {
@@ -855,18 +867,6 @@ public class FirstScreen implements Screen {
 
             float previousX = currentSlime.getX();
             float previousY = currentSlime.getY();
-            // The ultimate damages every enemy inside its forward explosion radius once.
-            if (player.consumeFireUltimateDamageEvent()) {
-                for (SlimeEnemy enemy : slimes) {
-                    enemy.receiveFireUltimateHit(
-                            player,
-                            player.getFireUltimateX(),
-                            player.getFireUltimateY(),
-                            player.getFireUltimateDamageRadius(),
-                            player.getFireUltimateDamage());
-                }
-            }
-
             // A firebolt stops at the first valid enemy hit and starts its impact animation.
             if (player.isFireboltFlying()
                     && currentSlime.receiveFireboltHit(
