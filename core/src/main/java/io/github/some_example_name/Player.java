@@ -595,7 +595,10 @@ public class Player {
         fireUltimateSustainElapsed = 0f;
         fireUltimateDamageTimer = 0f;
         fireUltimateDamageEvent = false;
-        // Hold the cast for three seconds before showing the opening animation.
+        fireUltimateInitialSoundEvent = true;
+        fireUltimateDurationSoundEvent = false;
+        fireUltimateStopSoundEvent = false;
+        // Play the initial SFX as soon as the target click confirms the cast.
         fireUltimatePhase = 5;
     }
 
@@ -664,7 +667,6 @@ public class Player {
         if (fireUltimatePhase == 5) {
             if (fireUltimateElapsed >= FIRE_ULTIMATE_PRE_DELAY) {
                 fireUltimatePhase = 1;
-                fireUltimateInitialSoundEvent = true;
                 fireUltimateElapsed = 0f;
             }
         } else if (fireUltimatePhase == 1
