@@ -46,7 +46,7 @@ public class Player {
     private static final float FIRE_ULTIMATE_SIZE = 96f;
     private static final float FIRE_ULTIMATE_DAMAGE_RADIUS = 54f;
     private static final int FIRE_ULTIMATE_DAMAGE = 50;
-    private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 0.96f;
+    private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 1.25f;
 
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
@@ -144,6 +144,7 @@ public class Player {
     private float fireUltimateDirectionX;
     private float fireUltimateDirectionY;
     private boolean fireUltimateDamageEvent;
+    private boolean ultimateTargeting;
 
     private float dashTimer;
     private float dashCooldownTimer;
@@ -413,6 +414,8 @@ public class Player {
             return;
         }
 
+        if (ultimateTargeting) return;
+
         // Stamina recovers gradually whenever the player is not dashing.
         if (!dashing && stamina < MAX_STAMINA) {
             stamina = Math.min(MAX_STAMINA, stamina + STAMINA_REGEN_RATE * delta);
@@ -491,9 +494,6 @@ public class Player {
             launchFirebolt();
         }
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
-            launchFireUltimate();
-        }
 
         if (attacking) {
             return;
@@ -552,23 +552,23 @@ public class Player {
         fireboltElapsed = 0f;
     }
 
-    private void launchFireUltimate() {
-        if (dead || attacking || dashing || jumping || fireboltActive || fireUltimatePhase != 0) {
-            return;
-        }
+    public boolean canStartFireUltimate() {
+        return !dead && !attacking && !dashing && !jumping
+                && !fireboltActive && fireUltimatePhase == 0;
+    }
 
-        float[] directionVector = getDirectionVector(direction);
-        fireUltimateDirectionX = directionVector[0];
-        fireUltimateDirectionY = directionVector[1];
-        // Keep the explosion sprite upright; only its spawn position follows facing direction.
-        fireUltimateAngle = 0f;
-        // Place the explosion in front of the player rather than centered on them.
-        fireUltimateX = x + fireUltimateDirectionX * FIRE_ULTIMATE_OFFSET;
-        fireUltimateY = y + fireUltimateDirectionY * FIRE_ULTIMATE_OFFSET;
+    public void castFireUltimateAt(float targetX, float targetY) {
+        if (!canStartFireUltimate()) return;
+        fireUltimateX = targetX;
+        fireUltimateY = targetY;
         fireUltimateElapsed = 0f;
         fireUltimateSustainElapsed = 0f;
         fireUltimateDamageEvent = false;
         fireUltimatePhase = 1;
+    }
+
+    public void setUltimateTargeting(boolean targeting) {
+        ultimateTargeting = targeting;
     }
 
     public boolean consumeFireUltimateDamageEvent() {
