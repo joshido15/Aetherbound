@@ -122,6 +122,8 @@ public class FirstScreen implements Screen {
     private float ultimateTargetX;
     private float ultimateTargetY;
     private float ultimateCinematicTime;
+    private float ultimateImpactShakeTimer;
+    private boolean ultimateImpactShakeTriggered;
     private float ultimateCameraReturnTime;
     private float ultimateBaseZoom;
     private float ultimateBaseCameraX;
@@ -195,6 +197,8 @@ public class FirstScreen implements Screen {
     private float cameraFollowX;
     private float cameraFollowY;
     private float cameraShakeTimer;
+    private static final float ULTIMATE_IMPACT_SHAKE_DURATION = 0.85f;
+    private static final float ULTIMATE_IMPACT_SHAKE_INTENSITY = 18f;
 
     private static class RenderItem {
 
@@ -356,6 +360,8 @@ public class FirstScreen implements Screen {
                 player.setUltimateTargeting(false);
                 ultimateTargeting = false;
                 ultimateCinematicTime = ULTIMATE_CINEMATIC_DURATION;
+                ultimateImpactShakeTimer = 0f;
+                ultimateImpactShakeTriggered = false;
                 ultimateCameraReturnTime = 0f;
                 ultimateBaseZoom = camera.zoom;
                 ultimateBaseCameraX = cameraFollowX;
@@ -486,6 +492,12 @@ public class FirstScreen implements Screen {
 
             if (!ultimateTargeting) player.update(worldDelta, delta);
 
+            // Trigger one strong camera shake when the bomb first appears.
+            if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
+                ultimateImpactShakeTimer = ULTIMATE_IMPACT_SHAKE_DURATION;
+                ultimateImpactShakeTriggered = true;
+            }
+
             updatePlayerAudio(
                     worldDelta,
                     previousPlayerX,
@@ -540,6 +552,16 @@ public class FirstScreen implements Screen {
 
             float shakeX = 0f;
             float shakeY = 0f;
+
+            if (ultimateImpactShakeTimer > 0f) {
+                ultimateImpactShakeTimer = Math.max(0f,
+                        ultimateImpactShakeTimer - delta);
+                float impactProgress = ultimateImpactShakeTimer
+                        / ULTIMATE_IMPACT_SHAKE_DURATION;
+                float impactStrength = ULTIMATE_IMPACT_SHAKE_INTENSITY * impactProgress;
+                shakeX += MathUtils.random(-impactStrength, impactStrength);
+                shakeY += MathUtils.random(-impactStrength, impactStrength);
+            }
 
             if (cameraShakeTimer > 0f) {
                 cameraShakeTimer = Math.max(0f, cameraShakeTimer - delta);
