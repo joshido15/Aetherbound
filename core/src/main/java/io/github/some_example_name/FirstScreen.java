@@ -699,7 +699,6 @@ public class FirstScreen implements Screen {
             Vector2 marker = viewport.project(new Vector2(ultimateTargetX, ultimateTargetY));
             marker.y = h - marker.y; // Convert viewport screen origin to ShapeRenderer's bottom-left origin.
             debugRenderer.setColor(1f, 0.55f, 0.12f, 1f);
-            debugRenderer.circle(marker.x, marker.y, 18f, 32);
             debugRenderer.line(marker.x - 24f, marker.y, marker.x + 24f, marker.y);
             debugRenderer.line(marker.x, marker.y - 24f, marker.x, marker.y + 24f);
             debugRenderer.end();
