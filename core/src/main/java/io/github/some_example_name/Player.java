@@ -560,8 +560,8 @@ public class Player {
         float[] directionVector = getDirectionVector(direction);
         fireUltimateDirectionX = directionVector[0];
         fireUltimateDirectionY = directionVector[1];
-        fireUltimateAngle = (float) Math.toDegrees(
-                Math.atan2(fireUltimateDirectionY, fireUltimateDirectionX));
+        // Keep the explosion sprite upright; only its spawn position follows facing direction.
+        fireUltimateAngle = 0f;
         // Place the explosion in front of the player rather than centered on them.
         fireUltimateX = x + fireUltimateDirectionX * FIRE_ULTIMATE_OFFSET;
         fireUltimateY = y + fireUltimateDirectionY * FIRE_ULTIMATE_OFFSET;
