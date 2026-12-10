@@ -13,6 +13,7 @@ public interface SlimeEnemy {
     boolean isAttacking();
     boolean isCorpseExpired();
     boolean consumeHurtEvent();
+    boolean receiveFireboltHit(Player source, float fireboltX, float fireboltY);
     void update(float delta, Player player);
     void debugDrawHurtbox(ShapeRenderer renderer);
     void render(SpriteBatch batch);
