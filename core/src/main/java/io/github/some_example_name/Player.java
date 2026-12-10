@@ -929,7 +929,10 @@ public class Player {
             float fireCenterX = x + fireDirection[0] * 30f;
             float fireCenterY = y + fireDirection[1] * 30f;
             float fireSize = 72f;
-            float fireAngle = (float) Math.toDegrees(
+            // Mirror the right-facing sheet for LEFT instead of rotating it 180 degrees.
+            // A 180-degree rotation turns the flame upside down.
+            boolean facingLeft = fireBreathDirection == LEFT;
+            float fireAngle = facingLeft ? 0f : (float) Math.toDegrees(
                     Math.atan2(fireDirection[1], fireDirection[0]));
             batch.draw(fireFrame,
                     fireCenterX - fireSize / 2f,
@@ -938,7 +941,7 @@ public class Player {
                     fireSize / 2f,
                     fireSize,
                     fireSize,
-                    1f,
+                    facingLeft ? -1f : 1f,
                     1f,
                     fireAngle);
         }
