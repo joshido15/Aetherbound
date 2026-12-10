@@ -620,6 +620,20 @@ public class Slime implements SlimeEnemy {
         return true;
     }
 
+    private static final float FIRE_ULTIMATE_PULL_RADIUS = 170f;
+
+    @Override
+    public void pullToward(float targetX, float targetY, float strength, float delta) {
+        if (dead || state == State.HURT) return;
+        float dx = targetX - x;
+        float dy = targetY - y;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        if (distance < 1f || distance > FIRE_ULTIMATE_PULL_RADIUS) return;
+        float pull = Math.min(distance, strength * delta);
+        x += dx / distance * pull;
+        y += dy / distance * pull;
+    }
+
     private void takeDamage(int amount, Player source) {
 
         if (dead || state == State.HURT) {
