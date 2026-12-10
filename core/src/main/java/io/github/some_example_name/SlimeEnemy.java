@@ -16,6 +16,7 @@ public interface SlimeEnemy {
     boolean receiveFireboltHit(Player source, float fireboltX, float fireboltY);
     boolean receiveFireUltimateHit(Player source, float explosionX, float explosionY,
                                    float hitRadius, int damage);
+    void pullToward(float targetX, float targetY, float strength, float delta);
     void update(float delta, Player player);
     void debugDrawHurtbox(ShapeRenderer renderer);
     void render(SpriteBatch batch);
