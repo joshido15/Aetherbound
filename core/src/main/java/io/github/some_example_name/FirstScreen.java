@@ -348,7 +348,7 @@ public class FirstScreen implements Screen {
                 player.setUltimateTargeting(false);
                 ultimateTargeting = false;
                 ultimateCinematicTime = ULTIMATE_CINEMATIC_DURATION;
-                ultimateCameraReturnTime = 0.55f;
+                ultimateCameraReturnTime = 0f;
                 ultimateBaseZoom = camera.zoom;
                 ultimateBaseCameraX = cameraFollowX;
                 ultimateBaseCameraY = cameraFollowY;
@@ -463,8 +463,11 @@ public class FirstScreen implements Screen {
                     ? delta * ULTIMATE_SLOW_MOTION : delta;
             if (ultimateCinematicTime > 0f) {
                 ultimateCinematicTime = Math.max(0f, ultimateCinematicTime - delta);
-            }
-            if (ultimateCameraReturnTime > 0f) {
+                if (ultimateCinematicTime == 0f) {
+                    // Start the camera and letterbox return only after the opening animation.
+                    ultimateCameraReturnTime = 0.55f;
+                }
+            } else if (ultimateCameraReturnTime > 0f) {
                 ultimateCameraReturnTime = Math.max(0f, ultimateCameraReturnTime - delta);
             }
             float previousPlayerX = player.getX();
