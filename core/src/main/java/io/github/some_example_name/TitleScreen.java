@@ -139,17 +139,12 @@ public class TitleScreen extends ScreenAdapter {
         });
     }
 
-    private float getRandomSfxPitch() {
-        float[] pitches = {1.5f, 1.25f, 1.0f, 0.85f, 0.7f};
-        return pitches[com.badlogic.gdx.math.MathUtils.random(pitches.length - 1)];
-    }
-
     private void playUiSound(Sound sound) {
         playUiSound(sound, settings.getFloat("sfxVolume", 1f));
     }
 
     private void playUiSound(Sound sound, float volume) {
-        if (sound != null) sound.play(Math.min(1f, volume), getRandomSfxPitch(), 0f);
+        if (sound != null) sound.play(Math.min(1f, volume), 1f, 0f);
     }
 
     private void showSettings() {
