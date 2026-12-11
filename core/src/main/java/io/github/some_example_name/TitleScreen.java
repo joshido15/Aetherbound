@@ -72,7 +72,7 @@ public class TitleScreen extends ScreenAdapter {
         titleMusic = Gdx.audio.newMusic(
                 Gdx.files.internal("Sounds/Enemy/background_music.mp3"));
         titleMusic.setLooping(true);
-        titleMusic.setVolume(settings.getFloat("musicVolume", 0.08f));
+        titleMusic.setVolume(settings.getFloat("musicVolume", 0.05f));
         titleMusic.play();
 
         previousInputProcessor = Gdx.input.getInputProcessor();
