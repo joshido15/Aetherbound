@@ -1198,7 +1198,7 @@ public class FirstScreen implements Screen {
             if (currentSlime.consumeHurtEvent()) {
                 cameraShakeTimer = CAMERA_SHAKE_DURATION;
                 if (enemyHitSound != null) {
-                    enemyHitSound.play(enemyVolumeSlider.getValue(), 1f, 0f);
+                    enemyHitSound.play(enemyVolumeSlider.getValue(), 0.8f, 0f);
                 }
             }
 
