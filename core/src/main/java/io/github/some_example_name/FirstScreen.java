@@ -283,7 +283,7 @@ public class FirstScreen implements Screen {
 
         // Load and start the provided background music.
         backgroundMusic = Gdx.audio.newMusic(
-                Gdx.files.internal("Sounds/background_music.mp3"));
+                Gdx.files.internal("Sounds/Enemy/background_music.mp3"));
         backgroundMusic.setLooping(true);
         backgroundMusic.setVolume(
                 Gdx.app.getPreferences("AetherboundSettings")
@@ -292,21 +292,21 @@ public class FirstScreen implements Screen {
 
         // Load the Slime1 sound effects for this test.
         slimeAttackSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/enemy_slime_attack.wav"));
+                Gdx.files.internal("Sounds/Enemy/enemy_slime_attack.wav"));
         slimeMoveSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/enemy_slime_move.wav"));
+                Gdx.files.internal("Sounds/Enemy/enemy_slime_move.wav"));
         enemyHitSound = Gdx.audio.newSound(
                 Gdx.files.internal("audio/hit/Hit.mp3"));
 
         // Load the player sound effects already provided in assets/Sounds.
         playerAttackSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/player_attack.wav"));
+                Gdx.files.internal("Sounds/Player_Movement/56_Attack_03.wav"));
         playerDashSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/player_dash.wav"));
+                Gdx.files.internal("Sounds/Player_Movement/player_dash.wav"));
         playerJumpSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/player_jump.wav"));
+                Gdx.files.internal("Sounds/Player_Movement/30_Jump_03.wav"));
         playerMoveSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/player_move.wav"));
+                Gdx.files.internal("Sounds/Player_Movement/03_Step_grass_03.wav"));
         fireUltimateInitialSound = Gdx.audio.newSound(
                 Gdx.files.internal("audio/skills/fire_ultimate/explosion_initial.wav"));
         fireUltimateDurationSound = Gdx.audio.newSound(
