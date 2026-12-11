@@ -143,6 +143,7 @@ public class FirstScreen implements Screen {
     private Music backgroundMusic;
     private Sound slimeAttackSound;
     private Sound slimeMoveSound;
+    private Sound enemyHitSound;
 
     private Sound playerAttackSound;
     private Sound playerDashSound;
@@ -294,6 +295,8 @@ public class FirstScreen implements Screen {
                 Gdx.files.internal("Sounds/enemy_slime_attack.wav"));
         slimeMoveSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/enemy_slime_move.wav"));
+        enemyHitSound = Gdx.audio.newSound(
+                Gdx.files.internal("audio/hit/Hit.mp3"));
 
         // Load the player sound effects already provided in assets/Sounds.
         playerAttackSound = Gdx.audio.newSound(
@@ -1129,6 +1132,9 @@ public class FirstScreen implements Screen {
             // Any slime taking a registered hit triggers the camera shake.
             if (currentSlime.consumeHurtEvent()) {
                 cameraShakeTimer = CAMERA_SHAKE_DURATION;
+                if (enemyHitSound != null) {
+                    enemyHitSound.play(enemyVolumeSlider.getValue());
+                }
             }
 
             // Remove the corpse only after its death animation and fade finish.
@@ -1530,6 +1536,9 @@ public class FirstScreen implements Screen {
 
         if (slimeMoveSound != null)
             slimeMoveSound.dispose();
+
+        if (enemyHitSound != null)
+            enemyHitSound.dispose();
 
         if (playerAttackSound != null)
             playerAttackSound.dispose();
