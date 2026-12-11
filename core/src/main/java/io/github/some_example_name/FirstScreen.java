@@ -6,9 +6,11 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputEvent;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Slider;
@@ -144,6 +146,17 @@ public class FirstScreen implements Screen {
     private Sound slimeAttackSound;
     private Sound slimeMoveSound;
     private Sound enemyHitSound;
+    private Sound playerHurtSound;
+    private Sound enemyDeathSound;
+    private Sound playerLandingSound;
+    private Sound fireboltCastSound;
+    private Sound fireboltImpactSound;
+    private Sound uiHoverSound;
+    private Sound uiConfirmSound;
+    private Sound uiDeclineSound;
+    private Sound uiDeniedSound;
+    private Sound uiPauseSound;
+    private Sound uiUnpauseSound;
 
     private Sound playerAttackSound;
     private Sound playerDashSound;
@@ -180,10 +193,12 @@ public class FirstScreen implements Screen {
     private int previousPlayerAttackSequence;
     private boolean playerWasDashing;
     private boolean playerWasJumping;
+    private boolean playerWasFireboltFlying;
     private float playerMoveSoundTimer;
 
     // Per-slime state prevents attack sounds from repeating every frame.
     private final Map<SlimeEnemy, Boolean> slimeWasAttacking = new HashMap<>();
+    private final Map<SlimeEnemy, Boolean> slimeWasDead = new HashMap<>();
     private final Map<SlimeEnemy, Float> slimeMoveSoundTimers = new HashMap<>();
 
     private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
@@ -296,7 +311,29 @@ public class FirstScreen implements Screen {
         slimeMoveSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Enemy/enemy_slime_move.wav"));
         enemyHitSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/Battle/15_Impact_flesh_02.wav"));
+        playerHurtSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Player_Movement/61_Hit_03.wav"));
+        enemyDeathSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/Battle/69_Enemy_death_01.wav"));
+        playerLandingSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/Player_Movement/45_Landing_01.wav"));
+        fireboltCastSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/Atk_Magic/45_Charge_05.wav"));
+        fireboltImpactSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/Atk_Magic/04_Fire_explosion_04_medium.wav"));
+        uiHoverSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/UI_Menu/001_Hover_01.wav"));
+        uiConfirmSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/UI_Menu/013_Confirm_03.wav"));
+        uiDeclineSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/UI_Menu/029_Decline_09.wav"));
+        uiDeniedSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/UI_Menu/033_Denied_03.wav"));
+        uiPauseSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/UI_Menu/092_Pause_04.wav"));
+        uiUnpauseSound = Gdx.audio.newSound(
+                Gdx.files.internal("Sounds/UI_Menu/098_Unpause_04.wav"));
 
         // Load the player sound effects already provided in assets/Sounds.
         playerAttackSound = Gdx.audio.newSound(
@@ -417,6 +454,7 @@ public class FirstScreen implements Screen {
             public boolean keyDown(int keycode) {
                 if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE) {
                     paused = !paused;
+                    playUiSound(paused ? uiPauseSound : uiUnpauseSound);
                     settingsOpen = false;
                     pauseNotice = null;
                     pressedPauseButton = -1;
@@ -466,16 +504,20 @@ public class FirstScreen implements Screen {
             @Override
             public boolean mouseMoved(int screenX, int screenY) {
                 if (!paused) return false;
+                int previousHover = hoveredPauseButton;
                 hoveredPauseButton = getPauseButtonAt(
                         getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
+                if (hoveredPauseButton >= 0 && hoveredPauseButton != previousHover) playUiSound(uiHoverSound);
                 return hoveredPauseButton >= 0 || !settingsOpen;
             }
 
             @Override
             public boolean touchDragged(int screenX, int screenY, int pointer) {
                 if (!paused) return false;
+                int previousHover = hoveredPauseButton;
                 hoveredPauseButton = getPauseButtonAt(
                         getPauseMenuLocalX(screenX), getPauseMenuLocalY(screenY));
+                if (hoveredPauseButton >= 0 && hoveredPauseButton != previousHover) playUiSound(uiHoverSound);
                 return hoveredPauseButton >= 0 || !settingsOpen;
             }
         };
@@ -504,6 +546,7 @@ public class FirstScreen implements Screen {
             int previousAttackSequence = player.getAttackSequence();
             boolean wasDashing = player.isDashing();
             boolean wasJumping = player.isJumping();
+            boolean wasFireboltFlying = player.isFireboltFlying();
 
             if (!ultimateTargeting) {
                 updateFireboltTarget();
@@ -522,7 +565,8 @@ public class FirstScreen implements Screen {
                     previousPlayerY,
                     previousAttackSequence,
                     wasDashing,
-                    wasJumping);
+                    wasJumping,
+                    wasFireboltFlying);
 
             updateSlimes(worldDelta);
 
@@ -748,6 +792,7 @@ public class FirstScreen implements Screen {
     }
 
     private void closePauseMenu() {
+        if (paused) playUiSound(uiUnpauseSound);
         paused = false;
         settingsOpen = false;
         pauseNotice = null;
@@ -762,6 +807,7 @@ public class FirstScreen implements Screen {
                 closePauseMenu();
                 break;
             case 1: // Settings
+                playUiSound(uiConfirmSound);
                 settingsOpen = !settingsOpen;
                 audioStage.getRoot().setVisible(settingsOpen);
                 pauseNotice = null;
@@ -770,10 +816,12 @@ public class FirstScreen implements Screen {
             case 3:
             case 4:
             case 5:
+                playUiSound(uiDeniedSound);
                 pauseNotice = "COMING SOON";
                 pauseNoticeTimer = 2f;
                 break;
             case 6: // Quit
+                playUiSound(uiConfirmSound);
                 Gdx.app.exit();
                 break;
             default:
@@ -934,9 +982,16 @@ public class FirstScreen implements Screen {
         enemyMoveVolumeSlider = addVolumeSlider(panel, "Movement", 0.43f);
 
         TextButton copyButton = new TextButton("Copy Settings", audioSkin);
+        copyButton.addListener(new InputListener() {
+            @Override
+            public void enter(InputEvent event, float x, float y, int pointer, com.badlogic.gdx.scenes.scene2d.Actor fromActor) {
+                playUiSound(uiHoverSound);
+            }
+        });
         copyButton.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                playUiSound(uiConfirmSound);
                 Gdx.app.getClipboard().setContents(getAudioSettingsText());
             }
         });
@@ -987,6 +1042,13 @@ public class FirstScreen implements Screen {
                 + "Enemy Movement: " + enemyMoveVolumeSlider.getValue();
     }
 
+    private void playUiSound(Sound sound) {
+        if (sound != null) {
+            float volume = playerVolumeSlider != null ? playerVolumeSlider.getValue() : DEFAULT_PLAYER_VOLUME;
+            sound.play(Math.min(1f, volume), getRandomSfxPitch(), 0f);
+        }
+    }
+
     // Very high, high, medium, low, and very low pitch variations.
     private float getRandomSfxPitch() {
         return SFX_PITCH_LEVELS[MathUtils.random(SFX_PITCH_LEVELS.length - 1)];
@@ -1013,7 +1075,8 @@ public class FirstScreen implements Screen {
             float previousY,
             int previousAttackSequence,
             boolean wasDashing,
-            boolean wasJumping) {
+            boolean wasJumping,
+            boolean wasFireboltFlying) {
 
         float volume = playerVolumeSlider.getValue();
 
@@ -1030,6 +1093,12 @@ public class FirstScreen implements Screen {
 
         if (!wasJumping && player.isJumping() && playerJumpSound != null) {
             playerJumpSoundId = playerJumpSound.play(volume * playerJumpVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
+        }
+        if (wasJumping && !player.isJumping() && playerLandingSound != null) {
+            playerLandingSound.play(volume * 0.75f, getRandomSfxPitch(), 0f);
+        }
+        if (!wasFireboltFlying && player.isFireboltFlying() && fireboltCastSound != null) {
+            fireboltCastSound.play(volume * 0.65f, getRandomSfxPitch(), 0f);
         }
 
         float dx = player.getX() - previousX;
@@ -1121,9 +1190,20 @@ public class FirstScreen implements Screen {
                     && currentSlime.receiveFireboltHit(
                             player, player.getFireboltX(), player.getFireboltY())) {
                 player.impactFirebolt();
+                if (fireboltImpactSound != null) {
+                    fireboltImpactSound.play(playerVolumeSlider.getValue() * 0.85f,
+                            getRandomSfxPitch(), 0f);
+                }
             }
 
             currentSlime.update(delta, player);
+
+            boolean deadNow = currentSlime.isDead();
+            boolean wasDead = slimeWasDead.getOrDefault(currentSlime, false);
+            if (deadNow && !wasDead && enemyDeathSound != null) {
+                enemyDeathSound.play(enemyVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
+            }
+            slimeWasDead.put(currentSlime, deadNow);
 
             updateSlimeAudio(
                     currentSlime,
@@ -1143,6 +1223,7 @@ public class FirstScreen implements Screen {
             if (currentSlime.isCorpseExpired()) {
                 currentSlime.dispose();
                 slimeWasAttacking.remove(currentSlime);
+                slimeWasDead.remove(currentSlime);
                 slimeMoveSoundTimers.remove(currentSlime);
                 iterator.remove();
             }
@@ -1172,6 +1253,9 @@ public class FirstScreen implements Screen {
             float dy = slime.getY() - player.getY();
             if (!slime.isDead() && dx * dx + dy * dy <= 70f * 70f) {
                 player.takeDamage(10f);
+                if (playerHurtSound != null) {
+                    playerHurtSound.play(playerVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
+                }
                 cameraShakeTimer = CAMERA_SHAKE_DURATION;
             }
         }
@@ -1556,6 +1640,17 @@ public class FirstScreen implements Screen {
 
         if (fireUltimateInitialSound != null)
             fireUltimateInitialSound.dispose();
+        if (playerHurtSound != null) playerHurtSound.dispose();
+        if (enemyDeathSound != null) enemyDeathSound.dispose();
+        if (playerLandingSound != null) playerLandingSound.dispose();
+        if (fireboltCastSound != null) fireboltCastSound.dispose();
+        if (fireboltImpactSound != null) fireboltImpactSound.dispose();
+        if (uiHoverSound != null) uiHoverSound.dispose();
+        if (uiConfirmSound != null) uiConfirmSound.dispose();
+        if (uiDeclineSound != null) uiDeclineSound.dispose();
+        if (uiDeniedSound != null) uiDeniedSound.dispose();
+        if (uiPauseSound != null) uiPauseSound.dispose();
+        if (uiUnpauseSound != null) uiUnpauseSound.dispose();
 
         if (fireUltimateDurationSound != null) {
             fireUltimateDurationSound.stop();
@@ -1579,6 +1674,7 @@ public class FirstScreen implements Screen {
         if (staminaBarTexture != null) staminaBarTexture.dispose();
 
         slimeWasAttacking.clear();
+        slimeWasDead.clear();
         slimeMoveSoundTimers.clear();
 
         if (mapRenderer != null)
