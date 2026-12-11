@@ -6,11 +6,11 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.InputAdapter;
-import com.badlogic.gdx.InputEvent;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Slider;
@@ -193,7 +193,6 @@ public class FirstScreen implements Screen {
     private int previousPlayerAttackSequence;
     private boolean playerWasDashing;
     private boolean playerWasJumping;
-    private boolean playerWasFireboltFlying;
     private float playerMoveSoundTimer;
 
     // Per-slime state prevents attack sounds from repeating every frame.
@@ -452,6 +451,12 @@ public class FirstScreen implements Screen {
         InputAdapter pauseInput = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE && ultimateTargeting) {
+                    ultimateTargeting = false;
+                    player.setUltimateTargeting(false);
+                    playUiSound(uiDeclineSound);
+                    return true;
+                }
                 if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE) {
                     paused = !paused;
                     playUiSound(paused ? uiPauseSound : uiUnpauseSound);
