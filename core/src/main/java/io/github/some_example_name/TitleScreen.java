@@ -61,9 +61,9 @@ public class TitleScreen extends ScreenAdapter {
 
         // Reuse the game's background track while the title screen is open.
         titleMusic = Gdx.audio.newMusic(
-                Gdx.files.internal("Sounds/background_music.mp3"));
+                Gdx.files.internal("Sounds/Enemy/background_music.mp3"));
         titleMusic.setLooping(true);
-        titleMusic.setVolume(settings.getFloat("musicVolume", 0.13f));
+        titleMusic.setVolume(settings.getFloat("musicVolume", 0.08f));
         titleMusic.play();
 
         previousInputProcessor = Gdx.input.getInputProcessor();
