@@ -296,7 +296,7 @@ public class FirstScreen implements Screen {
         slimeMoveSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Enemy/enemy_slime_move.wav"));
         enemyHitSound = Gdx.audio.newSound(
-                Gdx.files.internal("audio/hit/Hit.mp3"));
+                Gdx.files.internal("Sounds/Player_Movement/61_Hit_03.wav"));
 
         // Load the player sound effects already provided in assets/Sounds.
         playerAttackSound = Gdx.audio.newSound(
