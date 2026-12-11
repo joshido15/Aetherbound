@@ -4,10 +4,13 @@ import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.audio.Music;
+import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Dialog;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -30,6 +33,9 @@ public class TitleScreen extends ScreenAdapter {
     private Skin skin;
     private Stage stage;
     private Music titleMusic;
+    private Sound uiHoverSound;
+    private Sound uiConfirmSound;
+    private Sound uiDeclineSound;
     private Preferences settings;
     private InputProcessor previousInputProcessor;
 
@@ -49,6 +55,9 @@ public class TitleScreen extends ScreenAdapter {
                 Texture.TextureFilter.Nearest);
 
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
+        uiHoverSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/UI_Menu/001_Hover_01.wav"));
+        uiConfirmSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/UI_Menu/013_Confirm_03.wav"));
+        uiDeclineSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/UI_Menu/029_Decline_09.wav"));
         stage = new Stage(new FitViewport(SCREEN_WIDTH, SCREEN_HEIGHT));
 
         // The generated background already contains the AETHERBOUND logo.
@@ -84,27 +93,33 @@ public class TitleScreen extends ScreenAdapter {
         menu.add(heading).padBottom(10f).row();
 
         TextButton newGameButton = new TextButton("New Game", skin);
+        addHoverSound(newGameButton);
         newGameButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                playUiSound(uiConfirmSound);
                 startGame();
             }
         });
         menu.add(newGameButton).row();
 
         TextButton settingsButton = new TextButton("Settings", skin);
+        addHoverSound(settingsButton);
         settingsButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                playUiSound(uiConfirmSound);
                 showSettings();
             }
         });
         menu.add(settingsButton).row();
 
         TextButton quitButton = new TextButton("Quit", skin);
+        addHoverSound(quitButton);
         quitButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                playUiSound(uiConfirmSound);
                 Gdx.app.exit();
             }
         });
@@ -112,6 +127,29 @@ public class TitleScreen extends ScreenAdapter {
 
         root.add(menu);
         stage.addActor(root);
+    }
+
+    private void addHoverSound(TextButton button) {
+        button.addListener(new InputListener() {
+            @Override
+            public void enter(InputEvent event, float x, float y, int pointer,
+                    com.badlogic.gdx.scenes.scene2d.Actor fromActor) {
+                playUiSound(uiHoverSound);
+            }
+        });
+    }
+
+    private float getRandomSfxPitch() {
+        float[] pitches = {1.5f, 1.25f, 1.0f, 0.85f, 0.7f};
+        return pitches[com.badlogic.gdx.math.MathUtils.random(pitches.length - 1)];
+    }
+
+    private void playUiSound(Sound sound) {
+        playUiSound(sound, settings.getFloat("sfxVolume", 1f));
+    }
+
+    private void playUiSound(Sound sound, float volume) {
+        if (sound != null) sound.play(Math.min(1f, volume), getRandomSfxPitch(), 0f);
     }
 
     private void showSettings() {
@@ -138,10 +176,12 @@ public class TitleScreen extends ScreenAdapter {
             @Override
             protected void result(Object object) {
                 if (Boolean.TRUE.equals(object)) {
+                    playUiSound(uiConfirmSound, sfxSlider.getValue());
                     settings.putFloat("musicVolume", musicSlider.getValue());
                     settings.putFloat("sfxVolume", sfxSlider.getValue());
                     settings.flush();
                 } else {
+                    playUiSound(uiDeclineSound, sfxSlider.getValue());
                     titleMusic.setVolume(previousMusicVolume);
                 }
             }
@@ -200,6 +240,9 @@ public class TitleScreen extends ScreenAdapter {
             titleMusic.dispose();
             titleMusic = null;
         }
+        if (uiHoverSound != null) uiHoverSound.dispose();
+        if (uiConfirmSound != null) uiConfirmSound.dispose();
+        if (uiDeclineSound != null) uiDeclineSound.dispose();
 
         if (stage != null) {
             stage.dispose();
