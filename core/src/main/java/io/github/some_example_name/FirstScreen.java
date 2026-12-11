@@ -528,7 +528,7 @@ public class FirstScreen implements Screen {
 
             // Play each ultimate sound exactly when its animation phase begins.
             if (player.consumeFireUltimateInitialSoundEvent()) {
-                fireUltimateInitialSound.play(Math.min(1f, playerVolumeSlider.getValue() * 1.5f));
+                fireUltimateInitialSound.play(Math.min(1f, playerVolumeSlider.getValue() * 1.5f), getRandomSfxPitch(), 0f);
             }
             if (player.consumeFireUltimateDurationSoundEvent()) {
                 if (fireUltimateDurationSoundId != -1L) {
@@ -537,7 +537,9 @@ public class FirstScreen implements Screen {
                 fireUltimateDurationSoundFadeStartVolume =
                         playerVolumeSlider.getValue() * 0.75f;
                 fireUltimateDurationSoundId = fireUltimateDurationSound.loop(
-                        fireUltimateDurationSoundFadeStartVolume);
+                        fireUltimateDurationSoundFadeStartVolume,
+                        getRandomSfxPitch(),
+                        0f);
                 fireUltimateDurationSoundFading = false;
                 fireUltimateDurationSoundFadeElapsed = 0f;
             }
@@ -1133,7 +1135,7 @@ public class FirstScreen implements Screen {
             if (currentSlime.consumeHurtEvent()) {
                 cameraShakeTimer = CAMERA_SHAKE_DURATION;
                 if (enemyHitSound != null) {
-                    enemyHitSound.play(enemyVolumeSlider.getValue(), 0.8f, 0f);
+                    enemyHitSound.play(enemyVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
                 }
             }
 
