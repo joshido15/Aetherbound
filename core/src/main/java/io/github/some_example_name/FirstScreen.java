@@ -207,7 +207,7 @@ public class FirstScreen implements Screen {
     };
     private static final float DEFAULT_PLAYER_VOLUME = 0.8f;
     private static final float DEFAULT_ENEMY_VOLUME = 0.61f;
-    private static final float DEFAULT_MUSIC_VOLUME = 0.08f;
+    private static final float DEFAULT_MUSIC_VOLUME = 0.05f;
 
     private MapCollision mapCollision;
 
@@ -329,7 +329,7 @@ public class FirstScreen implements Screen {
         playerAttackSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/player_attack.wav"));
         playerDashSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Player_Movement/player_dash.wav"));
+                Gdx.files.internal("Sounds/Player_Movement/30_Jump_03.wav"));
         playerJumpSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Player_Movement/30_Jump_03.wav"));
         playerMoveSound = Gdx.audio.newSound(
