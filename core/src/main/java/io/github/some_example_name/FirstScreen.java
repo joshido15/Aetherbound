@@ -145,11 +145,8 @@ public class FirstScreen implements Screen {
     private Music backgroundMusic;
     private Sound slimeAttackSound;
     private Sound slimeMoveSound;
-    private Sound enemyHitSound;
     private Sound playerHurtSound;
-    private Sound enemyDeathSound;
     private Sound playerLandingSound;
-    private Sound fireboltCastSound;
     private Sound fireboltImpactSound;
     private Sound uiHoverSound;
     private Sound uiConfirmSound;
@@ -197,7 +194,6 @@ public class FirstScreen implements Screen {
 
     // Per-slime state prevents attack sounds from repeating every frame.
     private final Map<SlimeEnemy, Boolean> slimeWasAttacking = new HashMap<>();
-    private final Map<SlimeEnemy, Boolean> slimeWasDead = new HashMap<>();
     private final Map<SlimeEnemy, Float> slimeMoveSoundTimers = new HashMap<>();
 
     private static final float SLIME_MOVE_SOUND_INTERVAL = 0.55f;
@@ -309,16 +305,10 @@ public class FirstScreen implements Screen {
                 Gdx.files.internal("Sounds/Enemy/enemy_slime_attack.wav"));
         slimeMoveSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Enemy/enemy_slime_move.wav"));
-        enemyHitSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Battle/15_Impact_flesh_02.wav"));
         playerHurtSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Player_Movement/61_Hit_03.wav"));
-        enemyDeathSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Battle/69_Enemy_death_01.wav"));
         playerLandingSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Player_Movement/45_Landing_01.wav"));
-        fireboltCastSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Atk_Magic/45_Charge_05.wav"));
         fireboltImpactSound = Gdx.audio.newSound(
                 Gdx.files.internal("Sounds/Atk_Magic/04_Fire_explosion_04_medium.wav"));
         uiHoverSound = Gdx.audio.newSound(
@@ -551,7 +541,6 @@ public class FirstScreen implements Screen {
             int previousAttackSequence = player.getAttackSequence();
             boolean wasDashing = player.isDashing();
             boolean wasJumping = player.isJumping();
-            boolean wasFireboltFlying = player.isFireboltFlying();
 
             if (!ultimateTargeting) {
                 updateFireboltTarget();
@@ -570,8 +559,7 @@ public class FirstScreen implements Screen {
                     previousPlayerY,
                     previousAttackSequence,
                     wasDashing,
-                    wasJumping,
-                    wasFireboltFlying);
+                    wasJumping);
 
             updateSlimes(worldDelta);
 
@@ -1050,7 +1038,7 @@ public class FirstScreen implements Screen {
     private void playUiSound(Sound sound) {
         if (sound != null) {
             float volume = playerVolumeSlider != null ? playerVolumeSlider.getValue() : DEFAULT_PLAYER_VOLUME;
-            sound.play(Math.min(1f, volume), getRandomSfxPitch(), 0f);
+            sound.play(Math.min(1f, volume), 1f, 0f);
         }
     }
 
@@ -1080,8 +1068,7 @@ public class FirstScreen implements Screen {
             float previousY,
             int previousAttackSequence,
             boolean wasDashing,
-            boolean wasJumping,
-            boolean wasFireboltFlying) {
+            boolean wasJumping) {
 
         float volume = playerVolumeSlider.getValue();
 
@@ -1101,9 +1088,6 @@ public class FirstScreen implements Screen {
         }
         if (wasJumping && !player.isJumping() && playerLandingSound != null) {
             playerLandingSound.play(volume * 0.75f, getRandomSfxPitch(), 0f);
-        }
-        if (!wasFireboltFlying && player.isFireboltFlying() && fireboltCastSound != null) {
-            fireboltCastSound.play(volume * 0.65f, getRandomSfxPitch(), 0f);
         }
 
         float dx = player.getX() - previousX;
@@ -1203,13 +1187,6 @@ public class FirstScreen implements Screen {
 
             currentSlime.update(delta, player);
 
-            boolean deadNow = currentSlime.isDead();
-            boolean wasDead = slimeWasDead.getOrDefault(currentSlime, false);
-            if (deadNow && !wasDead && enemyDeathSound != null) {
-                enemyDeathSound.play(enemyVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
-            }
-            slimeWasDead.put(currentSlime, deadNow);
-
             updateSlimeAudio(
                     currentSlime,
                     delta,
@@ -1219,16 +1196,12 @@ public class FirstScreen implements Screen {
             // Any slime taking a registered hit triggers the camera shake.
             if (currentSlime.consumeHurtEvent()) {
                 cameraShakeTimer = CAMERA_SHAKE_DURATION;
-                if (enemyHitSound != null) {
-                    enemyHitSound.play(enemyVolumeSlider.getValue(), getRandomSfxPitch(), 0f);
-                }
             }
 
             // Remove the corpse only after its death animation and fade finish.
             if (currentSlime.isCorpseExpired()) {
                 currentSlime.dispose();
                 slimeWasAttacking.remove(currentSlime);
-                slimeWasDead.remove(currentSlime);
                 slimeMoveSoundTimers.remove(currentSlime);
                 iterator.remove();
             }
@@ -1628,9 +1601,6 @@ public class FirstScreen implements Screen {
         if (slimeMoveSound != null)
             slimeMoveSound.dispose();
 
-        if (enemyHitSound != null)
-            enemyHitSound.dispose();
-
         if (playerAttackSound != null)
             playerAttackSound.dispose();
 
@@ -1646,9 +1616,7 @@ public class FirstScreen implements Screen {
         if (fireUltimateInitialSound != null)
             fireUltimateInitialSound.dispose();
         if (playerHurtSound != null) playerHurtSound.dispose();
-        if (enemyDeathSound != null) enemyDeathSound.dispose();
         if (playerLandingSound != null) playerLandingSound.dispose();
-        if (fireboltCastSound != null) fireboltCastSound.dispose();
         if (fireboltImpactSound != null) fireboltImpactSound.dispose();
         if (uiHoverSound != null) uiHoverSound.dispose();
         if (uiConfirmSound != null) uiConfirmSound.dispose();
@@ -1679,7 +1647,6 @@ public class FirstScreen implements Screen {
         if (staminaBarTexture != null) staminaBarTexture.dispose();
 
         slimeWasAttacking.clear();
-        slimeWasDead.clear();
         slimeMoveSoundTimers.clear();
 
         if (mapRenderer != null)
