@@ -525,7 +525,7 @@ public class FirstScreen implements Screen {
 
             // Play each ultimate sound exactly when its animation phase begins.
             if (player.consumeFireUltimateInitialSoundEvent()) {
-                fireUltimateInitialSound.play(playerVolumeSlider.getValue());
+                fireUltimateInitialSound.play(Math.min(1f, playerVolumeSlider.getValue() * 1.5f));
             }
             if (player.consumeFireUltimateDurationSoundEvent()) {
                 if (fireUltimateDurationSoundId != -1L) {
