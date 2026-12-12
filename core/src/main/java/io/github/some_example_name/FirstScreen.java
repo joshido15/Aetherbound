@@ -372,7 +372,7 @@ public class FirstScreen implements Screen {
 
                 if (!paused && !ultimateTargeting) {
                     int enemyKey = keycode - com.badlogic.gdx.Input.Keys.NUM_1;
-                    if (enemyKey >= 0 && enemyKey <= 5) {
+                    if (enemyKey >= 0 && enemyKey <= 8) {
                         spawnSpecificEnemyNearPlayer(enemyKey);
                         return true;
                     }
@@ -1332,7 +1332,7 @@ public class FirstScreen implements Screen {
         spawnEnemyAt(x, y, MathUtils.random(2));
     }
 
-    // Beta-test keyboard spawners: 1-3 select slime variants, 4-6 select Orc variants.
+    // Beta-test keyboard spawners: 1-3 Slimes, 4-6 Orcs, 7-9 Plants.
     private void spawnSpecificEnemyNearPlayer(int enemyType) {
         for (int attempt = 0; attempt < SLIME_SPAWN_ATTEMPTS; attempt++) {
             float angle = MathUtils.random(0f, MathUtils.PI2);
@@ -1359,6 +1359,9 @@ public class FirstScreen implements Screen {
             case 3: enemy = new OrcEnemy(1); break;
             case 4: enemy = new OrcEnemy(2); break;
             case 5: enemy = new OrcEnemy(3); break;
+            case 6: enemy = new PlantEnemy(1); break;
+            case 7: enemy = new PlantEnemy(2); break;
+            case 8: enemy = new PlantEnemy(3); break;
             default: return;
         }
         enemy.setMapCollision(mapCollision);
