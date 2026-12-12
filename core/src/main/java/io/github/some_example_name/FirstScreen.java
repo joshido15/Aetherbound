@@ -1188,6 +1188,8 @@ public class FirstScreen implements Screen {
             }
         }
 
+        updateOrcWarlordAuras();
+
         Iterator<SlimeEnemy> iterator = slimes.iterator();
 
         while (iterator.hasNext()) {
@@ -1233,6 +1235,31 @@ public class FirstScreen implements Screen {
         }
     }
 
+    private void updateOrcWarlordAuras() {
+        final float auraRadiusSquared = 150f * 150f;
+
+        for (SlimeEnemy enemy : slimes) {
+            if (!(enemy instanceof OrcEnemy)) continue;
+            OrcEnemy orc = (OrcEnemy) enemy;
+            if (orc.isWarlord() || orc.isDead()) continue;
+
+            boolean buffed = false;
+            for (SlimeEnemy candidate : slimes) {
+                if (!(candidate instanceof OrcEnemy)) continue;
+                OrcEnemy warlord = (OrcEnemy) candidate;
+                if (!warlord.isWarlord() || warlord.isDead()) continue;
+
+                float dx = warlord.getX() - orc.getX();
+                float dy = warlord.getY() - orc.getY();
+                if (dx * dx + dy * dy <= auraRadiusSquared) {
+                    buffed = true;
+                    break;
+                }
+            }
+            orc.setWarlordBuffed(buffed);
+        }
+    }
+
     // Play the attack sound once when Slime1 enters its attack animation.
     // Play a soft movement sound at intervals while it is actually moving.
     private void updateSlimeAudio(
@@ -1255,7 +1282,9 @@ public class FirstScreen implements Screen {
             float dx = slime.getX() - player.getX();
             float dy = slime.getY() - player.getY();
             if (!slime.isDead() && dx * dx + dy * dy <= 70f * 70f) {
-                player.takeDamage(10f);
+                float contactDamage = slime instanceof OrcEnemy
+                        ? ((OrcEnemy) slime).getContactDamage() : 10f;
+                player.takeDamage(contactDamage);
                 cameraShakeTimer = CAMERA_SHAKE_DURATION;
             }
         }
