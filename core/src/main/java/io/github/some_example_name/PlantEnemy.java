@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.MathUtils;
 
 /**
  * Plant variants share the existing enemy movement, collision, health and combat
@@ -33,7 +32,6 @@ public class PlantEnemy extends Slime {
     private static final float DEATH_DURATION = 0.13f;
 
     private final int variant;
-    private boolean warlordBuffed;
     private final Texture[] sheets = new Texture[6];
     private final Animation<TextureRegion>[][] animations = new Animation[6][4];
 
@@ -56,14 +54,6 @@ public class PlantEnemy extends Slime {
         }
 
         this.variant = variant;
-        if (variant == 1) {
-            // Plants use the base Slime combat stats and AI.
-        } else if (variant == 2) {
-            
-        } else {
-            
-        }
-
         String folder = "Enemies/Plant" + variant + "/";
         String prefix = "Plant" + variant + "_";
         String[] names = {
@@ -109,25 +99,6 @@ public class PlantEnemy extends Slime {
 
     public int getVariant() {
         return variant;
-    }
-
-    public int getContactDamage() {
-        if (variant == 1) return 22;
-        if (variant == 2) return 8;
-        return 14;
-    }
-
-    public boolean isWarlord() {
-        return variant == 3;
-    }
-
-    public void setWarlordBuffed(boolean buffed) {
-        if (variant == 3 || warlordBuffed == buffed) return;
-        warlordBuffed = buffed;
-        float baseSpeed = variant == 1 ? 34f : 88f;
-        float baseCooldown = variant == 1 ? 1.8f : 0.55f;
-        chaseSpeed = buffed ? baseSpeed * 1.25f : baseSpeed;
-        attackCooldown = buffed ? baseCooldown * 0.8f : baseCooldown;
     }
 
     @Override
