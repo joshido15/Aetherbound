@@ -194,11 +194,7 @@ public class PlantEnemy extends Slime {
         }
         if (alpha <= 0f) return;
 
-        if (warlordBuffed) {
-            batch.setColor(1f, 0.82f, 0.35f, alpha);
-        } else {
-            batch.setColor(1f, 1f, 1f, alpha);
-        }
+        batch.setColor(1f, 1f, 1f, alpha);
         batch.draw(frame,
                 getX() - FRAME_WIDTH / 2f,
                 getY() - FRAME_HEIGHT / 2f,
