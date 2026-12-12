@@ -721,7 +721,7 @@ public class Slime implements SlimeEnemy {
         moveToward(
                 targetX,
                 targetY,
-                ROAM_SPEED,
+                roamSpeed,
                 delta);
     }
 
@@ -732,7 +732,7 @@ public class Slime implements SlimeEnemy {
                 roamRadius);
 
         targetY = spawnY + MathUtils.random(
-                -ROAM_RADIUS,
+                -roamRadius,
                 ROAM_RADIUS);
 
         roamTimer = MathUtils.random(2f, 5f);
@@ -968,7 +968,7 @@ public class Slime implements SlimeEnemy {
         float barBorder = 0.2f;
         float barX = x - barWidth / 2f;
         float barY = y + 15f;
-        float healthRatio = health / (float) MAX_HEALTH;
+        float healthRatio = health / (float) maxHealth;
 
         // Dark outline.
         batch.setColor(0.05f, 0.05f, 0.05f, 1f);
