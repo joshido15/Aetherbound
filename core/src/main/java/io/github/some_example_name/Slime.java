@@ -609,7 +609,7 @@ public class Slime implements SlimeEnemy {
             return false;
         }
 
-        takeDamage(PLAYER_DAMAGE, source, false);
+        takeDamage(playerDamage, source, false);
         return true;
     }
 
@@ -733,7 +733,7 @@ public class Slime implements SlimeEnemy {
 
         targetY = spawnY + MathUtils.random(
                 -roamRadius,
-                ROAM_RADIUS);
+                roamRadius);
 
         roamTimer = MathUtils.random(2f, 5f);
     }
