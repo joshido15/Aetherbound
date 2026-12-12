@@ -69,7 +69,7 @@ public class FirstScreen implements Screen {
     private static final float CAMERA_SHAKE_INTENSITY = 3f;
 
     // Enemy spawning for gameplay testing.
-    private static final float SLIME_SPAWN_INTERVAL = 10f;
+    private static final float SLIME_SPAWN_INTERVAL = 6f;
     private static final int MAX_ALIVE_SLIMES = 8;
     private static final int SLIME_SPAWN_ATTEMPTS = 24;
     private static final float SLIME_SPAWN_MIN_DISTANCE = 150f;
@@ -1039,7 +1039,7 @@ public class FirstScreen implements Screen {
     private void playUiSound(Sound sound) {
         if (sound != null) {
             float volume = playerVolumeSlider != null ? playerVolumeSlider.getValue() : DEFAULT_PLAYER_VOLUME;
-            sound.play(Math.min(1f, volume), 1f, 0f);
+            sound.play(Math.min(1f, volume * 0.6f), 1f, 0f);
         }
     }
 
