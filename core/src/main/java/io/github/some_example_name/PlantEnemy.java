@@ -17,13 +17,6 @@ public class PlantEnemy extends Slime {
     private static final int FRAME_WIDTH = 64;
     private static final int FRAME_HEIGHT = 64;
 
-    private static final int IDLE_FRAMES = 4;
-    private static final int WALK_FRAMES = 6;
-    private static final int RUN_FRAMES = 8;
-    private static final int ATTACK_FRAMES = 8;
-    private static final int HURT_FRAMES = 6;
-    private static final int DEATH_FRAMES = 8;
-
     private static final float IDLE_DURATION = 0.16f;
     private static final float WALK_DURATION = 0.12f;
     private static final float RUN_DURATION = 0.09f;
@@ -59,10 +52,6 @@ public class PlantEnemy extends Slime {
         String[] names = {
                 "Idle", "Walk", "Run", "Attack", "Hurt", "Death"
         };
-        int[] columns = {
-                IDLE_FRAMES, WALK_FRAMES, RUN_FRAMES,
-                ATTACK_FRAMES, HURT_FRAMES, DEATH_FRAMES
-        };
         float[] durations = {
                 IDLE_DURATION, WALK_DURATION, RUN_DURATION,
                 ATTACK_DURATION, HURT_DURATION, DEATH_DURATION
@@ -83,13 +72,13 @@ public class PlantEnemy extends Slime {
             }
 
             for (int row = 0; row < 4; row++) {
-                if (split[row].length != columns[i]) {
+                if (split[row].length == 0) {
                     throw new IllegalArgumentException(
                             "Invalid Plant" + variant + " " + names[i]
-                                    + " row " + (row + 1) + ": expected "
-                                    + columns[i] + " frames, found "
-                                    + split[row].length);
+                                    + " row " + (row + 1) + ": no frames found.");
                 }
+                // Use the actual number of frames in each sheet row. Plant
+                // sheets do not all have the same frame counts as Orc sheets.
                 animations[i][row] = new Animation<>(durations[i], split[row]);
                 animations[i][row].setPlayMode(i == 0 || i == 1 || i == 2
                         ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
@@ -134,7 +123,7 @@ public class PlantEnemy extends Slime {
         } else if (hurtTime > 0f) {
             hurtTime += Math.min(delta, 0.05f);
             animationState = 4;
-            if (hurtTime >= HURT_DURATION * HURT_FRAMES) {
+            if (hurtTime >= getAnimationLength(4)) {
                 hurtTime = 0f;
                 animationTime = 0f;
             }
@@ -186,7 +175,7 @@ public class PlantEnemy extends Slime {
 
         float alpha = 1f;
         if (state == 5) {
-            float deathLength = DEATH_DURATION * DEATH_FRAMES;
+            float deathLength = getAnimationLength(5);
             float fadeStart = deathLength + 1f;
             if (time > fadeStart) {
                 alpha = Math.max(0f, 1f - (time - fadeStart) / 2f);
@@ -206,7 +195,12 @@ public class PlantEnemy extends Slime {
     @Override
     public boolean isCorpseExpired() {
         if (!isDead()) return false;
-        return deathTime >= DEATH_DURATION * DEATH_FRAMES + 3f;
+        return deathTime >= getAnimationLength(5) + 3f;
+    }
+
+    private float getAnimationLength(int state) {
+        return animations[state][directionRow].getKeyFrames().length
+                * animations[state][directionRow].getFrameDuration();
     }
 
     @Override
