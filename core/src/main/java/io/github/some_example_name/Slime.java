@@ -22,22 +22,21 @@ public class Slime implements SlimeEnemy {
     private static final float DEATH_FADE_DELAY = 1.0f;
     private static final float DEATH_FADE_DURATION = 2.0f;
     private static final float HURT_FLASH_DURATION = 0.075f;
-    private static final float KNOCKBACK_SPEED = 170f;
-    private static final float KNOCKBACK_DURATION = 0.13f;
+    protected float knockbackSpeed = 170f;
+    protected float knockbackDuration = 0.13f;
 
-    private static final float DETECTION_RANGE = 200f;
-    private static final float ATTACK_RANGE = 12f;
-    private static final float RETURN_RANGE = 280f;
+    protected float detectionRange = 200f;
+    protected float attackRange = 12f;
+    protected float returnRange = 280f;
 
-    private static final float ROAM_RADIUS = 100f;
-    private static final float ROAM_SPEED = 35f;
-    private static final float CHASE_SPEED = 50f;
+    protected float roamRadius = 100f;
+    protected float roamSpeed = 35f;
+    protected float chaseSpeed = 50f;
 
-    private static final float ATTACK_COOLDOWN = 0.7f;
+    protected float attackCooldown = 0.7f;
 
-    // Slime health and incoming player damage.
-    private static final int MAX_HEALTH = 100;
-    private static final int PLAYER_DAMAGE = 25;
+    protected int maxHealth = 100;
+    protected int playerDamage = 25;
 
     // Compact 12x10 combat hurtbox centered on the slime's position.
     // Half-width is 6 pixels and half-height is 5 pixels from the center.
@@ -90,7 +89,7 @@ public class Slime implements SlimeEnemy {
 
     private boolean hurtEvent;
 
-    private int health = MAX_HEALTH;
+    private int health = 100;
     private int lastHitAttackSequence;
     private boolean healthBarVisible;
 
@@ -309,7 +308,17 @@ public class Slime implements SlimeEnemy {
     }
 
     public int getMaxHealth() {
-        return MAX_HEALTH;
+        return maxHealth;
+    }
+
+    protected void configureStats(int maxHealth, int damage, float chaseSpeed,
+                                  float attackRange, float attackCooldown) {
+        this.maxHealth = maxHealth;
+        this.health = maxHealth;
+        this.playerDamage = damage;
+        this.chaseSpeed = chaseSpeed;
+        this.attackRange = attackRange;
+        this.attackCooldown = attackCooldown;
     }
 
     public boolean isDead() {
@@ -406,7 +415,7 @@ public class Slime implements SlimeEnemy {
                     .getAnimationDuration()) {
 
                 attacking = false;
-                attackTimer = ATTACK_COOLDOWN;
+                attackTimer = attackCooldown;
                 stateTime = 0f;
                 state = State.IDLE;
             }
@@ -416,13 +425,13 @@ public class Slime implements SlimeEnemy {
 
         // Detect the player and start chasing.
         if (!player.isDead()
-                && distance <= DETECTION_RANGE
-                && spawnDistance <= RETURN_RANGE) {
+                && distance <= detectionRange
+                && spawnDistance <= returnRange) {
 
             chasing = true;
 
-        } else if (distance > DETECTION_RANGE
-                || spawnDistance > RETURN_RANGE
+        } else if (distance > detectionRange
+                || spawnDistance > returnRange
                 || player.isDead()) {
 
             chasing = false;
@@ -432,7 +441,7 @@ public class Slime implements SlimeEnemy {
 
             faceTarget(dx, dy);
 
-            if (distance <= ATTACK_RANGE) {
+            if (distance <= attackRange) {
 
                 state = State.IDLE;
 
@@ -448,7 +457,7 @@ public class Slime implements SlimeEnemy {
             moveToward(
                     player.getX(),
                     player.getY(),
-                    CHASE_SPEED,
+                    chaseSpeed,
                     delta);
 
         } else {
@@ -534,7 +543,7 @@ public class Slime implements SlimeEnemy {
         }
 
         lastHitAttackSequence = currentSequence;
-        takeDamage(PLAYER_DAMAGE, player, true);
+        takeDamage(playerDamage, player, true);
         player.applyMeleeRecoil();
     }
 
@@ -660,7 +669,7 @@ public class Slime implements SlimeEnemy {
                 knockbackY = source.getAttackDirectionY();
             }
 
-            knockbackTimer = KNOCKBACK_DURATION;
+            knockbackTimer = knockbackDuration;
         } else {
             knockbackTimer = 0f;
         }
@@ -719,8 +728,8 @@ public class Slime implements SlimeEnemy {
     private void chooseRoamTarget() {
 
         targetX = spawnX + MathUtils.random(
-                -ROAM_RADIUS,
-                ROAM_RADIUS);
+                -roamRadius,
+                roamRadius);
 
         targetY = spawnY + MathUtils.random(
                 -ROAM_RADIUS,
@@ -780,7 +789,7 @@ public class Slime implements SlimeEnemy {
         }
 
         float step = Math.min(delta, knockbackTimer);
-        float distance = KNOCKBACK_SPEED * step;
+        float distance = knockbackSpeed * step;
 
         float moveX = knockbackX * distance;
         float moveY = knockbackY * distance;
