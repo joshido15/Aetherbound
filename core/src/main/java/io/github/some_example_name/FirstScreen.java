@@ -1232,7 +1232,7 @@ public class FirstScreen implements Screen {
         boolean wasAttacking = slimeWasAttacking.getOrDefault(slime, false);
 
         if (attackingNow && !wasAttacking) {
-            if (slimeAttackSound != null) {
+            if (!(slime instanceof OrcEnemy) && slimeAttackSound != null) {
                 slimeAttackSoundId = slimeAttackSound.play(
                         enemyVolumeSlider.getValue() * enemyAttackVolumeSlider.getValue(),
                         getRandomSfxPitch(), 0f);
@@ -1258,7 +1258,7 @@ public class FirstScreen implements Screen {
             timer += delta;
 
             if (timer >= SLIME_MOVE_SOUND_INTERVAL) {
-                if (slimeMoveSound != null) {
+                if (!(slime instanceof OrcEnemy) && slimeMoveSound != null) {
                     slimeMoveSoundId = slimeMoveSound.play(enemyVolumeSlider.getValue() * enemyMoveVolumeSlider.getValue() * 0.65f, getRandomSfxPitch(), 0f);
                 }
                 timer = 0f;
