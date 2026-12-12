@@ -144,7 +144,7 @@ public class TitleScreen extends ScreenAdapter {
     }
 
     private void playUiSound(Sound sound, float volume) {
-        if (sound != null) sound.play(Math.min(1f, volume), 0.8f, 0f);
+        if (sound != null) sound.play(Math.min(1f, volume * 0.6f), 0.8f, 0f);
     }
 
     private void showSettings() {
