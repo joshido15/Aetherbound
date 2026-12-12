@@ -361,6 +361,14 @@ public class FirstScreen implements Screen {
         InputAdapter targetingInput = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
+                if (!paused && !ultimateTargeting) {
+                    int enemyKey = keycode - com.badlogic.gdx.Input.Keys.NUM_1;
+                    if (enemyKey >= 0 && enemyKey <= 5) {
+                        spawnSpecificEnemyNearPlayer(enemyKey);
+                        return true;
+                    }
+                }
+
                 if (keycode == com.badlogic.gdx.Input.Keys.Q && !paused
                         && !ultimateTargeting && player.canStartFireUltimate()) {
                     ultimateTargeting = true;
@@ -1278,25 +1286,42 @@ public class FirstScreen implements Screen {
 
     private void spawnSlimeAt(float x, float y) {
 
-        SlimeEnemy newSlime;
+        // Automatic spawns continue to choose randomly from the three slime variants.
+        spawnEnemyAt(x, y, MathUtils.random(2));
+    }
 
-        // Randomly select one of the three slime variants for each spawn.
-        switch (MathUtils.random(2)) {
-            case 0:
-                newSlime = new Slime();
-                break;
-            case 1:
-                newSlime = new Slime2();
-                break;
-            default:
-                newSlime = new Slime3();
-                break;
+    // Beta-test keyboard spawners: 1-3 select slime variants, 4-6 select Orc variants.
+    private void spawnSpecificEnemyNearPlayer(int enemyType) {
+        for (int attempt = 0; attempt < SLIME_SPAWN_ATTEMPTS; attempt++) {
+            float angle = MathUtils.random(0f, MathUtils.PI2);
+            float distance = MathUtils.random(SLIME_SPAWN_MIN_DISTANCE, SLIME_SPAWN_MAX_DISTANCE);
+            float spawnX = player.getX() + (float) Math.cos(angle) * distance;
+            float spawnY = player.getY() + (float) Math.sin(angle) * distance;
+
+            if (spawnX < WORLD_MIN || spawnX > WORLD_MAX
+                    || spawnY < WORLD_MIN || spawnY > WORLD_MAX) continue;
+            if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) continue;
+            if (isTooCloseToExistingSlime(spawnX, spawnY)) continue;
+
+            spawnEnemyAt(spawnX, spawnY, enemyType);
+            return;
         }
+    }
 
-        newSlime.setMapCollision(mapCollision);
-        newSlime.setPosition(x, y);
-
-        slimes.add(newSlime);
+    private void spawnEnemyAt(float x, float y, int enemyType) {
+        SlimeEnemy enemy;
+        switch (enemyType) {
+            case 0: enemy = new Slime(); break;
+            case 1: enemy = new Slime2(); break;
+            case 2: enemy = new Slime3(); break;
+            case 3: enemy = new OrcEnemy(1); break;
+            case 4: enemy = new OrcEnemy(2); break;
+            case 5: enemy = new OrcEnemy(3); break;
+            default: return;
+        }
+        enemy.setMapCollision(mapCollision);
+        enemy.setPosition(x, y);
+        slimes.add(enemy);
     }
 
     // Spawn around the player's current area, but not directly beside them.
