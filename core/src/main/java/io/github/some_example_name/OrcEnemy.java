@@ -32,6 +32,8 @@ public class OrcEnemy extends Slime {
     private static final float HURT_DURATION = 0.10f;
     private static final float DEATH_DURATION = 0.13f;
 
+    private final int variant;
+    private boolean warlordBuffed;
     private final Texture[] sheets = new Texture[6];
     private final Animation<TextureRegion>[][] animations = new Animation[6][4];
 
@@ -51,6 +53,15 @@ public class OrcEnemy extends Slime {
 
         if (variant < 1 || variant > 3) {
             throw new IllegalArgumentException("Orc variant must be 1, 2, or 3.");
+        }
+
+        this.variant = variant;
+        if (variant == 1) {
+            configureStats(250, 25, 34f, 22f, 1.8f);
+        } else if (variant == 2) {
+            configureStats(110, 12, 88f, 14f, 0.55f);
+        } else {
+            configureStats(190, 16, 52f, 18f, 1.25f);
         }
 
         String folder = "Enemies/Orc" + variant + "/";
@@ -94,6 +105,27 @@ public class OrcEnemy extends Slime {
                         ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
             }
         }
+    }
+
+    public int getVariant() {
+        return variant;
+    }
+
+    public int getContactDamage() {
+        if (variant == 1) return 22;
+        if (variant == 2) return 8;
+        return 14;
+    }
+
+    public boolean isWarlord() {
+        return variant == 3;
+    }
+
+    public void setWarlordBuffed(boolean buffed) {
+        if (variant == 3 || warlordBuffed == buffed) return;
+        warlordBuffed = buffed;
+        chaseSpeed = buffed ? 110f : (variant == 1 ? 34f : 88f);
+        attackCooldown = buffed ? 0.42f : (variant == 1 ? 1.8f : 0.55f);
     }
 
     @Override
@@ -189,7 +221,11 @@ public class OrcEnemy extends Slime {
         }
         if (alpha <= 0f) return;
 
-        batch.setColor(1f, 1f, 1f, alpha);
+        if (warlordBuffed) {
+            batch.setColor(1f, 0.82f, 0.35f, alpha);
+        } else {
+            batch.setColor(1f, 1f, 1f, alpha);
+        }
         batch.draw(frame,
                 getX() - FRAME_WIDTH / 2f,
                 getY() - FRAME_HEIGHT / 2f,
