@@ -42,6 +42,7 @@ public class OrcEnemy extends Slime {
     private float previousY;
     private int directionRow;
     private int animationState;
+    private int previousAnimationState = -1;
     private boolean wasDead;
 
     // Animation indices: idle, walk, run, attack, hurt, death.
@@ -146,6 +147,11 @@ public class OrcEnemy extends Slime {
             }
         }
 
+        if (animationState != previousAnimationState) {
+            animationTime = 0f;
+            previousAnimationState = animationState;
+        }
+
         previousX = getX();
         previousY = getY();
     }
@@ -157,6 +163,7 @@ public class OrcEnemy extends Slime {
             hurtTime = 0.0001f;
             animationTime = 0f;
             animationState = 4;
+            previousAnimationState = 4;
         }
         return hurt;
     }
