@@ -124,8 +124,10 @@ public class OrcEnemy extends Slime {
     public void setWarlordBuffed(boolean buffed) {
         if (variant == 3 || warlordBuffed == buffed) return;
         warlordBuffed = buffed;
-        chaseSpeed = buffed ? 110f : (variant == 1 ? 34f : 88f);
-        attackCooldown = buffed ? 0.42f : (variant == 1 ? 1.8f : 0.55f);
+        float baseSpeed = variant == 1 ? 34f : 88f;
+        float baseCooldown = variant == 1 ? 1.8f : 0.55f;
+        chaseSpeed = buffed ? baseSpeed * 1.25f : baseSpeed;
+        attackCooldown = buffed ? baseCooldown * 0.8f : baseCooldown;
     }
 
     @Override
