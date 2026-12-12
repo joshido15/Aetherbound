@@ -117,6 +117,7 @@ public class FirstScreen implements Screen {
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
+    private boolean autoEnemySpawning = true;
     private float respawnTimer;
 
     // Targeting and cinematic state for the Q-key ultimate.
@@ -361,6 +362,14 @@ public class FirstScreen implements Screen {
         InputAdapter targetingInput = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.T && !paused && !ultimateTargeting) {
+                    autoEnemySpawning = !autoEnemySpawning;
+                    slimeSpawnTimer = 0f;
+                    Gdx.app.log("Enemy Spawning", "Automatic spawning "
+                            + (autoEnemySpawning ? "ON" : "OFF"));
+                    return true;
+                }
+
                 if (!paused && !ultimateTargeting) {
                     int enemyKey = keycode - com.badlogic.gdx.Input.Keys.NUM_1;
                     if (enemyKey >= 0 && enemyKey <= 5) {
@@ -1149,18 +1158,22 @@ public class FirstScreen implements Screen {
 
     private void updateSlimes(float delta) {
 
-        // Spawn one additional enemy at each interval, up to the active limit.
-        slimeSpawnTimer += delta;
+        // Automatic enemy spawning can be toggled with T during beta testing.
+        if (autoEnemySpawning) {
+            slimeSpawnTimer += delta;
 
-        if (slimeSpawnTimer >= SLIME_SPAWN_INTERVAL
-                && countLivingSlimes() < MAX_ALIVE_SLIMES) {
+            if (slimeSpawnTimer >= SLIME_SPAWN_INTERVAL
+                    && countLivingSlimes() < MAX_ALIVE_SLIMES) {
 
-            if (spawnSlimeNearPlayer()) {
-                slimeSpawnTimer = 0f;
-            } else {
-                // Retry soon if all attempted locations were blocked.
-                slimeSpawnTimer = SLIME_SPAWN_INTERVAL - 2f;
+                if (spawnSlimeNearPlayer()) {
+                    slimeSpawnTimer = 0f;
+                } else {
+                    // Retry soon if all attempted locations were blocked.
+                    slimeSpawnTimer = SLIME_SPAWN_INTERVAL - 2f;
+                }
             }
+        } else {
+            slimeSpawnTimer = 0f;
         }
 
         // Consume the ultimate hit event once, even if no enemies are currently spawned.
