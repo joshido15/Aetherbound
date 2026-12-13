@@ -1587,12 +1587,16 @@ public class FirstScreen implements Screen {
                 float treeRight = treeX + fullRegion.getRegionWidth();
                 float canopyTop = canopyY + canopyHeight;
 
-                TextureRegion canopy = new TextureRegion(
-                        fullRegion,
-                        0,
-                        MathUtils.floor(canopyBottom),
-                        fullRegion.getRegionWidth(),
-                        Math.max(1, MathUtils.floor(canopyHeight)));
+                TextureRegion canopy = treeCanopyRegions.get(tile);
+                if (canopy == null) {
+                    canopy = new TextureRegion(
+                            fullRegion,
+                            0,
+                            MathUtils.floor(canopyBottom),
+                            fullRegion.getRegionWidth(),
+                            Math.max(1, MathUtils.floor(canopyHeight)));
+                    treeCanopyRegions.put(tile, canopy);
+                }
 
                 if (actorOverlapsCanopy(
                         player.getX() - 24f,
@@ -1631,6 +1635,9 @@ public class FirstScreen implements Screen {
     // Returns the canopy's lower edge from the highest collision-polygon point.
     // A tree without a trunk polygon keeps its normal whole-tree depth sorting.
     private float getTreeCanopyStartHeight(TiledMapTile tile) {
+        Float cachedHeight = treeBaseHeights.get(tile);
+        if (cachedHeight != null) return cachedHeight;
+
         float highestPoint = Float.NEGATIVE_INFINITY;
 
         for (MapObject collisionObject : tile.getObjects()) {
@@ -1646,7 +1653,10 @@ public class FirstScreen implements Screen {
             }
         }
 
-        return highestPoint == Float.NEGATIVE_INFINITY ? -1f : highestPoint;
+        if (highestPoint == Float.NEGATIVE_INFINITY) return -1f;
+
+        treeBaseHeights.put(tile, highestPoint);
+        return highestPoint;
     }
 
     // Returns the lowest world-space Y point of the tree's collision polygon,
