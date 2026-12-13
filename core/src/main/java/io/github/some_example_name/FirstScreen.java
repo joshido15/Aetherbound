@@ -3,6 +3,7 @@ package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.InputAdapter;
@@ -59,6 +60,7 @@ public class FirstScreen implements Screen {
 
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
+    private static final float TREE_OCCLUDED_ALPHA = 0.45f;
     // The tree split is derived from the top edge of its Tiled collision shape.
 
     private static final float MIN_ZOOM = 0.5f;
@@ -1558,7 +1560,34 @@ public class FirstScreen implements Screen {
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
         TextureRegion region = tile.getTextureRegion();
-        batch.draw(region, x, y, region.getRegionWidth(), region.getRegionHeight());
+        float alpha = isPlayerBehindTree(tile, x, y)
+                ? TREE_OCCLUDED_ALPHA : 1f;
+        drawTreeRegion(region, x, y, alpha);
+    }
+
+    // Fade a tree only when the player overlaps it and is behind its trunk depth.
+    private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
+        TextureRegion region = tile.getTextureRegion();
+        float treeRight = treeX + region.getRegionWidth();
+        float treeTop = treeY + region.getRegionHeight();
+
+        boolean overlapsTree = player.getX() - 24f < treeRight
+                && player.getX() + 24f > treeX
+                && player.getY() - 32f < treeTop
+                && player.getY() + 32f > treeY;
+
+        float playerDepthY = player.getY() - 32f;
+        float treeDepthY = treeY + getTreeDepthOffset(tile);
+        return overlapsTree && playerDepthY > treeDepthY;
+    }
+
+    // Preserve the batch's existing tint while applying temporary transparency.
+    private void drawTreeRegion(TextureRegion region, float x, float y, float alpha) {
+        Color previousColor = batch.getColor().cpy();
+        batch.setColor(previousColor.r, previousColor.g, previousColor.b,
+                previousColor.a * alpha);
+        batch.draw(region, x, y);
+        batch.setColor(previousColor);
     }
 
     // Draw the upper, non-collision canopy over actors only when their
@@ -1609,7 +1638,9 @@ public class FirstScreen implements Screen {
                         player.getY() - 32f,
                         player.getY() + 32f,
                         treeX, treeRight, canopyY, canopyTop)) {
-                    batch.draw(canopy, treeX, canopyY);
+                    float alpha = isPlayerBehindTree(tile, treeX, treeY)
+                            ? TREE_OCCLUDED_ALPHA : 1f;
+                    drawTreeRegion(canopy, treeX, canopyY, alpha);
                 }
 
                 for (SlimeEnemy actor : slimes) {
