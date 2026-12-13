@@ -1489,10 +1489,16 @@ public class FirstScreen implements Screen {
 
         List<RenderItem> items = new ArrayList<>();
 
-        items.add(new RenderItem(player.getY(), null, true));
+        // Actor positions are stored at sprite centers. Depth must use the
+        // bottom/feet edge so tall sprites do not change their draw order
+        // while walking through the same world position.
+        items.add(new RenderItem(player.getY() - 32f, null, true));
 
         for (SlimeEnemy currentSlime : slimes) {
-            items.add(new RenderItem(currentSlime.getY(), currentSlime, false));
+            items.add(new RenderItem(
+                    currentSlime.getY() - 32f,
+                    currentSlime,
+                    false));
         }
 
         // Use the exact Background_Objects cells that the map renderer draws.
