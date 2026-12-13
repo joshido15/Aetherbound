@@ -79,7 +79,7 @@ public class FirstScreen implements Screen {
     private static final float WORLD_MIN = 40f;
     private static final float WORLD_MAX = 984f;
 
-    private static final boolean SHOW_COLLISION = false;
+    private static final boolean SHOW_COLLISION = true;
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
