@@ -1641,7 +1641,7 @@ public class FirstScreen implements Screen {
                 for (int i = 1; i < vertices.length; i += 2) {
                     baseHeight = Math.max(
                             baseHeight,
-                            polygon.getY() + vertices[i]);
+                            polygon.getY() - vertices[i]);
                 }
             }
         }
