@@ -36,6 +36,7 @@ import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTile;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.math.MathUtils;
@@ -291,6 +292,12 @@ public class FirstScreen implements Screen {
                 .load("Maps/Map_test/Tiled_files/Base.tmx");
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
+
+        // Foreground tree tiles are drawn manually after actors for canopy depth.
+        MapLayer foregroundTreeLayer = map.getLayers().get("Foreground_Objects");
+        if (foregroundTreeLayer != null) {
+            foregroundTreeLayer.setVisible(false);
+        }
 
         mapRenderer.setView(camera);
 
@@ -701,13 +708,11 @@ public class FirstScreen implements Screen {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        renderNonTreeObjects("Object Layer 1");
-
-        // Tree bases are behind actors; upper non-collision canopies
-        // are drawn in front to create the foreground leaf layer.
-        renderTreeBases("Object Layer 1");
+        // The background object layer is rendered with the map. Draw foreground-only
+        // tree trunks now, then actors, then the canopy portions when an actor is in front.
+        renderForegroundTreeBases();
         renderDepthSortedObjects("Object Layer 1");
-        renderTreeCanopies("Object Layer 1");
+        renderForegroundTreeCanopies();
 
         batch.end();
 
@@ -1426,6 +1431,92 @@ public class FirstScreen implements Screen {
         return false;
     }
 
+    // Draw trees that exist only in the foreground layer. Trees duplicated in
+    // Background_Objects are already rendered behind actors by the map renderer.
+    private void renderForegroundTreeBases() {
+        TiledMapTileLayer foreground = (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
+        TiledMapTileLayer background = (TiledMapTileLayer) map.getLayers().get("Background_Objects");
+        if (foreground == null) return;
+
+        for (int x = 0; x < foreground.getWidth(); x++) {
+            for (int y = 0; y < foreground.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = foreground.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
+                TiledMapTile tile = cell.getTile();
+                if (!isTreeTile(tile)) continue;
+
+                boolean alreadyBehind = false;
+                if (background != null) {
+                    int backgroundX = Math.round((x * foreground.getTileWidth()
+                            + foreground.getOffsetX() - background.getOffsetX())
+                            / background.getTileWidth());
+                    int backgroundY = Math.round((y * foreground.getTileHeight()
+                            + foreground.getOffsetY() - background.getOffsetY())
+                            / background.getTileHeight());
+                    TiledMapTileLayer.Cell backCell = background.getCell(backgroundX, backgroundY);
+                    alreadyBehind = backCell != null && backCell.getTile() == tile;
+                }
+
+                if (!alreadyBehind) {
+                    drawTreeTile(tile, foreground, x, y);
+                }
+            }
+        }
+    }
+
+    private void renderForegroundTreeCanopies() {
+        TiledMapTileLayer foreground = (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
+        if (foreground == null) return;
+
+        for (int x = 0; x < foreground.getWidth(); x++) {
+            for (int y = 0; y < foreground.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = foreground.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
+                TiledMapTile tile = cell.getTile();
+                if (!isTreeTile(tile)) continue;
+
+                float tileWorldX = x * foreground.getTileWidth()
+                        + foreground.getOffsetX() + tile.getOffsetX();
+                float tileWorldY = y * foreground.getTileHeight()
+                        + foreground.getOffsetY() + tile.getOffsetY();
+                float baseHeight = getTreeBaseHeight(tile);
+                float canopyHeight = tile.getTextureRegion().getRegionHeight() - baseHeight;
+                float canopyWorldY = tileWorldY + baseHeight;
+
+                boolean actorInFront = player.getY() < canopyWorldY;
+                for (SlimeEnemy enemy : slimes) {
+                    if (enemy.getY() < canopyWorldY) {
+                        actorInFront = true;
+                        break;
+                    }
+                }
+                if (actorInFront) {
+                    TextureRegion full = tile.getTextureRegion();
+                    TextureRegion canopy = treeCanopyRegions.get(tile);
+                    if (canopy == null) {
+                        canopy = new TextureRegion(full, 0, (int) baseHeight,
+                                full.getRegionWidth(), (int) canopyHeight);
+                        treeCanopyRegions.put(tile, canopy);
+                    }
+                    batch.draw(canopy, tileWorldX, canopyWorldY);
+                }
+            }
+        }
+    }
+
+    private void drawTreeTile(TiledMapTile tile, TiledMapTileLayer layer, int cellX, int cellY) {
+        TextureRegion region = tile.getTextureRegion();
+        float x = cellX * layer.getTileWidth() + layer.getOffsetX() + tile.getOffsetX();
+        float y = cellY * layer.getTileHeight() + layer.getOffsetY() + tile.getOffsetY();
+        batch.draw(region, x, y);
+    }
+
+    private boolean isTreeTile(TiledMapTile tile) {
+        TextureRegion region = tile.getTextureRegion();
+        return region != null && region.getRegionWidth() >= 50
+                && region.getRegionHeight() >= 50 && tile.getObjects().getCount() > 0;
+    }
+
     // NON-TREE OBJECTS
 
     private void renderNonTreeObjects(String layerName) {
@@ -1454,12 +1545,6 @@ public class FirstScreen implements Screen {
     // DEPTH SORTING
 
     private void renderDepthSortedObjects(String layerName) {
-
-        MapLayer layer = map.getLayers().get(layerName);
-
-        if (layer == null) {
-            return;
-        }
 
         List<RenderItem> items = new ArrayList<>();
 
