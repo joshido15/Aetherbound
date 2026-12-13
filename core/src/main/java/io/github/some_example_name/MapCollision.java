@@ -89,8 +89,8 @@ public class MapCollision {
                 for (MapObject shape : tile.getObjects()) {
                     if (shape instanceof PolygonMapObject) {
                         Polygon polygon = ((PolygonMapObject) shape).getPolygon();
-                        addPolygon(polygon.getVertices(),
-                                tileX + polygon.getX(), tileY + polygon.getY());
+                        addTilePolygon(polygon, tileX, tileY,
+                                tile.getTextureRegion().getRegionHeight());
                     } else if (shape instanceof RectangleMapObject) {
                         processRectangle((RectangleMapObject) shape, tileX, tileY);
                     } else if (shape instanceof EllipseMapObject) {
@@ -99,6 +99,27 @@ public class MapCollision {
                 }
             }
         }
+    }
+
+    // Tiled stores tile collision polygon Y coordinates from the image's top edge.
+    // Convert them to libGDX's bottom-left world coordinates before collision checks
+    // and debug rendering.
+    private void addTilePolygon(
+            Polygon polygon,
+            float tileX,
+            float tileY,
+            float imageHeight) {
+
+        float[] vertices = polygon.getVertices().clone();
+
+        for (int i = 1; i < vertices.length; i += 2) {
+            vertices[i] = -vertices[i];
+        }
+
+        addPolygon(
+                vertices,
+                tileX + polygon.getX(),
+                tileY + imageHeight - polygon.getY());
     }
 
     // TILE COLLISION
