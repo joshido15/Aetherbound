@@ -286,8 +286,9 @@ public class FirstScreen implements Screen {
 
         camera.update();
 
-        map = new com.badlogic.gdx.maps.tiled.TmxMapLoader()
-                .load("Maps/Base.tmx");
+        // Load the updated Tiled map, including its infinite-map chunks.
+        map = new InfiniteTmxMapLoader()
+                .load("Maps/Map_test/Tiled_files/Base.tmx");
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
 
@@ -347,7 +348,8 @@ public class FirstScreen implements Screen {
         // Map collision
         mapCollision = new MapCollision(
                 map,
-                "Object Layer 1");
+                "Background_Objects",
+                "Foreground_Objects");
 
         player.setMapCollision(mapCollision);
 
