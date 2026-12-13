@@ -79,7 +79,7 @@ public class FirstScreen implements Screen {
     private static final float WORLD_MIN = 40f;
     private static final float WORLD_MAX = 984f;
 
-    private static final boolean SHOW_COLLISION = true;
+    private static final boolean SHOW_COLLISION = false;
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
@@ -550,6 +550,11 @@ public class FirstScreen implements Screen {
 
     @Override
     public void render(float delta) {
+
+        // Clear the previous frame before drawing the map and actors.
+        // Without this, old pixels remain and create severe visual trails.
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
         if (!paused) {
             float worldDelta = (ultimateTargeting || ultimateCinematicTime > 0f)
@@ -1473,7 +1478,8 @@ public class FirstScreen implements Screen {
                 TiledMapTileLayer.Cell cell = foreground.getCell(x, y);
                 if (cell == null || cell.getTile() == null) continue;
                 TiledMapTile tile = cell.getTile();
-                if (!isTreeTile(tile)) continue;
+                // Only split trees that actually have a collision shape defining the trunk.
+                if (!isTreeTile(tile) || tile.getObjects().getCount() == 0) continue;
 
                 float tileWorldX = x * foreground.getTileWidth()
                         + foreground.getOffsetX() + tile.getOffsetX();
@@ -1512,9 +1518,22 @@ public class FirstScreen implements Screen {
     }
 
     private boolean isTreeTile(TiledMapTile tile) {
+        if (tile == null || tile.getTextureRegion() == null) return false;
+
+        // The current Tiled Objects tileset uses these image dimensions for Tree1-Tree8.
+        // Several trees intentionally have no collision polygon, so collision data
+        // must not be used as the tree-identification test.
         TextureRegion region = tile.getTextureRegion();
-        return region != null && region.getRegionWidth() >= 50
-                && region.getRegionHeight() >= 50 && tile.getObjects().getCount() > 0;
+        int width = region.getRegionWidth();
+        int height = region.getRegionHeight();
+        return (width == 68 && height == 81)
+                || (width == 69 && height == 82)
+                || (width == 54 && height == 71)
+                || (width == 66 && height == 76)
+                || (width == 61 && height == 70)
+                || (width == 55 && height == 67)
+                || (width == 43 && height == 53)
+                || (width == 44 && height == 50);
     }
 
     // NON-TREE OBJECTS
@@ -1687,11 +1706,7 @@ public class FirstScreen implements Screen {
     }
 
     private boolean isTree(TiledMapTileMapObject tileObject) {
-
-        TextureRegion region = tileObject.getTile().getTextureRegion();
-
-        return region.getRegionWidth() == TREE_WIDTH
-                && region.getRegionHeight() == TREE_HEIGHT;
+        return tileObject != null && isTreeTile(tileObject.getTile());
     }
 
     private void drawTileObject(TiledMapTileMapObject tileObject) {
