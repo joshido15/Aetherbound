@@ -1488,27 +1488,27 @@ public class FirstScreen implements Screen {
             items.add(new RenderItem(currentSlime.getY(), currentSlime, false));
         }
 
-        // The foreground layer contains the same complete tree placements as
-        // Background_Objects. Draw each full foreground tree at the bottom of
-        // its collision area so the entire tree moves in front of or behind actors.
-        TiledMapTileLayer foreground =
-                (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
+        // Use the exact Background_Objects cells that the map renderer draws.
+        // The matching Foreground_Objects layer remains in Tiled as the depth
+        // layer, but using the background cells here guarantees that every
+        // manually depth-sorted tree overlays its own background copy exactly.
+        TiledMapTileLayer treeSource =
+                (TiledMapTileLayer) map.getLayers().get("Background_Objects");
 
-        if (foreground != null) {
-            for (int x = 0; x < foreground.getWidth(); x++) {
-                for (int y = 0; y < foreground.getHeight(); y++) {
-                    TiledMapTileLayer.Cell cell = foreground.getCell(x, y);
+        if (treeSource != null) {
+            for (int x = 0; x < treeSource.getWidth(); x++) {
+                for (int y = 0; y < treeSource.getHeight(); y++) {
+                    TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
                     if (cell == null || cell.getTile() == null) continue;
 
                     TiledMapTile tile = cell.getTile();
                     if (!isTreeTile(tile)) continue;
 
-                    // Match OrthogonalTiledMapRenderer exactly: layer render
-                    // offsets (including Tiled's inverted Y offset), then tile offsets.
-                    float tileWorldX = x * foreground.getTileWidth()
-                            + foreground.getRenderOffsetX() + tile.getOffsetX();
-                    float tileWorldY = y * foreground.getTileHeight()
-                            - foreground.getRenderOffsetY() + tile.getOffsetY();
+                    // Match OrthogonalTiledMapRenderer's tile placement exactly.
+                    float tileWorldX = x * treeSource.getTileWidth()
+                            + treeSource.getRenderOffsetX() + tile.getOffsetX();
+                    float tileWorldY = y * treeSource.getTileHeight()
+                            - treeSource.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTreeDepthOffset(tile);
 
                     items.add(new RenderItem(
