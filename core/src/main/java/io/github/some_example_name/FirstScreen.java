@@ -224,23 +224,23 @@ public class FirstScreen implements Screen {
     private static class RenderItem {
 
         float y;
-        TiledMapTileMapObject tree;
         SlimeEnemy slime;
         boolean player;
-        boolean treeCanopy;
+        TiledMapTile treeTile;
+        float treeX;
+        float treeY;
 
-        RenderItem(
-                float y,
-                TiledMapTileMapObject tree,
-                SlimeEnemy slime,
-                boolean player,
-                boolean treeCanopy) {
-
+        RenderItem(float y, SlimeEnemy slime, boolean player) {
             this.y = y;
-            this.tree = tree;
             this.slime = slime;
             this.player = player;
-            this.treeCanopy = treeCanopy;
+        }
+
+        RenderItem(float y, TiledMapTile treeTile, float treeX, float treeY) {
+            this.y = y;
+            this.treeTile = treeTile;
+            this.treeX = treeX;
+            this.treeY = treeY;
         }
     }
 
@@ -702,11 +702,9 @@ public class FirstScreen implements Screen {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        // The background object layer is rendered with the map. Draw foreground-only
-        // tree trunks now, then actors, then the canopy portions when an actor is in front.
-        renderForegroundTreeBases();
+        // Background_Objects draws each complete tree behind actors.
+        // Foreground_Objects contributes only the canopy, depth-sorted with actors.
         renderDepthSortedObjects("Object Layer 1");
-        renderForegroundTreeCanopies();
 
         batch.end();
 
@@ -1425,80 +1423,6 @@ public class FirstScreen implements Screen {
         return false;
     }
 
-    // Draw trees that exist only in the foreground layer. Trees duplicated in
-    // Background_Objects are already rendered behind actors by the map renderer.
-    private void renderForegroundTreeBases() {
-        TiledMapTileLayer foreground = (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
-        TiledMapTileLayer background = (TiledMapTileLayer) map.getLayers().get("Background_Objects");
-        if (foreground == null) return;
-
-        for (int x = 0; x < foreground.getWidth(); x++) {
-            for (int y = 0; y < foreground.getHeight(); y++) {
-                TiledMapTileLayer.Cell cell = foreground.getCell(x, y);
-                if (cell == null || cell.getTile() == null) continue;
-                TiledMapTile tile = cell.getTile();
-                if (!isTreeTile(tile)) continue;
-
-                boolean alreadyBehind = false;
-                if (background != null) {
-                    int backgroundX = Math.round((x * foreground.getTileWidth()
-                            + foreground.getOffsetX() - background.getOffsetX())
-                            / background.getTileWidth());
-                    int backgroundY = Math.round((y * foreground.getTileHeight()
-                            + foreground.getOffsetY() - background.getOffsetY())
-                            / background.getTileHeight());
-                    TiledMapTileLayer.Cell backCell = background.getCell(backgroundX, backgroundY);
-                    alreadyBehind = backCell != null && backCell.getTile() == tile;
-                }
-
-                if (!alreadyBehind) {
-                    drawTreeTile(tile, foreground, x, y);
-                }
-            }
-        }
-    }
-
-    private void renderForegroundTreeCanopies() {
-        TiledMapTileLayer foreground = (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
-        if (foreground == null) return;
-
-        for (int x = 0; x < foreground.getWidth(); x++) {
-            for (int y = 0; y < foreground.getHeight(); y++) {
-                TiledMapTileLayer.Cell cell = foreground.getCell(x, y);
-                if (cell == null || cell.getTile() == null) continue;
-                TiledMapTile tile = cell.getTile();
-                // Only split trees that actually have a collision shape defining the trunk.
-                if (!isTreeTile(tile) || tile.getObjects().getCount() == 0) continue;
-
-                float tileWorldX = x * foreground.getTileWidth()
-                        + foreground.getOffsetX() + tile.getOffsetX();
-                float tileWorldY = y * foreground.getTileHeight()
-                        + foreground.getOffsetY() + tile.getOffsetY();
-                float baseHeight = getTreeBaseHeight(tile);
-                float canopyHeight = tile.getTextureRegion().getRegionHeight() - baseHeight;
-                float canopyWorldY = tileWorldY + baseHeight;
-
-                boolean actorInFront = player.getY() < canopyWorldY;
-                for (SlimeEnemy enemy : slimes) {
-                    if (enemy.getY() < canopyWorldY) {
-                        actorInFront = true;
-                        break;
-                    }
-                }
-                if (actorInFront) {
-                    TextureRegion full = tile.getTextureRegion();
-                    TextureRegion canopy = treeCanopyRegions.get(tile);
-                    if (canopy == null) {
-                        canopy = new TextureRegion(full, 0, (int) baseHeight,
-                                full.getRegionWidth(), (int) canopyHeight);
-                        treeCanopyRegions.put(tile, canopy);
-                    }
-                    batch.draw(canopy, tileWorldX, canopyWorldY);
-                }
-            }
-        }
-    }
-
     private void drawTreeTile(TiledMapTile tile, TiledMapTileLayer layer, int cellX, int cellY) {
         TextureRegion region = tile.getTextureRegion();
         float x = cellX * layer.getTileWidth() + layer.getOffsetX() + tile.getOffsetX();
@@ -1556,39 +1480,77 @@ public class FirstScreen implements Screen {
 
         List<RenderItem> items = new ArrayList<>();
 
-        items.add(new RenderItem(
-                player.getY(),
-                null,
-                null,
-                true,
-                false));
+        items.add(new RenderItem(player.getY(), null, true));
 
         for (SlimeEnemy currentSlime : slimes) {
-
-            items.add(new RenderItem(
-                    currentSlime.getY(),
-                    null,
-                    currentSlime,
-                    false,
-                    false));
+            items.add(new RenderItem(currentSlime.getY(), currentSlime, false));
         }
 
-        // Higher Y values are drawn first; lower Y values appear in front.
+        // The background layer already drew the complete trees. Add each matching
+        // foreground tree's canopy at the trunk/canopy boundary so it participates
+        // in the same back-to-front depth order as the player and enemies.
+        TiledMapTileLayer foreground =
+                (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
+
+        if (foreground != null) {
+            for (int x = 0; x < foreground.getWidth(); x++) {
+                for (int y = 0; y < foreground.getHeight(); y++) {
+                    TiledMapTileLayer.Cell cell = foreground.getCell(x, y);
+                    if (cell == null || cell.getTile() == null) continue;
+
+                    TiledMapTile tile = cell.getTile();
+                    if (!isTreeTile(tile)) continue;
+
+                    float tileWorldX = x * foreground.getTileWidth()
+                            + foreground.getOffsetX() + tile.getOffsetX();
+                    float tileWorldY = y * foreground.getTileHeight()
+                            + foreground.getOffsetY() + tile.getOffsetY();
+                    float canopyY = tileWorldY + getTreeBaseHeight(tile);
+
+                    items.add(new RenderItem(
+                            canopyY,
+                            tile,
+                            tileWorldX,
+                            canopyY));
+                }
+            }
+        }
+
+        // Higher Y values are behind; lower Y values are drawn in front.
+        // A canopy at its base height therefore covers actors behind the tree,
+        // while actors in front of the tree are drawn over the canopy.
         items.sort(
                 Comparator.comparingDouble(
                         (RenderItem item) -> item.y).reversed());
 
         for (RenderItem item : items) {
-
-            if (item.player) {
-
+            if (item.treeTile != null) {
+                drawTreeCanopy(item.treeTile, item.treeX, item.treeY);
+            } else if (item.player) {
                 player.render(batch);
-
             } else if (item.slime != null) {
-
                 item.slime.render(batch);
             }
         }
+    }
+
+    private void drawTreeCanopy(TiledMapTile tile, float x, float y) {
+        TextureRegion fullRegion = tile.getTextureRegion();
+        float baseHeight = getTreeBaseHeight(tile);
+        float canopyHeight = fullRegion.getRegionHeight() - baseHeight;
+
+        TextureRegion canopy = treeCanopyRegions.get(tile);
+        if (canopy == null) {
+            canopy = new TextureRegion(
+                    fullRegion,
+                    0,
+                    (int) baseHeight,
+                    fullRegion.getRegionWidth(),
+                    (int) canopyHeight);
+            treeCanopyRegions.put(tile, canopy);
+        }
+
+        batch.draw(canopy, x, y);
     }
 
     // Draw each complete tree behind actors first. The canopy is then
