@@ -1565,20 +1565,20 @@ public class FirstScreen implements Screen {
         drawTreeRegion(region, x, y, alpha);
     }
 
-    // Fade a tree only when the player overlaps it and is behind its trunk depth.
+    // Fade a tree when the player's ground position is horizontally over
+    // its footprint and the player is behind the trunk's collision depth.
+    // Do not require sprite-rectangle overlap: that fails when standing
+    // directly above the collision polygon near the top of the tree.
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
         TextureRegion region = tile.getTextureRegion();
         float treeRight = treeX + region.getRegionWidth();
-        float treeTop = treeY + region.getRegionHeight();
 
-        boolean overlapsTree = player.getX() - 24f < treeRight
-                && player.getX() + 24f > treeX
-                && player.getY() - 32f < treeTop
-                && player.getY() + 32f > treeY;
+        boolean overTreeFootprint = player.getX() >= treeX
+                && player.getX() <= treeRight;
 
         float playerDepthY = player.getY() - 32f;
         float treeDepthY = treeY + getTreeDepthOffset(tile);
-        return overlapsTree && playerDepthY > treeDepthY;
+        return overTreeFootprint && playerDepthY > treeDepthY;
     }
 
     // Preserve the batch's existing tint while applying temporary transparency.
