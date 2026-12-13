@@ -13,7 +13,10 @@ import com.badlogic.gdx.utils.XmlReader.Element;
  * TmxMapLoader variant that reads Tiled infinite-map CSV chunks.
  * Chunk coordinates are preserved in world space, including negative coordinates.
  */
-public class InfiniteTmxMapLoader extends TmxMapLoader {\n\n    private static final float WORLD_CENTER_X = 512f;\n    private static final float WORLD_CENTER_Y = 512f;
+public class InfiniteTmxMapLoader extends TmxMapLoader {
+
+    private static final float WORLD_CENTER_X = 512f;
+    private static final float WORLD_CENTER_Y = 512f;
 
     private int minChunkX;
     private int maxChunkX;
@@ -41,7 +44,9 @@ public class InfiniteTmxMapLoader extends TmxMapLoader {\n\n    private static f
 
         TiledMapTileLayer layer = new TiledMapTileLayer(width, height, tileWidth, tileHeight);
         loadBasicLayerInfo(layer, element);
-        // Center the converted finite layer bounds around the existing 512,512 spawn.\n        layer.setOffsetX(layer.getOffsetX() + WORLD_CENTER_X - width * tileWidth / 2f);\n        layer.setOffsetY(layer.getOffsetY() + WORLD_CENTER_Y - height * tileHeight / 2f);
+        // Center the converted finite layer bounds around the existing 512,512 spawn.
+        layer.setOffsetX(layer.getOffsetX() + WORLD_CENTER_X - width * tileWidth / 2f);
+        layer.setOffsetY(layer.getOffsetY() + WORLD_CENTER_Y - height * tileHeight / 2f);
 
         TiledMapTileSets tileSets = map.getTileSets();
         for (Element chunk : chunks) {
