@@ -84,9 +84,10 @@ public class MapCollision {
 
                 TiledMapTile tile = cell.getTile();
                 float tileX = x * tileWidth + layer.getRenderOffsetX() + tile.getOffsetX();
-                // Match OrthogonalTiledMapRenderer: Tiled's layer Y offset
-                // is downward-positive, so LibGDX negates it in world space.
-                float tileY = y * tileHeight - layer.getRenderOffsetY() + tile.getOffsetY();
+                // Tree sprites are drawn manually in FirstScreen using the
+                // layer's stored Y offset as a positive world-space value.
+                // Keep their collision geometry on that exact same origin.
+                float tileY = y * tileHeight + layer.getRenderOffsetY() + tile.getOffsetY();
 
                 for (MapObject shape : tile.getObjects()) {
                     if (shape instanceof PolygonMapObject) {
