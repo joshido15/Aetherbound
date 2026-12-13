@@ -293,10 +293,11 @@ public class FirstScreen implements Screen {
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
 
-        // Foreground tree tiles are drawn manually after actors for canopy depth.
+        // Keep both duplicate tree layers enabled. The foreground layer is also
+        // depth-sorted as complete, uncut tree sprites after the map is rendered.
         MapLayer foregroundTreeLayer = map.getLayers().get("Foreground_Objects");
         if (foregroundTreeLayer != null) {
-            foregroundTreeLayer.setVisible(false);
+            foregroundTreeLayer.setVisible(true);
         }
 
         mapRenderer.setView(camera);
@@ -1486,9 +1487,9 @@ public class FirstScreen implements Screen {
             items.add(new RenderItem(currentSlime.getY(), currentSlime, false));
         }
 
-        // The background layer already drew the complete trees. Add each matching
-        // foreground tree's canopy at the trunk/canopy boundary so it participates
-        // in the same back-to-front depth order as the player and enemies.
+        // The foreground layer contains the same complete tree placements as
+        // Background_Objects. Draw each full foreground tree at the bottom of
+        // its collision area so the entire tree moves in front of or behind actors.
         TiledMapTileLayer foreground =
                 (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
 
@@ -1505,27 +1506,27 @@ public class FirstScreen implements Screen {
                             + foreground.getOffsetX() + tile.getOffsetX();
                     float tileWorldY = y * foreground.getTileHeight()
                             + foreground.getOffsetY() + tile.getOffsetY();
-                    float canopyY = tileWorldY + getTreeBaseHeight(tile);
+                    float depthY = tileWorldY + getTreeDepthOffset(tile);
 
                     items.add(new RenderItem(
-                            canopyY,
+                            depthY,
                             tile,
                             tileWorldX,
-                            canopyY));
+                            tileWorldY));
                 }
             }
         }
 
-        // Higher Y values are behind; lower Y values are drawn in front.
-        // A canopy at its base height therefore covers actors behind the tree,
-        // while actors in front of the tree are drawn over the canopy.
+        // Larger world Y is farther behind. Sorting the complete foreground
+        // tree at the trunk's bottom edge makes the whole tree cover actors
+        // behind the collision area and lets actors in front draw over it.
         items.sort(
                 Comparator.comparingDouble(
                         (RenderItem item) -> item.y).reversed());
 
         for (RenderItem item : items) {
             if (item.treeTile != null) {
-                drawTreeCanopy(item.treeTile, item.treeX, item.treeY);
+                drawFullTree(item.treeTile, item.treeX, item.treeY);
             } else if (item.player) {
                 player.render(batch);
             } else if (item.slime != null) {
@@ -1534,23 +1535,31 @@ public class FirstScreen implements Screen {
         }
     }
 
-    private void drawTreeCanopy(TiledMapTile tile, float x, float y) {
-        TextureRegion fullRegion = tile.getTextureRegion();
-        float baseHeight = getTreeBaseHeight(tile);
-        float canopyHeight = fullRegion.getRegionHeight() - baseHeight;
+    private void drawFullTree(TiledMapTile tile, float x, float y) {
+        TextureRegion region = tile.getTextureRegion();
+        batch.draw(region, x, y, region.getRegionWidth(), region.getRegionHeight());
+    }
 
-        TextureRegion canopy = treeCanopyRegions.get(tile);
-        if (canopy == null) {
-            canopy = new TextureRegion(
-                    fullRegion,
-                    0,
-                    (int) baseHeight,
-                    fullRegion.getRegionWidth(),
-                    (int) canopyHeight);
-            treeCanopyRegions.put(tile, canopy);
+    // Returns the lowest world-space Y point of the tree's collision polygon,
+    // measured relative to the tile's bottom edge. Trees without collision
+    // polygons use the tile bottom as their depth anchor.
+    private float getTreeDepthOffset(TiledMapTile tile) {
+        float depthOffset = Float.POSITIVE_INFINITY;
+
+        for (MapObject collisionObject : tile.getObjects()) {
+            if (collisionObject instanceof PolygonMapObject) {
+                Polygon polygon = ((PolygonMapObject) collisionObject).getPolygon();
+                float[] vertices = polygon.getVertices();
+
+                for (int i = 1; i < vertices.length; i += 2) {
+                    depthOffset = Math.min(
+                            depthOffset,
+                            polygon.getY() - vertices[i]);
+                }
+            }
         }
 
-        batch.draw(canopy, x, y);
+        return depthOffset == Float.POSITIVE_INFINITY ? 0f : depthOffset;
     }
 
     // Draw each complete tree behind actors first. The canopy is then
