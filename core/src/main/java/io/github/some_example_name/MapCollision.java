@@ -9,6 +9,8 @@ import com.badlogic.gdx.maps.objects.EllipseMapObject;
 import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TiledMapTile;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.math.EarClippingTriangulator;
 import com.badlogic.gdx.math.Intersector;
@@ -37,273 +39,65 @@ public class MapCollision {
 
     private final EarClippingTriangulator triangulator = new EarClippingTriangulator();
 
-    public MapCollision(TiledMap map, String layerName) {
+    public MapCollision(TiledMap map, String... layerNames) {
+        boolean foundLayer = false;
 
-        MapLayer layer = map.getLayers().get(layerName);
+        for (String layerName : layerNames) {
+            MapLayer layer = map.getLayers().get(layerName);
+            if (layer == null) continue;
+            foundLayer = true;
 
-        if (layer == null) {
+            if (layer instanceof TiledMapTileLayer) {
+                processTileLayer((TiledMapTileLayer) layer);
+                continue;
+            }
+
+            MapObjects objects = layer.getObjects();
+            for (MapObject object : objects) {
+                if (object instanceof TiledMapTileMapObject) {
+                    processTileCollision((TiledMapTileMapObject) object);
+                } else if (object instanceof PolygonMapObject) {
+                    Polygon polygon = ((PolygonMapObject) object).getPolygon();
+                    addPolygon(polygon.getVertices(), polygon.getX(), polygon.getY());
+                } else if (object instanceof RectangleMapObject) {
+                    processRectangle((RectangleMapObject) object);
+                } else if (object instanceof EllipseMapObject) {
+                    processEllipse((EllipseMapObject) object);
+                }
+            }
+        }
+
+        if (!foundLayer) {
             throw new IllegalArgumentException(
-                    "Collision layer not found: " + layerName);
+                    "None of the collision layers were found: " + String.join(", ", layerNames));
         }
+    }
 
-        MapObjects objects = layer.getObjects();
+    private void processTileLayer(TiledMapTileLayer layer) {
+        float tileWidth = layer.getTileWidth();
+        float tileHeight = layer.getTileHeight();
 
-        for (MapObject object : objects) {
+        for (int x = 0; x < layer.getWidth(); x++) {
+            for (int y = 0; y < layer.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = layer.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
 
-            if (object instanceof TiledMapTileMapObject) {
+                TiledMapTile tile = cell.getTile();
+                float tileX = x * tileWidth + layer.getOffsetX() + tile.getOffsetX();
+                float tileY = y * tileHeight + layer.getOffsetY() + tile.getOffsetY();
 
-                processTileCollision((TiledMapTileMapObject) object);
-
-            } else if (object instanceof PolygonMapObject) {
-
-                Polygon polygon = ((PolygonMapObject) object).getPolygon();
-
-                addPolygon(
-                        polygon.getVertices(),
-                        polygon.getX(),
-                        polygon.getY());
-
-            } else if (object instanceof RectangleMapObject) {
-
-                processRectangle((RectangleMapObject) object);
-
-            } else if (object instanceof EllipseMapObject) {
-
-                processEllipse((EllipseMapObject) object);
+                for (MapObject shape : tile.getObjects()) {
+                    if (shape instanceof PolygonMapObject) {
+                        Polygon polygon = ((PolygonMapObject) shape).getPolygon();
+                        addPolygon(polygon.getVertices(),
+                                tileX + polygon.getX(), tileY + polygon.getY());
+                    } else if (shape instanceof RectangleMapObject) {
+                        processRectangle((RectangleMapObject) shape, tileX, tileY);
+                    } else if (shape instanceof EllipseMapObject) {
+                        processEllipse((EllipseMapObject) shape, tileX, tileY);
+                    }
+                }
             }
         }
     }
 
-    // TILE COLLISION
-
-    private void processTileCollision(TiledMapTileMapObject tileObject) {
-
-        MapObjects shapes = tileObject.getTile().getObjects();
-
-        float tileX = tileObject.getX();
-        float tileY = tileObject.getY();
-
-        for (MapObject shape : shapes) {
-
-            if (shape instanceof PolygonMapObject) {
-
-                Polygon polygon = ((PolygonMapObject) shape).getPolygon();
-
-                addPolygon(
-                        polygon.getVertices(),
-                        tileX + polygon.getX(),
-                        tileY + polygon.getY());
-
-            } else if (shape instanceof RectangleMapObject) {
-
-                processRectangle(
-                        (RectangleMapObject) shape,
-                        tileX,
-                        tileY);
-
-            } else if (shape instanceof EllipseMapObject) {
-
-                processEllipse(
-                        (EllipseMapObject) shape,
-                        tileX,
-                        tileY);
-            }
-        }
-    }
-
-    // RECTANGLE
-
-    private void processRectangle(RectangleMapObject object) {
-        processRectangle(object, 0f, 0f);
-    }
-
-    private void processRectangle(
-            RectangleMapObject object,
-            float offsetX,
-            float offsetY) {
-
-        float x = object.getRectangle().x + offsetX;
-        float y = object.getRectangle().y + offsetY;
-
-        float width = object.getRectangle().width;
-        float height = object.getRectangle().height;
-
-        float[] vertices = {
-                x, y,
-                x + width, y,
-                x + width, y + height,
-                x, y + height
-        };
-
-        addPolygon(vertices, 0f, 0f);
-    }
-
-    // ELLIPSE
-
-    private void processEllipse(EllipseMapObject object) {
-        processEllipse(object, 0f, 0f);
-    }
-
-    private void processEllipse(
-            EllipseMapObject object,
-            float offsetX,
-            float offsetY) {
-
-        float x = object.getEllipse().x + offsetX;
-        float y = object.getEllipse().y + offsetY;
-
-        float width = object.getEllipse().width;
-        float height = object.getEllipse().height;
-
-        float centerX = x + width / 2f;
-        float centerY = y + height / 2f;
-
-        float[] vertices = new float[ELLIPSE_SEGMENTS * 2];
-
-        for (int i = 0; i < ELLIPSE_SEGMENTS; i++) {
-
-            float angle = (float) (Math.PI * 2 * i / ELLIPSE_SEGMENTS);
-
-            vertices[i * 2] = centerX + (float) Math.cos(angle) * width / 2f;
-
-            vertices[i * 2 + 1] = centerY + (float) Math.sin(angle) * height / 2f;
-        }
-
-        addPolygon(vertices, 0f, 0f);
-    }
-
-    // POLYGON + TRIANGULATION
-
-    private void addPolygon(
-            float[] vertices,
-            float offsetX,
-            float offsetY) {
-
-        if (vertices == null || vertices.length < 6) {
-            return;
-        }
-
-        float[] worldVertices = vertices.clone();
-
-        for (int i = 0; i < worldVertices.length; i += 2) {
-
-            worldVertices[i] += offsetX;
-            worldVertices[i + 1] += offsetY;
-        }
-
-        Polygon outline = new Polygon(worldVertices.clone());
-        solidOutlines.add(outline);
-
-        ShortArray triangles = triangulator.computeTriangles(worldVertices);
-
-        for (int i = 0; i < triangles.size; i += 3) {
-
-            float[] triangleVertices = new float[6];
-
-            for (int j = 0; j < 3; j++) {
-
-                int vertexIndex = triangles.get(i + j) * 2;
-
-                triangleVertices[j * 2] = worldVertices[vertexIndex];
-
-                triangleVertices[j * 2 + 1] = worldVertices[vertexIndex + 1];
-            }
-
-            solidTriangles.add(new Polygon(triangleVertices));
-        }
-    }
-
-    // PLAYER COLLISION
-
-    public boolean canMoveTo(float playerX, float playerY) {
-
-        Polygon playerPolygon = getOvalPolygon(
-                playerX,
-                playerY + PLAYER_OVAL_OFFSET_Y,
-                PLAYER_OVAL_WIDTH,
-                PLAYER_OVAL_HEIGHT,
-                PLAYER_OVAL_SEGMENTS);
-
-        return isPositionClear(playerPolygon);
-    }
-
-    // SLIME COLLISION
-
-    public boolean canMoveSlimeTo(float slimeX, float slimeY) {
-
-        Polygon slimePolygon = getOvalPolygon(
-                slimeX,
-                slimeY + SLIME_OVAL_OFFSET_Y,
-                SLIME_OVAL_WIDTH,
-                SLIME_OVAL_HEIGHT,
-                PLAYER_OVAL_SEGMENTS);
-
-        return isPositionClear(slimePolygon);
-    }
-
-    private boolean isPositionClear(Polygon polygon) {
-
-        for (Polygon solid : solidTriangles) {
-
-            if (Intersector.overlapConvexPolygons(
-                    polygon,
-                    solid)) {
-
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private Polygon getOvalPolygon(
-            float centerX,
-            float centerY,
-            float width,
-            float height,
-            int segments) {
-
-        float radiusX = width / 2f;
-        float radiusY = height / 2f;
-
-        float[] vertices = new float[segments * 2];
-
-        for (int i = 0; i < segments; i++) {
-
-            float angle = (float) (Math.PI * 2 * i / segments);
-
-            vertices[i * 2] = centerX + (float) Math.cos(angle) * radiusX;
-
-            vertices[i * 2 + 1] = centerY + (float) Math.sin(angle) * radiusY;
-        }
-
-        return new Polygon(vertices);
-    }
-
-    // DEBUG DRAW
-
-    public void debugDraw(
-            ShapeRenderer renderer,
-            float playerX,
-            float playerY) {
-
-        renderer.setColor(1f, 0f, 0f, 1f);
-
-        for (Polygon outline : solidOutlines) {
-            renderer.polygon(outline.getTransformedVertices());
-        }
-
-        renderer.setColor(0f, 0.5f, 1f, 1f);
-
-        Polygon playerPolygon = getOvalPolygon(
-                playerX,
-                playerY + PLAYER_OVAL_OFFSET_Y,
-                PLAYER_OVAL_WIDTH,
-                PLAYER_OVAL_HEIGHT,
-                PLAYER_OVAL_SEGMENTS);
-
-        renderer.polygon(playerPolygon.getTransformedVertices());
-
-        renderer.setColor(1f, 1f, 1f, 1f);
-    }
-}
