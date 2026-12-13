@@ -140,17 +140,12 @@ public class MapCollision {
         }
     }
 
-    // Convert Tiled's downward-positive local polygon points to world Y.
-    // The TMX loader has already converted polygon.getY() to bottom-left origin space.
+    // TmxMapLoader already converts tile polygon points to LibGDX's
+    // y-up coordinate system and flips the polygon origin. Keep the local
+    // vertices unchanged; flipping them again displaces the collision shape.
     private void addTilePolygon(Polygon polygon, float tileX, float tileY) {
-        float[] vertices = polygon.getVertices().clone();
-
-        for (int i = 1; i < vertices.length; i += 2) {
-            vertices[i] = -vertices[i];
-        }
-
         addPolygon(
-                vertices,
+                polygon.getVertices(),
                 tileX + polygon.getX(),
                 tileY + polygon.getY());
     }
