@@ -348,9 +348,15 @@ public class FirstScreen implements Screen {
         fireUltimateDurationSound = Gdx.audio.newSound(
                 Gdx.files.internal("audio/skills/fire_ultimate/bomb_duration.wav"));
 
-        // Player
+        // Player spawns at the center of Tiled tile coordinate (8, -2).
         player = new Player();
-        player.setPosition(512f, 512f);
+        player.setPosition(Player.SPAWN_X, Player.SPAWN_Y);
+
+        // Start the camera directly on the player so the first frame is centered too.
+        cameraFollowX = player.getX();
+        cameraFollowY = player.getY();
+        camera.position.set(cameraFollowX, cameraFollowY, 0f);
+        camera.update();
 
         // Map collision
         mapCollision = new MapCollision(
