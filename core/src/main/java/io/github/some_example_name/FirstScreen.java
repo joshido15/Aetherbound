@@ -1623,36 +1623,33 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Tiled collision coordinates are measured down from the tile's top.
-    // Convert the upper edge of the collision polygon into a bottom-origin
-    // texture height, so the split follows the actual collision shape.
+    // TmxMapLoader already converts tile collision polygons to bottom-left
+    // coordinates. The highest collision vertex marks the top of the trunk.
     private float getTreeBaseHeight(TiledMapTile tile) {
 
         Float cachedHeight = treeBaseHeights.get(tile);
         if (cachedHeight != null) return cachedHeight;
 
         TextureRegion region = tile.getTextureRegion();
-        float imageHeight = region.getRegionHeight();
-        float collisionTop = imageHeight;
+        float baseHeight = 0f;
 
-        MapObjects collisionObjects = tile.getObjects();
-        for (MapObject collisionObject : collisionObjects) {
+        for (MapObject collisionObject : tile.getObjects()) {
             if (collisionObject instanceof PolygonMapObject) {
                 Polygon polygon = ((PolygonMapObject) collisionObject).getPolygon();
                 float[] vertices = polygon.getVertices();
 
                 for (int i = 1; i < vertices.length; i += 2) {
-                    collisionTop = Math.min(
-                            collisionTop,
+                    baseHeight = Math.max(
+                            baseHeight,
                             polygon.getY() + vertices[i]);
                 }
             }
         }
 
-        float baseHeight = MathUtils.clamp(
-                imageHeight - collisionTop,
+        baseHeight = MathUtils.clamp(
+                baseHeight,
                 1f,
-                imageHeight - 1f);
+                region.getRegionHeight() - 1f);
 
         treeBaseHeights.put(tile, baseHeight);
         return baseHeight;
