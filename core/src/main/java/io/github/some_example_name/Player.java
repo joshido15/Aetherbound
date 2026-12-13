@@ -60,6 +60,10 @@ public class Player {
     private static final float WORLD_WIDTH = 1024f;
     private static final float WORLD_HEIGHT = 1024f;
 
+    // World-space center of Tiled tile coordinate (8, -2), using the current map loader offsets.
+    public static final float SPAWN_X = 512f;
+    public static final float SPAWN_Y = 520f;
+
     // Collision settings retained from the original player class.
     private static final float COLLISION_WIDTH = 20f;
     private static final float COLLISION_HEIGHT = 14f;
@@ -187,8 +191,8 @@ public class Player {
     private float movementY;
 
     public Player() {
-        x = WORLD_WIDTH / 2f;
-        y = WORLD_HEIGHT / 2f;
+        x = SPAWN_X;
+        y = SPAWN_Y;
         loadAnimations();
         loadEffects();
     }
@@ -1134,8 +1138,8 @@ public class Player {
 
     public void resetPlayer() {
 
-        x = WORLD_WIDTH / 2f;
-        y = WORLD_HEIGHT / 2f;
+        x = SPAWN_X;
+        y = SPAWN_Y;
         direction = DOWN;
         health = MAX_HEALTH;
         mana = MAX_MANA;
