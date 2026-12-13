@@ -351,10 +351,11 @@ public class FirstScreen implements Screen {
         camera.update();
 
         // Map collision
+        // The foreground layer is an exact visual duplicate; collision
+        // geometry is loaded once from the background tree layer only.
         mapCollision = new MapCollision(
                 map,
-                "Background_Objects",
-                "Foreground_Objects");
+                "Background_Objects");
 
         player.setMapCollision(mapCollision);
 
