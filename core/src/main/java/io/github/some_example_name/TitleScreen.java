@@ -55,9 +55,9 @@ public class TitleScreen extends ScreenAdapter {
                 Texture.TextureFilter.Nearest);
 
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
-        uiHoverSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/UI_Menu/001_Hover_01.wav"));
-        uiConfirmSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/UI_Menu/013_Confirm_03.wav"));
-        uiDeclineSound = Gdx.audio.newSound(Gdx.files.internal("Sounds/UI_Menu/029_Decline_09.wav"));
+        uiHoverSound = loadSoundSafely("Sounds/UI_Menu/001_Hover_01.wav");
+        uiConfirmSound = loadSoundSafely("Sounds/UI_Menu/013_Confirm_03.wav");
+        uiDeclineSound = loadSoundSafely("Sounds/UI_Menu/029_Decline_09.wav");
         stage = new Stage(new FitViewport(SCREEN_WIDTH, SCREEN_HEIGHT));
 
         // The generated background already contains the AETHERBOUND logo.
@@ -77,6 +77,16 @@ public class TitleScreen extends ScreenAdapter {
 
         previousInputProcessor = Gdx.input.getInputProcessor();
         Gdx.input.setInputProcessor(stage);
+    }
+
+    // Unsupported WAV bit depths should not prevent the game from starting.
+    private Sound loadSoundSafely(String path) {
+        try {
+            return Gdx.audio.newSound(Gdx.files.internal(path));
+        } catch (com.badlogic.gdx.utils.GdxRuntimeException ex) {
+            Gdx.app.error("Audio", "Skipping unsupported sound: " + path, ex);
+            return null;
+        }
     }
 
     private void createMenu() {
