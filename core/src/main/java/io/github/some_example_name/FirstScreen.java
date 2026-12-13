@@ -1515,7 +1515,7 @@ public class FirstScreen implements Screen {
                     float tileWorldX = x * treeSource.getTileWidth()
                             + treeSource.getRenderOffsetX() + tile.getOffsetX();
                     float tileWorldY = y * treeSource.getTileHeight()
-                            - treeSource.getRenderOffsetY() + tile.getOffsetY();
+                            + treeSource.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTreeDepthOffset(tile);
 
                     items.add(new RenderItem(
