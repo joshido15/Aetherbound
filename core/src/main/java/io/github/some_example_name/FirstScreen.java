@@ -585,10 +585,10 @@ public class FirstScreen implements Screen {
             updateSlimes(worldDelta);
 
             // Play each ultimate sound exactly when its animation phase begins.
-            if (player.consumeFireUltimateInitialSoundEvent()) {
+            if (player.consumeFireUltimateInitialSoundEvent() && fireUltimateInitialSound != null) {
                 fireUltimateInitialSound.play(Math.min(1f, playerVolumeSlider.getValue() * 1.5f), getRandomSfxPitch(), 0f);
             }
-            if (player.consumeFireUltimateDurationSoundEvent()) {
+            if (player.consumeFireUltimateDurationSoundEvent() && fireUltimateDurationSound != null) {
                 if (fireUltimateDurationSoundId != -1L) {
                     fireUltimateDurationSound.stop(fireUltimateDurationSoundId);
                 }
