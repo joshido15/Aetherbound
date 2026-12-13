@@ -84,7 +84,9 @@ public class MapCollision {
 
                 TiledMapTile tile = cell.getTile();
                 float tileX = x * tileWidth + layer.getRenderOffsetX() + tile.getOffsetX();
-                float tileY = y * tileHeight + layer.getRenderOffsetY() + tile.getOffsetY();
+                // Match OrthogonalTiledMapRenderer: Tiled's layer Y offset
+                // is downward-positive, so LibGDX negates it in world space.
+                float tileY = y * tileHeight - layer.getRenderOffsetY() + tile.getOffsetY();
 
                 for (MapObject shape : tile.getObjects()) {
                     if (shape instanceof PolygonMapObject) {
