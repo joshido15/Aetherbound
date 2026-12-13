@@ -1564,7 +1564,7 @@ public class FirstScreen implements Screen {
                 for (int i = 1; i < vertices.length; i += 2) {
                     depthOffset = Math.min(
                             depthOffset,
-                            polygon.getY() - vertices[i]);
+                            polygon.getY() + vertices[i]);
                 }
             }
         }
