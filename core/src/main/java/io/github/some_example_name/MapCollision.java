@@ -83,8 +83,8 @@ public class MapCollision {
                 if (cell == null || cell.getTile() == null) continue;
 
                 TiledMapTile tile = cell.getTile();
-                float tileX = x * tileWidth + layer.getOffsetX() + tile.getOffsetX();
-                float tileY = y * tileHeight + layer.getOffsetY() + tile.getOffsetY();
+                float tileX = x * tileWidth + layer.getRenderOffsetX() + tile.getOffsetX();
+                float tileY = y * tileHeight + layer.getRenderOffsetY() + tile.getOffsetY();
 
                 for (MapObject shape : tile.getObjects()) {
                     if (shape instanceof PolygonMapObject) {
