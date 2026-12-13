@@ -118,7 +118,7 @@ public class FirstScreen implements Screen {
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
     private float slimeSpawnTimer;
-    private boolean autoEnemySpawning = true;
+    private boolean autoEnemySpawning = false;
     private float respawnTimer;
 
     // Targeting and cinematic state for the Q-key ultimate.
@@ -358,8 +358,7 @@ public class FirstScreen implements Screen {
 
         player.setMapCollision(mapCollision);
 
-        // Start with one randomly selected slime variant; later spawns are randomized too.
-        spawnSlimeAt(650f, 512f);
+        // Start with no enemies. Automatic spawning is disabled by default.
 
         // Temporary audio controls.
         createAudioControls();
