@@ -15,8 +15,8 @@ import com.badlogic.gdx.utils.XmlReader.Element;
  */
 public class InfiniteTmxMapLoader extends TmxMapLoader {
 
-    private static final float WORLD_CENTER_X = 512f;
-    private static final float WORLD_CENTER_Y = 512f;
+    private static final float WORLD_CENTER_X = 504f;
+    private static final float WORLD_CENTER_Y = 496f;
 
     private int minChunkX;
     private int maxChunkX;
