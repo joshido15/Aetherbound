@@ -1549,11 +1549,104 @@ public class FirstScreen implements Screen {
                 item.slime.render(batch);
             }
         }
+
+        // Re-draw only the canopy pixels over actors whose sprites overlap them.
+        // This lets leaves cover an actor beside the trunk without changing
+        // the trunk collision shape or its depth-sorting anchor.
+        renderTreeCanopiesOverlappingActors(treeSource);
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
         TextureRegion region = tile.getTextureRegion();
         batch.draw(region, x, y, region.getRegionWidth(), region.getRegionHeight());
+    }
+
+    // Draw the upper, non-collision canopy over actors only when their
+    // sprite bounds overlap the canopy. The trunk remains depth-sorted normally.
+    private void renderTreeCanopiesOverlappingActors(TiledMapTileLayer treeSource) {
+        if (treeSource == null) return;
+
+        for (int x = 0; x < treeSource.getWidth(); x++) {
+            for (int y = 0; y < treeSource.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
+
+                TiledMapTile tile = cell.getTile();
+                if (!isTreeTile(tile)) continue;
+
+                TextureRegion fullRegion = tile.getTextureRegion();
+                float canopyBottom = getTreeCanopyStartHeight(tile);
+                if (canopyBottom < 0f) continue;
+
+                float treeX = x * treeSource.getTileWidth()
+                        + treeSource.getRenderOffsetX() + tile.getOffsetX();
+                float treeY = y * treeSource.getTileHeight()
+                        + treeSource.getRenderOffsetY() + tile.getOffsetY();
+                float canopyY = treeY + canopyBottom;
+                float canopyHeight = fullRegion.getRegionHeight() - canopyBottom;
+                float treeRight = treeX + fullRegion.getRegionWidth();
+                float canopyTop = canopyY + canopyHeight;
+
+                TextureRegion canopy = new TextureRegion(
+                        fullRegion,
+                        0,
+                        MathUtils.floor(canopyBottom),
+                        fullRegion.getRegionWidth(),
+                        Math.max(1, MathUtils.floor(canopyHeight)));
+
+                if (actorOverlapsCanopy(
+                        player.getX() - 24f,
+                        player.getX() + 24f,
+                        player.getY() - 32f,
+                        player.getY() + 32f,
+                        treeX, treeRight, canopyY, canopyTop)) {
+                    batch.draw(canopy, treeX, canopyY);
+                }
+
+                for (SlimeEnemy actor : slimes) {
+                    if (actorOverlapsCanopy(
+                            actor.getX() - 32f,
+                            actor.getX() + 32f,
+                            actor.getY() - 32f,
+                            actor.getY() + 32f,
+                            treeX, treeRight, canopyY, canopyTop)) {
+                        batch.draw(canopy, treeX, canopyY);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean actorOverlapsCanopy(
+            float actorLeft, float actorRight,
+            float actorBottom, float actorTop,
+            float treeLeft, float treeRight,
+            float canopyBottom, float canopyTop) {
+        return actorLeft < treeRight
+                && actorRight > treeLeft
+                && actorBottom < canopyTop
+                && actorTop > canopyBottom;
+    }
+
+    // Returns the canopy's lower edge from the highest collision-polygon point.
+    // A tree without a trunk polygon keeps its normal whole-tree depth sorting.
+    private float getTreeCanopyStartHeight(TiledMapTile tile) {
+        float highestPoint = Float.NEGATIVE_INFINITY;
+
+        for (MapObject collisionObject : tile.getObjects()) {
+            if (collisionObject instanceof PolygonMapObject) {
+                Polygon polygon = ((PolygonMapObject) collisionObject).getPolygon();
+                float[] vertices = polygon.getVertices();
+
+                for (int i = 1; i < vertices.length; i += 2) {
+                    highestPoint = Math.max(
+                            highestPoint,
+                            polygon.getY() + vertices[i]);
+                }
+            }
+        }
+
+        return highestPoint == Float.NEGATIVE_INFINITY ? -1f : highestPoint;
     }
 
     // Returns the lowest world-space Y point of the tree's collision polygon,
