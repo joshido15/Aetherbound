@@ -90,12 +90,10 @@ public class MapCollision {
                     if (shape instanceof PolygonMapObject) {
                         Polygon polygon = ((PolygonMapObject) shape).getPolygon();
 
-                        // TmxMapLoader already converts tile-object polygon coordinates
-                        // to libGDX's bottom-left coordinate system. Do not flip them again.
-                        addPolygon(
-                                polygon.getVertices(),
-                                tileX + polygon.getX(),
-                                tileY + polygon.getY());
+                        // TmxMapLoader flips the polygon object's origin Y, but leaves
+                        // its local polygon points in Tiled's downward-positive coordinates.
+                        // Negate local Y while keeping the already-converted object origin.
+                        addTilePolygon(polygon, tileX, tileY);
                     } else if (shape instanceof RectangleMapObject) {
                         processRectangle((RectangleMapObject) shape, tileX, tileY);
                     } else if (shape instanceof EllipseMapObject) {
@@ -121,10 +119,7 @@ public class MapCollision {
 
                 Polygon polygon = ((PolygonMapObject) shape).getPolygon();
 
-                addPolygon(
-                        polygon.getVertices(),
-                        tileX + polygon.getX(),
-                        tileY + polygon.getY());
+                addTilePolygon(polygon, tileX, tileY);
 
             } else if (shape instanceof RectangleMapObject) {
 
@@ -141,6 +136,21 @@ public class MapCollision {
                         tileY);
             }
         }
+    }
+
+    // Convert Tiled's downward-positive local polygon points to world Y.
+    // The TMX loader has already converted polygon.getY() to bottom-left origin space.
+    private void addTilePolygon(Polygon polygon, float tileX, float tileY) {
+        float[] vertices = polygon.getVertices().clone();
+
+        for (int i = 1; i < vertices.length; i += 2) {
+            vertices[i] = -vertices[i];
+        }
+
+        addPolygon(
+                vertices,
+                tileX + polygon.getX(),
+                tileY + polygon.getY());
     }
 
     // RECTANGLE
