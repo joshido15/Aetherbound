@@ -1565,38 +1565,25 @@ public class FirstScreen implements Screen {
         drawTreeRegion(region, x, y, alpha);
     }
 
-    // Fade only when the player's ground collision point overlaps the
-    // tree's actual Tiled trunk polygon and is behind its depth anchor.
+    // Fade only when the player's feet point is inside the tree's drawn
+    // image bounds and is behind the tree's depth anchor.
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
-        float collisionLeft = Float.POSITIVE_INFINITY;
-        float collisionRight = Float.NEGATIVE_INFINITY;
-        boolean hasPolygon = false;
+        TextureRegion region = tile.getTextureRegion();
+        if (region == null) return false;
 
-        for (MapObject collisionObject : tile.getObjects()) {
-            if (!(collisionObject instanceof PolygonMapObject)) continue;
+        // Use one point at the player's feet: no expanded player or collision bounds.
+        float playerFeetX = player.getX();
+        float playerFeetY = player.getY() - 10f;
 
-            Polygon polygon = ((PolygonMapObject) collisionObject).getPolygon();
-            float[] vertices = polygon.getVertices();
-            for (int i = 0; i < vertices.length; i += 2) {
-                float worldX = treeX + polygon.getX() + vertices[i];
-                collisionLeft = Math.min(collisionLeft, worldX);
-                collisionRight = Math.max(collisionRight, worldX);
-                hasPolygon = true;
-            }
-        }
+        // Match the exact rectangle passed to batch.draw(region, treeX, treeY).
+        boolean feetInsideDrawnObject =
+                playerFeetX >= treeX
+                && playerFeetX <= treeX + region.getRegionWidth()
+                && playerFeetY >= treeY
+                && playerFeetY <= treeY + region.getRegionHeight();
 
-        if (!hasPolygon) return false;
-
-        // Match the player's narrow ground collision width, not the sprite width.
-        float playerLeft = player.getX() - 4.5f;
-        float playerRight = player.getX() + 4.5f;
-        boolean overlapsTrunk = playerLeft < collisionRight
-                && playerRight > collisionLeft;
-
-        // Player collision oval is centered 5px below its position and is 10px tall.
-        float playerGroundY = player.getY() - 10f;
         float treeDepthY = treeY + getTreeDepthOffset(tile);
-        return overlapsTrunk && playerGroundY > treeDepthY;
+        return feetInsideDrawnObject && playerFeetY > treeDepthY;
     }
 
     // Preserve the batch's existing tint while applying temporary transparency.
