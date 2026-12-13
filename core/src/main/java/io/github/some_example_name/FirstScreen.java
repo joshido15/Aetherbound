@@ -293,11 +293,12 @@ public class FirstScreen implements Screen {
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
 
-        // Keep both duplicate tree layers enabled. The foreground layer is also
-        // depth-sorted as complete, uncut tree sprites after the map is rendered.
+        // Background_Objects is rendered by the map renderer. Hide the duplicate
+        // foreground layer there because its complete trees are drawn manually
+        // in renderDepthSortedObjects(), using the same render offsets as Tiled.
         MapLayer foregroundTreeLayer = map.getLayers().get("Foreground_Objects");
         if (foregroundTreeLayer != null) {
-            foregroundTreeLayer.setVisible(true);
+            foregroundTreeLayer.setVisible(false);
         }
 
         mapRenderer.setView(camera);
@@ -1502,10 +1503,12 @@ public class FirstScreen implements Screen {
                     TiledMapTile tile = cell.getTile();
                     if (!isTreeTile(tile)) continue;
 
+                    // Match OrthogonalTiledMapRenderer exactly: layer render
+                    // offsets (including Tiled's inverted Y offset), then tile offsets.
                     float tileWorldX = x * foreground.getTileWidth()
-                            + foreground.getOffsetX() + tile.getOffsetX();
+                            + foreground.getRenderOffsetX() + tile.getOffsetX();
                     float tileWorldY = y * foreground.getTileHeight()
-                            + foreground.getOffsetY() + tile.getOffsetY();
+                            - foreground.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTreeDepthOffset(tile);
 
                     items.add(new RenderItem(
