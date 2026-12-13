@@ -1582,7 +1582,9 @@ public class FirstScreen implements Screen {
                         + treeSource.getRenderOffsetX() + tile.getOffsetX();
                 float treeY = y * treeSource.getTileHeight()
                         + treeSource.getRenderOffsetY() + tile.getOffsetY();
-                float canopyY = treeY + canopyBottom;
+                // Raise the foreground canopy overlay by one pixel to align
+                // it with the background tree artwork.
+                float canopyY = treeY + canopyBottom + 1f;
                 float canopyHeight = fullRegion.getRegionHeight() - canopyBottom;
                 float treeRight = treeX + fullRegion.getRegionWidth();
                 float canopyTop = canopyY + canopyHeight;
