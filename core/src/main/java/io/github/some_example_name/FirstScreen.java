@@ -311,42 +311,25 @@ public class FirstScreen implements Screen {
         backgroundMusic.play();
 
         // Load the Slime1 sound effects for this test.
-        slimeAttackSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Enemy/enemy_slime_attack.wav"));
-        slimeMoveSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Enemy/enemy_slime_move.wav"));
-        enemyHitSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Player_Movement/61_Hit_03.wav"));
-        playerLandingSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Player_Movement/45_Landing_01.wav"));
-        fireboltImpactSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Atk_Magic/04_Fire_explosion_04_medium.wav"));
-        uiHoverSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/UI_Menu/001_Hover_01.wav"));
-        uiConfirmSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/UI_Menu/013_Confirm_03.wav"));
-        uiDeclineSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/UI_Menu/029_Decline_09.wav"));
-        uiDeniedSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/UI_Menu/033_Denied_03.wav"));
-        uiPauseSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/UI_Menu/092_Pause_04.wav"));
-        uiUnpauseSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/UI_Menu/098_Unpause_04.wav"));
+        slimeAttackSound = loadSoundSafely("Sounds/Enemy/enemy_slime_attack.wav");
+        slimeMoveSound = loadSoundSafely("Sounds/Enemy/enemy_slime_move.wav");
+        enemyHitSound = loadSoundSafely("Sounds/Player_Movement/61_Hit_03.wav");
+        playerLandingSound = loadSoundSafely("Sounds/Player_Movement/45_Landing_01.wav");
+        fireboltImpactSound = loadSoundSafely("Sounds/Atk_Magic/04_Fire_explosion_04_medium.wav");
+        uiHoverSound = loadSoundSafely("Sounds/UI_Menu/001_Hover_01.wav");
+        uiConfirmSound = loadSoundSafely("Sounds/UI_Menu/013_Confirm_03.wav");
+        uiDeclineSound = loadSoundSafely("Sounds/UI_Menu/029_Decline_09.wav");
+        uiDeniedSound = loadSoundSafely("Sounds/UI_Menu/033_Denied_03.wav");
+        uiPauseSound = loadSoundSafely("Sounds/UI_Menu/092_Pause_04.wav");
+        uiUnpauseSound = loadSoundSafely("Sounds/UI_Menu/098_Unpause_04.wav");
 
         // Load the player sound effects already provided in assets/Sounds.
-        playerAttackSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/player_attack.wav"));
-        playerDashSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Player_Movement/30_Jump_03.wav"));
-        playerJumpSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Player_Movement/30_Jump_03.wav"));
-        playerMoveSound = Gdx.audio.newSound(
-                Gdx.files.internal("Sounds/Player_Movement/03_Step_grass_03.wav"));
-        fireUltimateInitialSound = Gdx.audio.newSound(
-                Gdx.files.internal("audio/skills/fire_ultimate/explosion_initial.wav"));
-        fireUltimateDurationSound = Gdx.audio.newSound(
-                Gdx.files.internal("audio/skills/fire_ultimate/bomb_duration.wav"));
+        playerAttackSound = loadSoundSafely("Sounds/player_attack.wav");
+        playerDashSound = loadSoundSafely("Sounds/Player_Movement/30_Jump_03.wav");
+        playerJumpSound = loadSoundSafely("Sounds/Player_Movement/30_Jump_03.wav");
+        playerMoveSound = loadSoundSafely("Sounds/Player_Movement/03_Step_grass_03.wav");
+        fireUltimateInitialSound = loadSoundSafely("audio/skills/fire_ultimate/explosion_initial.wav");
+        fireUltimateDurationSound = loadSoundSafely("audio/skills/fire_ultimate/bomb_duration.wav");
 
         // Player spawns at the center of Tiled tile coordinate (8, -2).
         player = new Player();
@@ -1738,6 +1721,16 @@ public class FirstScreen implements Screen {
                 1f,
                 1f,
                 tileObject.getRotation());
+    }
+
+    // Unsupported WAV bit depths should not prevent gameplay from starting.
+    private Sound loadSoundSafely(String path) {
+        try {
+            return Gdx.audio.newSound(Gdx.files.internal(path));
+        } catch (com.badlogic.gdx.utils.GdxRuntimeException ex) {
+            Gdx.app.error("Audio", "Skipping unsupported sound: " + path, ex);
+            return null;
+        }
     }
 
     @Override
