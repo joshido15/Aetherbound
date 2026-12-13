@@ -1589,10 +1589,13 @@ public class FirstScreen implements Screen {
 
                 TextureRegion canopy = treeCanopyRegions.get(tile);
                 if (canopy == null) {
+                    // TextureRegion's source Y is measured from the texture's top.
+                    // The canopy is the upper slice, so crop from source Y = 0;
+                    // its world position remains treeY + canopyBottom.
                     canopy = new TextureRegion(
                             fullRegion,
                             0,
-                            MathUtils.floor(canopyBottom),
+                            0,
                             fullRegion.getRegionWidth(),
                             Math.max(1, MathUtils.floor(canopyHeight)));
                     treeCanopyRegions.put(tile, canopy);
