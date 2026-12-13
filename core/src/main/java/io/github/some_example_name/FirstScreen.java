@@ -1565,20 +1565,38 @@ public class FirstScreen implements Screen {
         drawTreeRegion(region, x, y, alpha);
     }
 
-    // Fade a tree when the player's ground position is horizontally over
-    // its footprint and the player is behind the trunk's collision depth.
-    // Do not require sprite-rectangle overlap: that fails when standing
-    // directly above the collision polygon near the top of the tree.
+    // Fade only when the player's ground collision point overlaps the
+    // tree's actual Tiled trunk polygon and is behind its depth anchor.
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
-        TextureRegion region = tile.getTextureRegion();
-        float treeRight = treeX + region.getRegionWidth();
+        float collisionLeft = Float.POSITIVE_INFINITY;
+        float collisionRight = Float.NEGATIVE_INFINITY;
+        boolean hasPolygon = false;
 
-        boolean overTreeFootprint = player.getX() >= treeX
-                && player.getX() <= treeRight;
+        for (MapObject collisionObject : tile.getObjects()) {
+            if (!(collisionObject instanceof PolygonMapObject)) continue;
 
-        float playerDepthY = player.getY() - 32f;
+            Polygon polygon = ((PolygonMapObject) collisionObject).getPolygon();
+            float[] vertices = polygon.getVertices();
+            for (int i = 0; i < vertices.length; i += 2) {
+                float worldX = treeX + polygon.getX() + vertices[i];
+                collisionLeft = Math.min(collisionLeft, worldX);
+                collisionRight = Math.max(collisionRight, worldX);
+                hasPolygon = true;
+            }
+        }
+
+        if (!hasPolygon) return false;
+
+        // Match the player's narrow ground collision width, not the sprite width.
+        float playerLeft = player.getX() - 4.5f;
+        float playerRight = player.getX() + 4.5f;
+        boolean overlapsTrunk = playerLeft < collisionRight
+                && playerRight > collisionLeft;
+
+        // Player collision oval is centered 5px below its position and is 10px tall.
+        float playerGroundY = player.getY() - 10f;
         float treeDepthY = treeY + getTreeDepthOffset(tile);
-        return overTreeFootprint && playerDepthY > treeDepthY;
+        return overlapsTrunk && playerGroundY > treeDepthY;
     }
 
     // Preserve the batch's existing tint while applying temporary transparency.
