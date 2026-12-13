@@ -293,9 +293,16 @@ public class FirstScreen implements Screen {
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
 
-        // Background_Objects is rendered by the map renderer. Hide the duplicate
-        // foreground layer there because its complete trees are drawn manually
-        // in renderDepthSortedObjects(), using the same render offsets as Tiled.
+        // Both Tiled tree layers contain matching copies of the same trees.
+        // Hide both from the normal map pass so the same tree is never drawn
+        // once by the map renderer and a second time at a separately calculated
+        // position. renderDepthSortedObjects() draws one complete tree per cell
+        // from Background_Objects, depth-sorted with the player and enemies.
+        MapLayer backgroundTreeLayer = map.getLayers().get("Background_Objects");
+        if (backgroundTreeLayer != null) {
+            backgroundTreeLayer.setVisible(false);
+        }
+
         MapLayer foregroundTreeLayer = map.getLayers().get("Foreground_Objects");
         if (foregroundTreeLayer != null) {
             foregroundTreeLayer.setVisible(false);
