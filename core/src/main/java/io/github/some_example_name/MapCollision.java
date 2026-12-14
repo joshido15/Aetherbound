@@ -36,6 +36,7 @@ public class MapCollision {
     private static final float SLIME_OVAL_HEIGHT = 12f;
     private static final float SLIME_OVAL_OFFSET_Y = -26f;
 
+    private final TiledMap map;
     private final List<Polygon> solidTriangles = new ArrayList<>();
     private final List<Polygon> solidOutlines = new ArrayList<>();
     private final Map<Polygon, String> triangleLayers = new IdentityHashMap<>();
@@ -44,6 +45,7 @@ public class MapCollision {
     private final EarClippingTriangulator triangulator = new EarClippingTriangulator();
 
     public MapCollision(TiledMap map, String... layerNames) {
+        this.map = map;
         boolean foundLayer = false;
 
         for (String layerName : layerNames) {
@@ -322,6 +324,29 @@ public class MapCollision {
                 triangleLayers.put(triangle, currentLayerName);
             }
         }
+    }
+
+    // Returns whether a terrain layer has a tile beneath this world position.
+    // The player's collision-center Y is supplied by Player.
+    public boolean hasTerrainAt(String layerName, float worldX, float worldY) {
+        MapLayer mapLayer = map.getLayers().get(layerName);
+        if (!(mapLayer instanceof TiledMapTileLayer)) {
+            return false;
+        }
+
+        TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
+        int cellX = (int) Math.floor(
+                (worldX - layer.getRenderOffsetX()) / layer.getTileWidth());
+        int cellY = (int) Math.floor(
+                (worldY + layer.getRenderOffsetY()) / layer.getTileHeight());
+
+        if (cellX < 0 || cellY < 0
+                || cellX >= layer.getWidth() || cellY >= layer.getHeight()) {
+            return false;
+        }
+
+        TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+        return cell != null && cell.getTile() != null;
     }
 
     // PLAYER COLLISION
