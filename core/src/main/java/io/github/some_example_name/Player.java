@@ -820,18 +820,18 @@ public class Player {
 
                 float targetX = x + stepX;
 
-                String ignoredLayer = canCrossElevation
-                        ? findElevationLayerToCross(targetX, y)
-                        : null;
+                boolean crossingOneShape = canCrossElevation
+                        && mapCollision.canMoveToIgnoringOneElevationShape(targetX, y);
 
-                if (ignoredLayer == null) {
-                    ignoredLayer = findElevationLayerToDrop(x, y, targetX, y);
-                }
-
-                if (mapCollision.canMoveToIgnoringLayer(targetX, y, ignoredLayer)) {
+                if (crossingOneShape) {
                     x = targetX;
                 } else {
-                    x = findSafePosition(x, y, stepX, true, ignoredLayer);
+                    String ignoredLayer = findElevationLayerToDrop(x, y, targetX, y);
+                    if (mapCollision.canMoveToIgnoringLayer(targetX, y, ignoredLayer)) {
+                        x = targetX;
+                    } else {
+                        x = findSafePosition(x, y, stepX, true, ignoredLayer);
+                    }
                 }
             }
 
@@ -840,18 +840,18 @@ public class Player {
 
                 float targetY = y + stepY;
 
-                String ignoredLayer = canCrossElevation
-                        ? findElevationLayerToCross(x, targetY)
-                        : null;
+                boolean crossingOneShape = canCrossElevation
+                        && mapCollision.canMoveToIgnoringOneElevationShape(x, targetY);
 
-                if (ignoredLayer == null) {
-                    ignoredLayer = findElevationLayerToDrop(x, y, x, targetY);
-                }
-
-                if (mapCollision.canMoveToIgnoringLayer(x, targetY, ignoredLayer)) {
+                if (crossingOneShape) {
                     y = targetY;
                 } else {
-                    y = findSafePosition(x, y, stepY, false, ignoredLayer);
+                    String ignoredLayer = findElevationLayerToDrop(x, y, x, targetY);
+                    if (mapCollision.canMoveToIgnoringLayer(x, targetY, ignoredLayer)) {
+                        y = targetY;
+                    } else {
+                        y = findSafePosition(x, y, stepY, false, ignoredLayer);
+                    }
                 }
             }
         }
@@ -950,29 +950,6 @@ public class Player {
                 if (mapCollision.hasTerrainAt(lowerLayer, targetX, targetY)) {
                     return currentLayer;
                 }
-            }
-        }
-
-        return null;
-    }
-
-    // Find which single elevated terrain layer blocks this step. Only that
-    // layer is temporarily ignored while jumping; object collisions and all
-    // other terrain layers continue to be checked normally.
-    private String findElevationLayerToCross(float targetX, float targetY) {
-        if (mapCollision == null || mapCollision.canMoveTo(targetX, targetY)) {
-            return null;
-        }
-
-        String[] elevationLayers = {
-                "2ndLayer_Land",
-                "3rdLayer_Land",
-                "4rthLayer_Land"
-        };
-
-        for (String layerName : elevationLayers) {
-            if (mapCollision.canMoveToIgnoringLayer(targetX, targetY, layerName)) {
-                return layerName;
             }
         }
 
