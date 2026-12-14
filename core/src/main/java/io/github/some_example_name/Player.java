@@ -835,9 +835,11 @@ public class Player {
 
             // Restore each temporarily disabled terrain shape after the
             // player has moved beyond its local area.
-            temporarilyDisabledElevationShapes.removeIf(shape ->
-                    !mapCollision.isElevationShapeNear(
-                            x, y, shape, APEX_COLLISION_CLEAR_RADIUS));
+            // Refresh the local set with one map scan instead of scanning
+            // every collision shape once for each temporarily disabled shape.
+            temporarilyDisabledElevationShapes.retainAll(
+                    mapCollision.getNearbyElevationShapes(
+                            x, y, APEX_COLLISION_CLEAR_RADIUS));
 
             // Resolve horizontal movement first.
             if (Math.abs(stepX) > 0.0001f) {
