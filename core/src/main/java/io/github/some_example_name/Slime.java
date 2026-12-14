@@ -339,6 +339,12 @@ public class Slime implements SlimeEnemy {
         return dead;
     }
 
+    // Expose the AI movement state so directional enemy sprites can face
+    // their actual movement target instead of always tracking the player.
+    public boolean isChasing() {
+        return chasing;
+    }
+
     // Used by FirstScreen to play the attack sound only when an attack begins.
     public boolean isAttacking() {
         return attacking;
