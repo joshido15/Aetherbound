@@ -104,6 +104,8 @@ public class PlantEnemy extends Slime {
         if (delta <= 0f) return;
         animationTime += Math.min(delta, 0.05f);
 
+        float dx = player.getX() - getX();
+        float dy = player.getY() - getY();
         float movedX = getX() - previousX;
         float movedY = getY() - previousY;
         boolean moving = movedX * movedX + movedY * movedY > 0.01f;
@@ -113,8 +115,6 @@ public class PlantEnemy extends Slime {
         // their last facing direction.
         if (!isDead() && !isAttacking()) {
             if (isChasing()) {
-                float dx = player.getX() - getX();
-                float dy = player.getY() - getY();
                 updateDirection(dx, dy);
             } else if (moving) {
                 updateDirection(movedX, movedY);
