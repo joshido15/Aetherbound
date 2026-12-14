@@ -291,7 +291,7 @@ public class FirstScreen implements Screen {
 
         // Load the updated Tiled map, including its infinite-map chunks.
         map = new InfiniteTmxMapLoader()
-                .load("Maps/Map_test/Tiled_files/Base.tmx");
+                .load("Maps/Map_test/Base.tmx");
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
 
