@@ -40,6 +40,8 @@ public class MapCollision {
     private final List<Polygon> solidTriangles = new ArrayList<>();
     private final List<Polygon> solidOutlines = new ArrayList<>();
     private final Map<Polygon, String> triangleLayers = new IdentityHashMap<>();
+    // Triangles created from the same Tiled collision shape share one outline identity.
+    private final Map<Polygon, Polygon> triangleShapes = new IdentityHashMap<>();
     private String currentLayerName;
 
     private final EarClippingTriangulator triangulator = new EarClippingTriangulator();
@@ -320,6 +322,7 @@ public class MapCollision {
 
             Polygon triangle = new Polygon(triangleVertices);
             solidTriangles.add(triangle);
+            triangleShapes.put(triangle, outline);
             if (currentLayerName != null) {
                 triangleLayers.put(triangle, currentLayerName);
             }
@@ -348,6 +351,51 @@ public class MapCollision {
 
         TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
         return cell != null && cell.getTile() != null;
+    }
+
+    // During the jump apex, bypass at most one individual collision shape
+    // from an elevated terrain layer. All other terrain shapes and object
+    // collisions remain active.
+    public boolean canMoveToIgnoringOneElevationShape(float playerX, float playerY) {
+        Polygon playerPolygon = getOvalPolygon(
+                playerX,
+                playerY + PLAYER_OVAL_OFFSET_Y,
+                PLAYER_OVAL_WIDTH,
+                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
+
+        for (Polygon solid : solidTriangles) {
+            String layerName = triangleLayers.get(solid);
+            if (!isElevationLayer(layerName)
+                    || !Intersector.overlapConvexPolygons(playerPolygon, solid)) {
+                continue;
+            }
+
+            Polygon shapeToIgnore = triangleShapes.get(solid);
+            if (shapeToIgnore != null
+                    && isPositionClearIgnoringShape(playerPolygon, shapeToIgnore)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isPositionClearIgnoringShape(Polygon polygon, Polygon ignoredShape) {
+        for (Polygon solid : solidTriangles) {
+            if (triangleShapes.get(solid) == ignoredShape) {
+                continue;
+            }
+            if (Intersector.overlapConvexPolygons(polygon, solid)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isElevationLayer(String layerName) {
+        return "2ndLayer_Land".equals(layerName)
+                || "3rdLayer_Land".equals(layerName)
+                || "4rthLayer_Land".equals(layerName);
     }
 
     // PLAYER COLLISION
