@@ -353,6 +353,25 @@ public class MapCollision {
         return cell != null && cell.getTile() != null;
     }
 
+    // True while the player's collision oval still overlaps elevated terrain.
+    // Used to finish a crossing that was initiated on the jump apex frame.
+    public boolean overlapsElevationShape(float playerX, float playerY) {
+        Polygon playerPolygon = getOvalPolygon(
+                playerX,
+                playerY + PLAYER_OVAL_OFFSET_Y,
+                PLAYER_OVAL_WIDTH,
+                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
+
+        for (Polygon solid : solidTriangles) {
+            if (isElevationLayer(triangleLayers.get(solid))
+                    && Intersector.overlapConvexPolygons(playerPolygon, solid)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // During the jump apex, bypass at most one individual collision shape
     // from an elevated terrain layer. All other terrain shapes and object
     // collisions remain active.
