@@ -109,6 +109,7 @@ public class Player {
 
     private boolean moving;
     private boolean jumping;
+    private boolean elevationCrossingActive;
     private boolean dashing;
     private boolean attacking;
     private boolean dead;
@@ -787,11 +788,8 @@ public class Player {
         Animation<TextureRegion> animation = jumpAnimations[jumpDirection];
         int apexFrame = animation.getKeyFrames().length / 2;
 
-        // Give the player more time to cross the elevation boundary around the apex.
-        float apexTime = (apexFrame + 0.5f) * animation.getFrameDuration();
-        float halfWindow = 0.6f / 2f;
-        return jumpElapsed >= apexTime - halfWindow
-                && jumpElapsed <= apexTime + halfWindow;
+        // Match the exact frame currently shown by the jump animation.
+        return animation.getKeyFrameIndex(jumpElapsed) == apexFrame;
     }
 
     private void moveWithCollision(float dx, float dy, boolean canCrossElevation) {
@@ -813,15 +811,24 @@ public class Player {
 
         for (int i = 0; i < steps; i++) {
 
+            // Once crossing starts on the apex frame, keep it active until
+            // the player has completely cleared the elevated collision shape.
+            if (elevationCrossingActive
+                    && !mapCollision.overlapsElevationShape(x, y)) {
+                elevationCrossingActive = false;
+            }
+            boolean mayCrossElevation = canCrossElevation || elevationCrossingActive;
+
             // Resolve horizontal movement first.
             if (Math.abs(stepX) > 0.0001f) {
 
                 float targetX = x + stepX;
 
-                boolean crossingOneShape = canCrossElevation
+                boolean crossingOneShape = mayCrossElevation
                         && mapCollision.canMoveToIgnoringOneElevationShape(targetX, y);
 
                 if (crossingOneShape) {
+                    elevationCrossingActive = true;
                     x = targetX;
                 } else if (mapCollision.canMoveTo(targetX, y)) {
                     x = targetX;
@@ -835,10 +842,11 @@ public class Player {
 
                 float targetY = y + stepY;
 
-                boolean crossingOneShape = canCrossElevation
+                boolean crossingOneShape = mayCrossElevation
                         && mapCollision.canMoveToIgnoringOneElevationShape(x, targetY);
 
                 if (crossingOneShape) {
+                    elevationCrossingActive = true;
                     y = targetY;
                 } else if (mapCollision.canMoveTo(x, targetY)) {
                     y = targetY;
