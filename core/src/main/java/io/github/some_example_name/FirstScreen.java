@@ -361,6 +361,14 @@ public class FirstScreen implements Screen {
                 "Background_Objects");
 
         player.setMapCollision(mapCollision);
+        player.setElevationCollisions(
+                new MapCollision[] {
+                        new MapCollision(map, "BaseLand"),
+                        new MapCollision(map, "2ndLayer_Land"),
+                        new MapCollision(map, "3rdLayer_Land"),
+                        new MapCollision(map, "4rthLayer_Land")
+                },
+                new MapCollision(map, "Background_Objects"));
 
         // Start with no enemies. Automatic spawning is disabled by default.
 
