@@ -825,13 +825,10 @@ public class Player {
 
                 if (crossingOneShape) {
                     x = targetX;
+                } else if (mapCollision.canMoveTo(targetX, y)) {
+                    x = targetX;
                 } else {
-                    String ignoredLayer = findElevationLayerToDrop(x, y, targetX, y);
-                    if (mapCollision.canMoveToIgnoringLayer(targetX, y, ignoredLayer)) {
-                        x = targetX;
-                    } else {
-                        x = findSafePosition(x, y, stepX, true, ignoredLayer);
-                    }
+                    x = findSafePosition(x, y, stepX, true);
                 }
             }
 
@@ -845,13 +842,10 @@ public class Player {
 
                 if (crossingOneShape) {
                     y = targetY;
+                } else if (mapCollision.canMoveTo(x, targetY)) {
+                    y = targetY;
                 } else {
-                    String ignoredLayer = findElevationLayerToDrop(x, y, x, targetY);
-                    if (mapCollision.canMoveToIgnoringLayer(x, targetY, ignoredLayer)) {
-                        y = targetY;
-                    } else {
-                        y = findSafePosition(x, y, stepY, false, ignoredLayer);
-                    }
+                    y = findSafePosition(x, y, stepY, false);
                 }
             }
         }
