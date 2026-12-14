@@ -35,6 +35,7 @@ public class Player {
     private static final float STAMINA_REGEN_RATE = 20f;
 
     private static final float JUMP_FRAME_DURATION = 0.09f;
+    private static final float APEX_CROSSING_WINDOW = 0.18f;
     private static final float JUMP_DUST_DURATION = 0.35f;
     private static final float JUMP_DUST_FRAME_DURATION = 0.07f;
 
@@ -786,7 +787,13 @@ public class Player {
 
         Animation<TextureRegion> animation = jumpAnimations[jumpDirection];
         int apexFrame = animation.getKeyFrames().length / 2;
-        return animation.getKeyFrameIndex(jumpElapsed) == apexFrame;
+
+        // Keep elevation crossing available for a short window around the
+        // middle frame, giving movement enough time to pass the boundary.
+        float apexTime = (apexFrame + 0.5f) * animation.getFrameDuration();
+        float halfWindow = APEX_CROSSING_WINDOW / 2f;
+        return jumpElapsed >= apexTime - halfWindow
+                && jumpElapsed <= apexTime + halfWindow;
     }
 
     private void moveWithCollision(float dx, float dy, boolean canCrossElevation) {
