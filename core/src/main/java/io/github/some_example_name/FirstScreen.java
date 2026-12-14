@@ -295,11 +295,9 @@ public class FirstScreen implements Screen {
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
 
-        // Both Tiled tree layers contain matching copies of the same trees.
-        // Hide both from the normal map pass so the same tree is never drawn
-        // once by the map renderer and a second time at a separately calculated
-        // position. renderDepthSortedObjects() draws one complete tree per cell
-        // from Background_Objects, depth-sorted with the player and enemies.
+        // The two Tiled object layers are matching copies. Hide both from the
+        // normal map pass to prevent duplicate draws; the depth-sorted object
+        // pass draws the Background_Objects copy with the player and enemies.
         MapLayer backgroundTreeLayer = map.getLayers().get("Background_Objects");
         if (backgroundTreeLayer != null) {
             backgroundTreeLayer.setVisible(false);
@@ -713,8 +711,8 @@ public class FirstScreen implements Screen {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        // Background_Objects draws each complete tree behind actors.
-        // Foreground_Objects contributes only the canopy, depth-sorted with actors.
+        // The map's object layer is drawn in depth order with actors.
+        // Tree canopies are selectively overlaid to preserve tree occlusion.
         renderDepthSortedObjects("Background_Objects");
 
         batch.end();
@@ -1518,7 +1516,7 @@ public class FirstScreen implements Screen {
                             + objectLayer.getRenderOffsetX() + tile.getOffsetX();
                     float tileWorldY = y * objectLayer.getTileHeight()
                             + objectLayer.getRenderOffsetY() + tile.getOffsetY();
-                    float depthY = tileWorldY + getTreeDepthOffset(tile);
+                    float depthY = tileWorldY + getTileDepthOffset(tile);
 
                     items.add(new RenderItem(
                             depthY,
@@ -1581,7 +1579,7 @@ public class FirstScreen implements Screen {
                 && playerFeetY >= treeY
                 && playerFeetY <= treeY + region.getRegionHeight();
 
-        float treeDepthY = treeY + getTreeDepthOffset(tile);
+        float treeDepthY = treeY + getTileDepthOffset(tile);
         return feetInsideDrawnObject && playerFeetY > treeDepthY;
     }
 
@@ -1702,7 +1700,7 @@ public class FirstScreen implements Screen {
     // Returns the lowest world-space Y point of the tree's collision polygon,
     // measured relative to the tile's bottom edge. Trees without collision
     // polygons use the tile bottom as their depth anchor.
-    private float getTreeDepthOffset(TiledMapTile tile) {
+    private float getTileDepthOffset(TiledMapTile tile) {
         float depthOffset = Float.POSITIVE_INFINITY;
 
         for (MapObject collisionObject : tile.getObjects()) {
