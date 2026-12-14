@@ -811,9 +811,11 @@ public class Player {
 
         for (int i = 0; i < steps; i++) {
 
-            // Once crossing starts on the apex frame, keep it active until
-            // the player has completely cleared the elevated collision shape.
-            if (elevationCrossingActive
+            // Once crossing starts on the apex frame, keep the permission
+            // active for the rest of this jump. Hollow collision outlines can
+            // contain gaps, so do not cancel crossing just because the player
+            // briefly stops overlapping one of their solid triangles.
+            if (elevationCrossingActive && !jumping
                     && !mapCollision.overlapsElevationShape(x, y)) {
                 elevationCrossingActive = false;
             }
