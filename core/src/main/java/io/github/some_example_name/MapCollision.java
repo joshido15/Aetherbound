@@ -215,6 +215,22 @@ public class MapCollision {
                 vertices[i] = x + localX * cos - localY * sin;
                 vertices[i + 1] = y + localX * sin + localY * cos;
             }
+
+            // The tile 1292 rectangle now has the correct position and angle,
+            // but its horizontal direction is mirrored. Reflect only this
+            // rectangle across its own bounding-box center, preserving its
+            // exact occupied bounds and leaving every other collision unchanged.
+            if (preserveTiledRotationDirection) {
+                float minX = vertices[0];
+                float maxX = vertices[0];
+                for (int i = 2; i < vertices.length; i += 2) {
+                    minX = Math.min(minX, vertices[i]);
+                    maxX = Math.max(maxX, vertices[i]);
+                }
+                for (int i = 0; i < vertices.length; i += 2) {
+                    vertices[i] = minX + maxX - vertices[i];
+                }
+            }
         }
 
         addPolygon(vertices, 0f, 0f);
