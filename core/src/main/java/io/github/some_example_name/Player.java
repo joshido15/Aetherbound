@@ -109,7 +109,7 @@ public class Player {
 
     private boolean moving;
     private boolean jumping;
-    private boolean elevationCrossingActive;
+    private Object elevationShapeBeingCrossed;
     private boolean elevationCrossingUnlocked;
     private boolean dashing;
     private boolean attacking;
@@ -821,50 +821,59 @@ public class Player {
 
         for (int i = 0; i < steps; i++) {
 
-            // Once crossing starts on the apex frame, keep the permission
-            // active for the rest of this jump. Hollow collision outlines can
-            // contain gaps, so do not cancel crossing just because the player
-            // briefly stops overlapping one of their solid triangles.
-            if (elevationCrossingActive && !jumping
-                    && !mapCollision.overlapsElevationShape(x, y)) {
-                elevationCrossingActive = false;
+            // Keep ignoring only the one terrain shape currently being crossed.
+            // Restore it as soon as the player's collision oval clears that shape.
+            if (elevationShapeBeingCrossed != null
+                    && !mapCollision.overlapsElevationShape(x, y, elevationShapeBeingCrossed)) {
+                elevationShapeBeingCrossed = null;
             }
-            boolean mayCrossElevation = canCrossElevation
-                    || elevationCrossingUnlocked || elevationCrossingActive;
+            boolean mayStartCrossing = canCrossElevation || elevationCrossingUnlocked;
 
             // Resolve horizontal movement first.
             if (Math.abs(stepX) > 0.0001f) {
-
                 float targetX = x + stepX;
+                boolean movedThroughShape = elevationShapeBeingCrossed != null
+                        && mapCollision.canMoveToIgnoringElevationShape(
+                                targetX, y, elevationShapeBeingCrossed);
 
-                boolean crossingOneShape = mayCrossElevation
-                        && mapCollision.canMoveToIgnoringOneElevationShape(targetX, y);
-
-                if (crossingOneShape) {
-                    elevationCrossingActive = true;
+                if (movedThroughShape) {
                     x = targetX;
                 } else if (mapCollision.canMoveTo(targetX, y)) {
                     x = targetX;
                 } else {
-                    x = findSafePosition(x, y, stepX, true);
+                    Object shape = mayStartCrossing
+                            ? mapCollision.findElevationShapeToIgnore(targetX, y)
+                            : null;
+                    if (shape != null) {
+                        elevationShapeBeingCrossed = shape;
+                        x = targetX;
+                    } else {
+                        x = findSafePosition(x, y, stepX, true);
+                    }
                 }
             }
 
             // Resolve vertical movement using the updated horizontal position.
             if (Math.abs(stepY) > 0.0001f) {
-
                 float targetY = y + stepY;
+                boolean movedThroughShape = elevationShapeBeingCrossed != null
+                        && mapCollision.canMoveToIgnoringElevationShape(
+                                x, targetY, elevationShapeBeingCrossed);
 
-                boolean crossingOneShape = mayCrossElevation
-                        && mapCollision.canMoveToIgnoringOneElevationShape(x, targetY);
-
-                if (crossingOneShape) {
-                    elevationCrossingActive = true;
+                if (movedThroughShape) {
                     y = targetY;
                 } else if (mapCollision.canMoveTo(x, targetY)) {
                     y = targetY;
                 } else {
-                    y = findSafePosition(x, y, stepY, false);
+                    Object shape = mayStartCrossing
+                            ? mapCollision.findElevationShapeToIgnore(x, targetY)
+                            : null;
+                    if (shape != null) {
+                        elevationShapeBeingCrossed = shape;
+                        y = targetY;
+                    } else {
+                        y = findSafePosition(x, y, stepY, false);
+                    }
                 }
             }
         }
