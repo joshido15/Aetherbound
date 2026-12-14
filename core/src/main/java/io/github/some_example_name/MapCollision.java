@@ -87,7 +87,9 @@ public class MapCollision {
                 // Tree sprites are drawn manually in FirstScreen using the
                 // layer's stored Y offset as a positive world-space value.
                 // Keep their collision geometry on that exact same origin.
-                float tileY = y * tileHeight + layer.getRenderOffsetY() + tile.getOffsetY();
+                // Match OrthogonalTiledMapRenderer's Y-up tile placement.
+                float tileY = (y + 1) * tileHeight
+                        - layer.getRenderOffsetY() + tile.getOffsetY();
 
                 for (MapObject shape : tile.getObjects()) {
                     if (shape instanceof PolygonMapObject) {
