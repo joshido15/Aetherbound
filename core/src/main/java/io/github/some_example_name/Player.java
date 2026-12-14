@@ -542,8 +542,7 @@ public class Player {
         } else if (moving) {
             moveWithCollision(
                     movementX * SPEED * delta,
-                    movementY * SPEED * delta,
-                    true);
+                    movementY * SPEED * delta);
         }
 
     }
