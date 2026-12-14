@@ -47,7 +47,7 @@ public class InfiniteTmxMapLoader extends TmxMapLoader {
         loadBasicLayerInfo(layer, element);
         // Center the converted finite layer bounds around the existing 512,512 spawn.
         layer.setOffsetX(layer.getOffsetX() + WORLD_CENTER_X - width * tileWidth / 2f);
-        layer.setOffsetY(layer.getOffsetY() + WORLD_CENTER_Y - height * tileHeight / 2f);
+        layer.setOffsetY(layer.getOffsetY() - WORLD_CENTER_Y + height * tileHeight / 2f);
 
         TiledMapTileSets tileSets = map.getTileSets();
         for (Element chunk : chunks) {
