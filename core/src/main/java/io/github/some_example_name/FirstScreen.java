@@ -81,7 +81,7 @@ public class FirstScreen implements Screen {
     private static final float WORLD_MIN = 40f;
     private static final float WORLD_MAX = 984f;
 
-    private static final boolean SHOW_COLLISION = true;
+    private boolean showCollision = true;
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
@@ -373,6 +373,12 @@ public class FirstScreen implements Screen {
         InputAdapter targetingInput = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.F3 && !paused && !ultimateTargeting) {
+                    showCollision = !showCollision;
+                    Gdx.app.log("Collision Visuals", showCollision ? "ON" : "OFF");
+                    return true;
+                }
+
                 if (keycode == com.badlogic.gdx.Input.Keys.T && !paused && !ultimateTargeting) {
                     autoEnemySpawning = !autoEnemySpawning;
                     slimeSpawnTimer = 0f;
@@ -722,7 +728,7 @@ public class FirstScreen implements Screen {
         batch.end();
 
         // DEBUG HITBOXES
-        if (SHOW_COLLISION) {
+        if (showCollision) {
 
             debugRenderer.setProjectionMatrix(camera.combined);
 
