@@ -774,7 +774,19 @@ public class Player {
 
     private void moveWithCollision(float dx, float dy) {
 
-        moveWithCollision(dx, dy, jumping);
+        // Elevation crossing is allowed only on the middle (apex) frame
+        // of the directional jump animation, not during takeoff or landing.
+        moveWithCollision(dx, dy, isJumpAtApex());
+    }
+
+    private boolean isJumpAtApex() {
+        if (!jumping || jumpAnimations == null || jumpAnimations[jumpDirection] == null) {
+            return false;
+        }
+
+        Animation<TextureRegion> animation = jumpAnimations[jumpDirection];
+        int apexFrame = animation.getKeyFrames().length / 2;
+        return animation.getKeyFrameIndex(jumpElapsed) == apexFrame;
     }
 
     private void moveWithCollision(float dx, float dy, boolean canCrossElevation) {
