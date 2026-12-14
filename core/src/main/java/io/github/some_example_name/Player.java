@@ -927,17 +927,12 @@ public class Player {
 
             String currentLayer = elevationLayers[currentLevel];
 
-            // Do not drop if the destination is still on this same layer.
-            if (mapCollision.hasTerrainAt(currentLayer, targetX, targetY)) {
-                continue;
-            }
-
-            // The candidate must be the actual collision blocking this step.
-            // This avoids relying on a tile-cell lookup at the player's
-            // current position, which can disagree with polygon collisions
-            // around irregular terrain edges.
-            if (!mapCollision.canMoveTo(targetX, targetY)
-                    && !mapCollision.canMoveToIgnoringLayer(
+            // The collision boundary can sit inside the edge tile, so the
+            // destination may still belong to this layer's tile cell.
+            // Confirm that this layer is the blocker by testing the exact
+            // same destination with only this layer ignored.
+            if (mapCollision.canMoveTo(targetX, targetY)
+                    || !mapCollision.canMoveToIgnoringLayer(
                             targetX, targetY, currentLayer)) {
                 continue;
             }
