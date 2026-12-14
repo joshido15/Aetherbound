@@ -103,12 +103,23 @@ public class MapCollision {
                         addTilePolygon(polygon, tileX, tileY);
                     } else if (shape instanceof RectangleMapObject) {
                         RectangleMapObject rectangle = (RectangleMapObject) shape;
-                        // Land_Terrain tile 1292, collision object 2: preserve the
-                        // Tiled rotation direction for this specific slanted edge.
-                        boolean fixTile1292Rectangle = tile.getId() == 7877
-                                && Math.abs(rectangle.getRectangle().x - 8.788f) < 0.01f
-                                && Math.abs(rectangle.getRectangle().y - (-0.762278f)) < 0.01f;
-                        processRectangle(rectangle, tileX, tileY, fixTile1292Rectangle);
+                        // Temporary diagnostics for Land_Terrain tile 1292.
+                        // LibGDX flips tile-object rectangle coordinates while loading TMX,
+                        // so log the actual runtime values before applying another correction.
+                        if (tile.getId() == 7877
+                                && Math.abs(rectangle.getRectangle().x - 8.788f) < 0.01f) {
+                            Object rotation = rectangle.getProperties().get("rotation");
+                            System.out.println("[MapCollision] Tile 1292 rectangle 2"
+                                    + " layer=" + layer.getName()
+                                    + " x=" + rectangle.getRectangle().x
+                                    + " y=" + rectangle.getRectangle().y
+                                    + " width=" + rectangle.getRectangle().width
+                                    + " height=" + rectangle.getRectangle().height
+                                    + " rotation=" + rotation
+                                    + " tileX=" + tileX
+                                    + " tileY=" + tileY);
+                        }
+                        processRectangle(rectangle, tileX, tileY);
                     } else if (shape instanceof EllipseMapObject) {
                         processEllipse((EllipseMapObject) shape, tileX, tileY);
                     }
