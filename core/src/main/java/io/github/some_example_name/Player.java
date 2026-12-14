@@ -824,6 +824,10 @@ public class Player {
                         ? findElevationLayerToCross(targetX, y)
                         : null;
 
+                if (ignoredLayer == null) {
+                    ignoredLayer = findElevationLayerToDrop(x, y, targetX, y);
+                }
+
                 if (mapCollision.canMoveToIgnoringLayer(targetX, y, ignoredLayer)) {
                     x = targetX;
                 } else {
@@ -839,6 +843,10 @@ public class Player {
                 String ignoredLayer = canCrossElevation
                         ? findElevationLayerToCross(x, targetY)
                         : null;
+
+                if (ignoredLayer == null) {
+                    ignoredLayer = findElevationLayerToDrop(x, y, x, targetY);
+                }
 
                 if (mapCollision.canMoveToIgnoringLayer(x, targetY, ignoredLayer)) {
                     y = targetY;
@@ -892,6 +900,56 @@ public class Player {
         } else {
             return currentY + movement * low;
         }
+    }
+
+    // When the player's feet leave an elevated layer, temporarily ignore
+    // only that layer's edge collision if a lower terrain layer supports the
+    // destination. Background object collisions and other terrain stay solid.
+    private String findElevationLayerToDrop(
+            float currentX,
+            float currentY,
+            float targetX,
+            float targetY) {
+
+        if (mapCollision == null) {
+            return null;
+        }
+
+        float footOffsetY = PLAYER_COLLISION_OFFSET_Y + COLLISION_HEIGHT / 2f;
+        float currentFootY = currentY + footOffsetY;
+        float targetFootY = targetY + footOffsetY;
+
+        String[] elevationLayers = {
+                "4rthLayer_Land",
+                "3rdLayer_Land",
+                "2ndLayer_Land",
+                "BaseLand"
+        };
+
+        int currentLevel = -1;
+        int targetLevel = -1;
+
+        for (int i = 0; i < elevationLayers.length; i++) {
+            if (currentLevel == -1
+                    && mapCollision.hasTerrainAt(
+                            elevationLayers[i], currentX, currentFootY)) {
+                currentLevel = i;
+            }
+            if (targetLevel == -1
+                    && mapCollision.hasTerrainAt(
+                            elevationLayers[i], targetX, targetFootY)) {
+                targetLevel = i;
+            }
+        }
+
+        // A larger index is a lower terrain level. Only drop one level at a
+        // time, and only when the destination is actually supported below.
+        if (currentLevel >= 0 && targetLevel > currentLevel
+                && targetLevel < elevationLayers.length) {
+            return elevationLayers[currentLevel];
+        }
+
+        return null;
     }
 
     // Find which single elevated terrain layer blocks this step. Only that
