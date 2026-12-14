@@ -355,6 +355,7 @@ public class FirstScreen implements Screen {
         // the background object layer for tree trunks and other solid objects.
         mapCollision = new MapCollision(
                 map,
+                "BaseLand",
                 "2ndLayer_Land",
                 "3rdLayer_Land",
                 "4rthLayer_Land",
