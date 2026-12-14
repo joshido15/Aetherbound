@@ -18,7 +18,9 @@ import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.utils.ShortArray;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MapCollision {
 
@@ -36,6 +38,8 @@ public class MapCollision {
 
     private final List<Polygon> solidTriangles = new ArrayList<>();
     private final List<Polygon> solidOutlines = new ArrayList<>();
+    private final Map<Polygon, String> triangleLayers = new IdentityHashMap<>();
+    private String currentLayerName;
 
     private final EarClippingTriangulator triangulator = new EarClippingTriangulator();
 
@@ -43,6 +47,7 @@ public class MapCollision {
         boolean foundLayer = false;
 
         for (String layerName : layerNames) {
+            currentLayerName = layerName;
             MapLayer layer = map.getLayers().get(layerName);
             if (layer == null) continue;
             foundLayer = true;
@@ -66,6 +71,8 @@ public class MapCollision {
                 }
             }
         }
+
+        currentLayerName = null;
 
         if (!foundLayer) {
             throw new IllegalArgumentException(
@@ -309,13 +316,26 @@ public class MapCollision {
                 triangleVertices[j * 2 + 1] = worldVertices[vertexIndex + 1];
             }
 
-            solidTriangles.add(new Polygon(triangleVertices));
+            Polygon triangle = new Polygon(triangleVertices);
+            solidTriangles.add(triangle);
+            if (currentLayerName != null) {
+                triangleLayers.put(triangle, currentLayerName);
+            }
         }
     }
 
     // PLAYER COLLISION
 
     public boolean canMoveTo(float playerX, float playerY) {
+        return canMoveToIgnoringLayer(playerX, playerY, null);
+    }
+
+    // During a jump, the player may cross one elevated terrain layer's
+    // boundary. Every other terrain and object collision remains solid.
+    public boolean canMoveToIgnoringLayer(
+            float playerX,
+            float playerY,
+            String ignoredLayer) {
 
         Polygon playerPolygon = getOvalPolygon(
                 playerX,
@@ -324,7 +344,7 @@ public class MapCollision {
                 PLAYER_OVAL_HEIGHT,
                 PLAYER_OVAL_SEGMENTS);
 
-        return isPositionClear(playerPolygon);
+        return isPositionClear(playerPolygon, ignoredLayer);
     }
 
     // SLIME COLLISION
@@ -342,13 +362,17 @@ public class MapCollision {
     }
 
     private boolean isPositionClear(Polygon polygon) {
+        return isPositionClear(polygon, null);
+    }
 
+    private boolean isPositionClear(Polygon polygon, String ignoredLayer) {
         for (Polygon solid : solidTriangles) {
+            if (ignoredLayer != null
+                    && ignoredLayer.equals(triangleLayers.get(solid))) {
+                continue;
+            }
 
-            if (Intersector.overlapConvexPolygons(
-                    polygon,
-                    solid)) {
-
+            if (Intersector.overlapConvexPolygons(polygon, solid)) {
                 return false;
             }
         }
