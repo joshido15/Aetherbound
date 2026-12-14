@@ -18,10 +18,14 @@ import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.utils.ShortArray;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import com.badlogic.gdx.math.Rectangle;
 
 public class MapCollision {
 
@@ -38,8 +42,12 @@ public class MapCollision {
     private static final float SLIME_OVAL_OFFSET_Y = -26f;
 
     private final TiledMap map;
+    private static final float COLLISION_GRID_CELL_SIZE = 64f;
+
     private final List<Polygon> solidTriangles = new ArrayList<>();
     private final List<Polygon> solidOutlines = new ArrayList<>();
+    // Spatial buckets let movement checks inspect only triangles near the actor.
+    private final Map<Long, List<Polygon>> collisionGrid = new HashMap<>();
     private final Map<Polygon, String> triangleLayers = new IdentityHashMap<>();
     // Triangles created from the same Tiled collision shape share one outline identity.
     private final Map<Polygon, Polygon> triangleShapes = new IdentityHashMap<>();
@@ -323,11 +331,64 @@ public class MapCollision {
 
             Polygon triangle = new Polygon(triangleVertices);
             solidTriangles.add(triangle);
+            addTriangleToCollisionGrid(triangle);
             triangleShapes.put(triangle, outline);
             if (currentLayerName != null) {
                 triangleLayers.put(triangle, currentLayerName);
             }
         }
+    }
+
+
+    private long getCollisionGridKey(int cellX, int cellY) {
+        return (((long) cellX) << 32) ^ (cellY & 0xffffffffL);
+    }
+
+    private void addTriangleToCollisionGrid(Polygon triangle) {
+        Rectangle bounds = triangle.getBoundingRectangle();
+        int minCellX = (int) Math.floor(bounds.x / COLLISION_GRID_CELL_SIZE);
+        int maxCellX = (int) Math.floor((bounds.x + bounds.width) / COLLISION_GRID_CELL_SIZE);
+        int minCellY = (int) Math.floor(bounds.y / COLLISION_GRID_CELL_SIZE);
+        int maxCellY = (int) Math.floor((bounds.y + bounds.height) / COLLISION_GRID_CELL_SIZE);
+
+        for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
+            for (int cellY = minCellY; cellY <= maxCellY; cellY++) {
+                long key = getCollisionGridKey(cellX, cellY);
+                List<Polygon> bucket = collisionGrid.get(key);
+                if (bucket == null) {
+                    bucket = new ArrayList<>();
+                    collisionGrid.put(key, bucket);
+                }
+                bucket.add(triangle);
+            }
+        }
+    }
+
+    // Returns unique collision triangles whose grid cells intersect this area.
+    // This is only a broad-phase filter; exact polygon overlap checks still decide collisions.
+    private List<Polygon> getNearbyTriangles(Polygon area) {
+        Rectangle bounds = area.getBoundingRectangle();
+        int minCellX = (int) Math.floor(bounds.x / COLLISION_GRID_CELL_SIZE);
+        int maxCellX = (int) Math.floor((bounds.x + bounds.width) / COLLISION_GRID_CELL_SIZE);
+        int minCellY = (int) Math.floor(bounds.y / COLLISION_GRID_CELL_SIZE);
+        int maxCellY = (int) Math.floor((bounds.y + bounds.height) / COLLISION_GRID_CELL_SIZE);
+
+        List<Polygon> nearby = new ArrayList<>();
+        Set<Polygon> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
+            for (int cellY = minCellY; cellY <= maxCellY; cellY++) {
+                List<Polygon> bucket = collisionGrid.get(getCollisionGridKey(cellX, cellY));
+                if (bucket == null) continue;
+
+                for (Polygon triangle : bucket) {
+                    if (visited.add(triangle)) {
+                        nearby.add(triangle);
+                    }
+                }
+            }
+        }
+        return nearby;
     }
 
     // Returns whether a terrain layer has a tile beneath this world position.
@@ -364,7 +425,7 @@ public class MapCollision {
                 PLAYER_OVAL_HEIGHT,
                 PLAYER_OVAL_SEGMENTS);
 
-        for (Polygon solid : solidTriangles) {
+        for (Polygon solid : getNearbyTriangles(playerPolygon)) {
             if (isElevationLayer(triangleLayers.get(solid))
                     && Intersector.overlapConvexPolygons(playerPolygon, solid)) {
                 return true;
@@ -385,7 +446,7 @@ public class MapCollision {
                 PLAYER_OVAL_SEGMENTS);
 
         List<Object> nearbyShapes = new ArrayList<>();
-        for (Polygon solid : solidTriangles) {
+        for (Polygon solid : getNearbyTriangles(nearbyArea)) {
             if (!isElevationLayer(triangleLayers.get(solid))
                     || !Intersector.overlapConvexPolygons(nearbyArea, solid)) {
                 continue;
@@ -427,7 +488,7 @@ public class MapCollision {
                 PLAYER_OVAL_WIDTH,
                 PLAYER_OVAL_HEIGHT,
                 PLAYER_OVAL_SEGMENTS);
-        for (Polygon solid : solidTriangles) {
+        for (Polygon solid : getNearbyTriangles(playerPolygon)) {
             if (ignoredShapes.contains(triangleShapes.get(solid))
                     && isElevationLayer(triangleLayers.get(solid))) {
                 continue;
@@ -451,7 +512,7 @@ public class MapCollision {
         Polygon enemyPolygon = getOvalPolygon(slimeX, slimeY + SLIME_OVAL_OFFSET_Y,
                 SLIME_OVAL_WIDTH, SLIME_OVAL_HEIGHT, PLAYER_OVAL_SEGMENTS);
         boolean overlapsElevation = false;
-        for (Polygon solid : solidTriangles) {
+        for (Polygon solid : getNearbyTriangles(enemyPolygon)) {
             if (!Intersector.overlapConvexPolygons(enemyPolygon, solid)) continue;
             if (!isElevationLayer(triangleLayers.get(solid))) return false;
             overlapsElevation = true;
@@ -464,7 +525,7 @@ public class MapCollision {
                 SLIME_OVAL_WIDTH + radius * 2f, SLIME_OVAL_HEIGHT + radius * 2f,
                 PLAYER_OVAL_SEGMENTS);
         List<Object> shapes = new ArrayList<>();
-        for (Polygon solid : solidTriangles) {
+        for (Polygon solid : getNearbyTriangles(area)) {
             if (!isElevationLayer(triangleLayers.get(solid))
                     || !Intersector.overlapConvexPolygons(area, solid)) continue;
             Polygon shape = triangleShapes.get(solid);
@@ -489,7 +550,7 @@ public class MapCollision {
                                                           Set<Object> ignoredShapes) {
         Polygon enemyPolygon = getOvalPolygon(slimeX, slimeY + SLIME_OVAL_OFFSET_Y,
                 SLIME_OVAL_WIDTH, SLIME_OVAL_HEIGHT, PLAYER_OVAL_SEGMENTS);
-        for (Polygon solid : solidTriangles) {
+        for (Polygon solid : getNearbyTriangles(enemyPolygon)) {
             if (ignoredShapes.contains(triangleShapes.get(solid))
                     && isElevationLayer(triangleLayers.get(solid))) continue;
             if (Intersector.overlapConvexPolygons(enemyPolygon, solid)) return false;
@@ -539,7 +600,7 @@ public class MapCollision {
     }
 
     private boolean isPositionClear(Polygon polygon, String ignoredLayer) {
-        for (Polygon solid : solidTriangles) {
+        for (Polygon solid : getNearbyTriangles(polygon)) {
             if (ignoredLayer != null
                     && ignoredLayer.equals(triangleLayers.get(solid))) {
                 continue;
