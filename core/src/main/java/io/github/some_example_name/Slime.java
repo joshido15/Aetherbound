@@ -767,9 +767,13 @@ public class Slime implements SlimeEnemy {
                                 x, y, ELEVATION_JUMP_CLEAR_RADIUS));
             }
         }
-        temporarilyDisabledElevationShapes.removeIf(shape -> mapCollision == null
-                || !mapCollision.isSlimeElevationShapeNear(
-                        x, y, shape, ELEVATION_JUMP_CLEAR_RADIUS));
+        if (mapCollision != null && !temporarilyDisabledElevationShapes.isEmpty()) {
+            // Scan nearby elevation triangles once, rather than scanning the
+            // entire map separately for every temporarily disabled shape.
+            temporarilyDisabledElevationShapes.retainAll(
+                    mapCollision.getNearbySlimeElevationShapes(
+                            x, y, ELEVATION_JUMP_CLEAR_RADIUS));
+        }
         if (elevationJumpElapsed >= ELEVATION_JUMP_DURATION
                 && temporarilyDisabledElevationShapes.isEmpty()) {
             elevationJumping = false;
