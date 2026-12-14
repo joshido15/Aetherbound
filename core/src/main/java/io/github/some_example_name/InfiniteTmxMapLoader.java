@@ -1,5 +1,6 @@
 package io.github.some_example_name;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.maps.MapLayers;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTile;
@@ -82,6 +83,35 @@ public class InfiniteTmxMapLoader extends TmxMapLoader {
                 }
             }
         }
+
+        // MAP_TILE_DIAGNOSTICS: temporary runtime check for invisible terrain tiles.
+        int populatedCells = 0;
+        int missingRegions = 0;
+        String firstTileInfo = "none";
+        for (int x = 0; x < layer.getWidth(); x++) {
+            for (int y = 0; y < layer.getHeight(); y++) {
+                TiledMapTileLayer.Cell diagnosticCell = layer.getCell(x, y);
+                if (diagnosticCell == null || diagnosticCell.getTile() == null) continue;
+                populatedCells++;
+                TiledMapTile diagnosticTile = diagnosticCell.getTile();
+                if (diagnosticTile.getTextureRegion() == null) {
+                    missingRegions++;
+                } else if ("none".equals(firstTileInfo)) {
+                    firstTileInfo = diagnosticTile.getTextureRegion().getRegionWidth()
+                            + "x" + diagnosticTile.getTextureRegion().getRegionHeight()
+                            + " texture="
+                            + diagnosticTile.getTextureRegion().getTexture().getWidth()
+                            + "x" + diagnosticTile.getTextureRegion().getTexture().getHeight();
+                }
+            }
+        }
+        Gdx.app.log("MapTileDiagnostics", element.getAttribute("name")
+                + " cells=" + populatedCells
+                + " missingRegions=" + missingRegions
+                + " visible=" + layer.isVisible()
+                + " opacity=" + layer.getOpacity()
+                + " offset=" + layer.getRenderOffsetX() + "," + layer.getRenderOffsetY()
+                + " firstTile=" + firstTileInfo);
 
         parentLayers.add(layer);
     }
