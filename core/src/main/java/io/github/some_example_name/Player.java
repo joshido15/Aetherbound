@@ -902,9 +902,9 @@ public class Player {
         }
     }
 
-    // When the player's feet leave an elevated layer, temporarily ignore
-    // only that layer's edge collision if a lower terrain layer supports the
-    // destination. Background object collisions and other terrain stay solid.
+    // When movement is blocked at an elevated edge, identify the exact
+    // terrain layer causing the block. Ignore only that layer, and only when
+    // a lower terrain layer has a tile beneath the destination.
     private String findElevationLayerToDrop(
             float currentX,
             float currentY,
@@ -918,35 +918,41 @@ public class Player {
         String[] elevationLayers = {
                 "4rthLayer_Land",
                 "3rdLayer_Land",
-                "2ndLayer_Land",
-                "BaseLand"
+                "2ndLayer_Land"
         };
 
-        // Identify the highest layer supporting the player's current position.
-        // Do not compare it with the highest layer at the destination: a
-        // different overlapping layer there can hide the lower supporting
-        // surface and incorrectly prevent a drop.
         for (int currentLevel = 0;
-                currentLevel < elevationLayers.length - 1;
+                currentLevel < elevationLayers.length;
                 currentLevel++) {
 
             String currentLayer = elevationLayers[currentLevel];
 
-            if (!mapCollision.hasTerrainAt(currentLayer, currentX, currentY)) {
-                continue;
-            }
-
-            // The player is leaving this layer. Allow its edge collision to
-            // be crossed only if at least one lower layer supports the target.
+            // Do not drop if the destination is still on this same layer.
             if (mapCollision.hasTerrainAt(currentLayer, targetX, targetY)) {
                 continue;
             }
 
+            // The candidate must be the actual collision blocking this step.
+            // This avoids relying on a tile-cell lookup at the player's
+            // current position, which can disagree with polygon collisions
+            // around irregular terrain edges.
+            if (!mapCollision.canMoveTo(targetX, targetY)
+                    && !mapCollision.canMoveToIgnoringLayer(
+                            targetX, targetY, currentLayer)) {
+                continue;
+            }
+
+            // A drop is valid only when a lower terrain layer supports the
+            // destination. Other collision layers remain enabled.
             for (int lowerLevel = currentLevel + 1;
-                    lowerLevel < elevationLayers.length;
+                    lowerLevel < elevationLayers.length + 1;
                     lowerLevel++) {
-                if (mapCollision.hasTerrainAt(
-                        elevationLayers[lowerLevel], targetX, targetY)) {
+
+                String lowerLayer = lowerLevel == elevationLayers.length
+                        ? "BaseLand"
+                        : elevationLayers[lowerLevel];
+
+                if (mapCollision.hasTerrainAt(lowerLayer, targetX, targetY)) {
                     return currentLayer;
                 }
             }
