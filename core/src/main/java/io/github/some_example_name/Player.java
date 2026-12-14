@@ -915,10 +915,6 @@ public class Player {
             return null;
         }
 
-        float footOffsetY = PLAYER_COLLISION_OFFSET_Y + COLLISION_HEIGHT / 2f;
-        float currentFootY = currentY + footOffsetY;
-        float targetFootY = targetY + footOffsetY;
-
         String[] elevationLayers = {
                 "4rthLayer_Land",
                 "3rdLayer_Land",
@@ -932,12 +928,12 @@ public class Player {
         for (int i = 0; i < elevationLayers.length; i++) {
             if (currentLevel == -1
                     && mapCollision.hasTerrainAt(
-                            elevationLayers[i], currentX, currentFootY)) {
+                            elevationLayers[i], currentX, currentY)) {
                 currentLevel = i;
             }
             if (targetLevel == -1
                     && mapCollision.hasTerrainAt(
-                            elevationLayers[i], targetX, targetFootY)) {
+                            elevationLayers[i], targetX, targetY)) {
                 targetLevel = i;
             }
         }
