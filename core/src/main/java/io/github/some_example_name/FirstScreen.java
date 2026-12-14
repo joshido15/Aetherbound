@@ -228,9 +228,9 @@ public class FirstScreen implements Screen {
         float y;
         SlimeEnemy slime;
         boolean player;
-        TiledMapTile treeTile;
-        float treeX;
-        float treeY;
+        TiledMapTile objectTile;
+        float objectX;
+        float objectY;
 
         RenderItem(float y, SlimeEnemy slime, boolean player) {
             this.y = y;
@@ -238,11 +238,11 @@ public class FirstScreen implements Screen {
             this.player = player;
         }
 
-        RenderItem(float y, TiledMapTile treeTile, float treeX, float treeY) {
+        RenderItem(float y, TiledMapTile objectTile, float objectX, float objectY) {
             this.y = y;
-            this.treeTile = treeTile;
-            this.treeX = treeX;
-            this.treeY = treeY;
+            this.objectTile = objectTile;
+            this.objectX = objectX;
+            this.objectY = objectY;
         }
     }
 
@@ -715,7 +715,7 @@ public class FirstScreen implements Screen {
 
         // Background_Objects draws each complete tree behind actors.
         // Foreground_Objects contributes only the canopy, depth-sorted with actors.
-        renderDepthSortedObjects("Object Layer 1");
+        renderDepthSortedObjects("Background_Objects");
 
         batch.end();
 
@@ -1491,9 +1491,7 @@ public class FirstScreen implements Screen {
 
         List<RenderItem> items = new ArrayList<>();
 
-        // Actor positions are stored at sprite centers. Depth must use the
-        // bottom/feet edge so tall sprites do not change their draw order
-        // while walking through the same world position.
+        // Actor positions are stored at sprite centers. Depth uses their feet.
         items.add(new RenderItem(player.getY() - 32f, null, true));
 
         for (SlimeEnemy currentSlime : slimes) {
@@ -1503,27 +1501,23 @@ public class FirstScreen implements Screen {
                     false));
         }
 
-        // Use the exact Background_Objects cells that the map renderer draws.
-        // The matching Foreground_Objects layer remains in Tiled as the depth
-        // layer, but using the background cells here guarantees that every
-        // manually depth-sorted tree overlays its own background copy exactly.
-        TiledMapTileLayer treeSource =
-                (TiledMapTileLayer) map.getLayers().get("Background_Objects");
+        // Read every placed tile from the selected Tiled object layer.
+        // Trees keep their special transparency/canopy treatment; other
+        // objects are drawn normally but share the same depth sorting.
+        TiledMapTileLayer objectLayer =
+                (TiledMapTileLayer) map.getLayers().get(layerName);
 
-        if (treeSource != null) {
-            for (int x = 0; x < treeSource.getWidth(); x++) {
-                for (int y = 0; y < treeSource.getHeight(); y++) {
-                    TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
+        if (objectLayer != null) {
+            for (int x = 0; x < objectLayer.getWidth(); x++) {
+                for (int y = 0; y < objectLayer.getHeight(); y++) {
+                    TiledMapTileLayer.Cell cell = objectLayer.getCell(x, y);
                     if (cell == null || cell.getTile() == null) continue;
 
                     TiledMapTile tile = cell.getTile();
-                    if (!isTreeTile(tile)) continue;
-
-                    // Match OrthogonalTiledMapRenderer's tile placement exactly.
-                    float tileWorldX = x * treeSource.getTileWidth()
-                            + treeSource.getRenderOffsetX() + tile.getOffsetX();
-                    float tileWorldY = y * treeSource.getTileHeight()
-                            + treeSource.getRenderOffsetY() + tile.getOffsetY();
+                    float tileWorldX = x * objectLayer.getTileWidth()
+                            + objectLayer.getRenderOffsetX() + tile.getOffsetX();
+                    float tileWorldY = y * objectLayer.getTileHeight()
+                            + objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTreeDepthOffset(tile);
 
                     items.add(new RenderItem(
@@ -1535,16 +1529,22 @@ public class FirstScreen implements Screen {
             }
         }
 
-        // Larger world Y is farther behind. Sorting the complete foreground
-        // tree at the trunk's bottom edge makes the whole tree cover actors
-        // behind the collision area and lets actors in front draw over it.
+        // Larger world Y is farther behind. Each object uses its Tiled
+        // collision-polygon base when available, otherwise its tile bottom.
         items.sort(
                 Comparator.comparingDouble(
                         (RenderItem item) -> item.y).reversed());
 
         for (RenderItem item : items) {
-            if (item.treeTile != null) {
-                drawFullTree(item.treeTile, item.treeX, item.treeY);
+            if (item.objectTile != null) {
+                if (isTreeTile(item.objectTile)) {
+                    drawFullTree(item.objectTile, item.objectX, item.objectY);
+                } else {
+                    batch.draw(
+                            item.objectTile.getTextureRegion(),
+                            item.objectX,
+                            item.objectY);
+                }
             } else if (item.player) {
                 player.render(batch);
             } else if (item.slime != null) {
@@ -1552,10 +1552,9 @@ public class FirstScreen implements Screen {
             }
         }
 
-        // Re-draw only the canopy pixels over actors whose sprites overlap them.
-        // This lets leaves cover an actor beside the trunk without changing
-        // the trunk collision shape or its depth-sorting anchor.
-        renderTreeCanopiesOverlappingActors(treeSource);
+        // Tree canopy overlays remain tree-specific; other objects are not
+        // faded or split unless their Tiled setup explicitly needs that later.
+        renderTreeCanopiesOverlappingActors(objectLayer);
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
