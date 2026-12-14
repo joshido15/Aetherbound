@@ -445,6 +445,58 @@ public class MapCollision {
                 || "4rthLayer_Land".equals(layerName);
     }
 
+    // Enemy-only elevated-terrain crossing helpers. BaseLand and object
+    // collisions remain solid while an enemy performs an elevation hop.
+    public boolean isSlimeBlockedOnlyByElevation(float slimeX, float slimeY) {
+        Polygon enemyPolygon = getOvalPolygon(slimeX, slimeY + SLIME_OVAL_OFFSET_Y,
+                SLIME_OVAL_WIDTH, SLIME_OVAL_HEIGHT, PLAYER_OVAL_SEGMENTS);
+        boolean overlapsElevation = false;
+        for (Polygon solid : solidTriangles) {
+            if (!Intersector.overlapConvexPolygons(enemyPolygon, solid)) continue;
+            if (!isElevationLayer(triangleLayers.get(solid))) return false;
+            overlapsElevation = true;
+        }
+        return overlapsElevation;
+    }
+
+    public List<Object> getNearbySlimeElevationShapes(float slimeX, float slimeY, float radius) {
+        Polygon area = getOvalPolygon(slimeX, slimeY + SLIME_OVAL_OFFSET_Y,
+                SLIME_OVAL_WIDTH + radius * 2f, SLIME_OVAL_HEIGHT + radius * 2f,
+                PLAYER_OVAL_SEGMENTS);
+        List<Object> shapes = new ArrayList<>();
+        for (Polygon solid : solidTriangles) {
+            if (!isElevationLayer(triangleLayers.get(solid))
+                    || !Intersector.overlapConvexPolygons(area, solid)) continue;
+            Polygon shape = triangleShapes.get(solid);
+            if (shape != null && !shapes.contains(shape)) shapes.add(shape);
+        }
+        return shapes;
+    }
+
+    public boolean isSlimeElevationShapeNear(float slimeX, float slimeY, Object shape, float radius) {
+        if (!(shape instanceof Polygon)) return false;
+        Polygon area = getOvalPolygon(slimeX, slimeY + SLIME_OVAL_OFFSET_Y,
+                SLIME_OVAL_WIDTH + radius * 2f, SLIME_OVAL_HEIGHT + radius * 2f,
+                PLAYER_OVAL_SEGMENTS);
+        for (Polygon solid : solidTriangles) {
+            if (triangleShapes.get(solid) == shape
+                    && Intersector.overlapConvexPolygons(area, solid)) return true;
+        }
+        return false;
+    }
+
+    public boolean canMoveSlimeToIgnoringElevationShapes(float slimeX, float slimeY,
+                                                          Set<Object> ignoredShapes) {
+        Polygon enemyPolygon = getOvalPolygon(slimeX, slimeY + SLIME_OVAL_OFFSET_Y,
+                SLIME_OVAL_WIDTH, SLIME_OVAL_HEIGHT, PLAYER_OVAL_SEGMENTS);
+        for (Polygon solid : solidTriangles) {
+            if (ignoredShapes.contains(triangleShapes.get(solid))
+                    && isElevationLayer(triangleLayers.get(solid))) continue;
+            if (Intersector.overlapConvexPolygons(enemyPolygon, solid)) return false;
+        }
+        return true;
+    }
+
     // PLAYER COLLISION
 
     public boolean canMoveTo(float playerX, float playerY) {
