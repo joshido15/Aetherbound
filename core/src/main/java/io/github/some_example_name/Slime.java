@@ -8,6 +8,10 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
 public class Slime implements SlimeEnemy {
 
     private static final int FRAME_WIDTH = 64;
@@ -98,6 +102,16 @@ public class Slime implements SlimeEnemy {
     private boolean dead;
 
     private MapCollision mapCollision;
+
+    private static final float ELEVATION_JUMP_DURATION = 0.48f;
+    private static final float ELEVATION_JUMP_APEX = 0.22f;
+    private static final float ELEVATION_JUMP_CLEAR_RADIUS = 16f;
+    private static final float ELEVATION_JUMP_HEIGHT = 18f;
+    private float elevationJumpElapsed;
+    private boolean elevationJumping;
+    private boolean elevationJumpShapesCaptured;
+    private final Set<Object> temporarilyDisabledElevationShapes =
+            Collections.newSetFromMap(new IdentityHashMap<>());
 
     private enum State {
         IDLE,
@@ -405,6 +419,8 @@ public class Slime implements SlimeEnemy {
         float spawnDistance = (float) Math.sqrt(
                 spawnDx * spawnDx +
                         spawnDy * spawnDy);
+
+        updateElevationJump(delta);
 
         // Finish the slime's current attack before choosing another action.
         if (attacking) {
@@ -740,6 +756,54 @@ public class Slime implements SlimeEnemy {
 
     // MOVEMENT + COLLISION
 
+    private void updateElevationJump(float delta) {
+        if (!elevationJumping) return;
+        elevationJumpElapsed += delta;
+        if (!elevationJumpShapesCaptured && elevationJumpElapsed >= ELEVATION_JUMP_APEX) {
+            elevationJumpShapesCaptured = true;
+            if (mapCollision != null) {
+                temporarilyDisabledElevationShapes.addAll(
+                        mapCollision.getNearbySlimeElevationShapes(
+                                x, y, ELEVATION_JUMP_CLEAR_RADIUS));
+            }
+        }
+        temporarilyDisabledElevationShapes.removeIf(shape -> mapCollision == null
+                || !mapCollision.isSlimeElevationShapeNear(
+                        x, y, shape, ELEVATION_JUMP_CLEAR_RADIUS));
+        if (elevationJumpElapsed >= ELEVATION_JUMP_DURATION
+                && temporarilyDisabledElevationShapes.isEmpty()) {
+            elevationJumping = false;
+            elevationJumpShapesCaptured = false;
+            elevationJumpElapsed = 0f;
+        }
+    }
+
+    protected float getElevationJumpVisualOffsetY() {
+        if (!elevationJumping) return 0f;
+        float progress = MathUtils.clamp(
+                elevationJumpElapsed / ELEVATION_JUMP_DURATION, 0f, 1f);
+        return MathUtils.sin(progress * MathUtils.PI) * ELEVATION_JUMP_HEIGHT;
+    }
+
+    private boolean canMoveToEnemyPosition(float targetX, float targetY) {
+        if (mapCollision == null) return true;
+        if (elevationJumpShapesCaptured && !temporarilyDisabledElevationShapes.isEmpty()) {
+            return mapCollision.canMoveSlimeToIgnoringElevationShapes(
+                    targetX, targetY, temporarilyDisabledElevationShapes);
+        }
+        return mapCollision.canMoveSlimeTo(targetX, targetY);
+    }
+
+    private void tryStartElevationJump(float targetX, float targetY) {
+        if (elevationJumping || mapCollision == null) return;
+        if (mapCollision.isSlimeBlockedOnlyByElevation(targetX, targetY)) {
+            elevationJumping = true;
+            elevationJumpElapsed = 0f;
+            elevationJumpShapesCaptured = false;
+            temporarilyDisabledElevationShapes.clear();
+        }
+    }
+
     private void moveToward(
             float targetX,
             float targetY,
@@ -764,19 +828,16 @@ public class Slime implements SlimeEnemy {
         float nextX = x + moveX;
         float nextY = y + moveY;
 
-        if (canMoveTo(nextX, nextY)) {
-
+        if (canMoveToEnemyPosition(nextX, nextY)) {
             x = nextX;
             y = nextY;
-
         } else {
-
-            if (canMoveTo(x + moveX, y)) {
-                x += moveX;
-            }
-
-            if (canMoveTo(x, y + moveY)) {
+            tryStartElevationJump(nextX, nextY);
+            if (canMoveToEnemyPosition(x + moveX, y)) x += moveX;
+            if (canMoveToEnemyPosition(x, y + moveY)) {
                 y += moveY;
+            } else {
+                tryStartElevationJump(x, y + moveY);
             }
         }
     }
@@ -920,7 +981,7 @@ public class Slime implements SlimeEnemy {
             batch.draw(
                     whiteFrame,
                     x - FRAME_WIDTH / 2f,
-                    y - FRAME_HEIGHT / 2f,
+                    y - FRAME_HEIGHT / 2f + getElevationJumpVisualOffsetY(),
                     FRAME_WIDTH,
                     FRAME_HEIGHT);
 
@@ -929,7 +990,7 @@ public class Slime implements SlimeEnemy {
             batch.draw(
                     currentFrame,
                     x - FRAME_WIDTH / 2f,
-                    y - FRAME_HEIGHT / 2f,
+                    y - FRAME_HEIGHT / 2f + getElevationJumpVisualOffsetY(),
                     FRAME_WIDTH,
                     FRAME_HEIGHT);
         }
