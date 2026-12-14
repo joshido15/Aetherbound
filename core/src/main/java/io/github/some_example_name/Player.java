@@ -110,6 +110,7 @@ public class Player {
     private boolean moving;
     private boolean jumping;
     private boolean elevationCrossingActive;
+    private boolean elevationCrossingUnlocked;
     private boolean dashing;
     private boolean attacking;
     private boolean dead;
@@ -466,10 +467,19 @@ public class Player {
         if (jumping) {
             jumpElapsed += delta;
 
+            // Unlock elevation crossing as soon as the jump reaches its apex
+            // frame. Keep the unlock for the rest of this jump so a brief
+            // frame timing difference cannot make the crossing opportunity
+            // disappear before the player reaches the boundary.
+            if (isJumpAtApex()) {
+                elevationCrossingUnlocked = true;
+            }
+
             float duration = jumpAnimations[jumpDirection].getAnimationDuration();
 
             if (jumpElapsed >= duration) {
                 jumping = false;
+                elevationCrossingUnlocked = false;
                 airDashUsed = false;
             }
         }
@@ -819,7 +829,8 @@ public class Player {
                     && !mapCollision.overlapsElevationShape(x, y)) {
                 elevationCrossingActive = false;
             }
-            boolean mayCrossElevation = canCrossElevation || elevationCrossingActive;
+            boolean mayCrossElevation = canCrossElevation
+                    || elevationCrossingUnlocked || elevationCrossingActive;
 
             // Resolve horizontal movement first.
             if (Math.abs(stepX) > 0.0001f) {
@@ -1108,6 +1119,7 @@ public class Player {
         jumping = true;
         jumpDirection = direction;
         jumpElapsed = 0f;
+        elevationCrossingUnlocked = false;
         airDashUsed = false;
 
         jumpDustDirection = direction;
