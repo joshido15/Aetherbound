@@ -1185,6 +1185,7 @@ public class Player {
 
     public void resetPlayer() {
 
+        currentElevation = 0;
         x = SPAWN_X;
         y = SPAWN_Y;
         direction = DOWN;
