@@ -787,9 +787,9 @@ public class Player {
         Animation<TextureRegion> animation = jumpAnimations[jumpDirection];
         int apexFrame = animation.getKeyFrames().length / 2;
 
-        // Keep a short crossing window centered on the jump animation's apex.
+        // Give the player more time to cross the elevation boundary around the apex.
         float apexTime = (apexFrame + 0.5f) * animation.getFrameDuration();
-        float halfWindow = 0.18f / 2f;
+        float halfWindow = 0.6f / 2f;
         return jumpElapsed >= apexTime - halfWindow
                 && jumpElapsed <= apexTime + halfWindow;
     }
