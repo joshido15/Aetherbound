@@ -8,8 +8,11 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class Player {
 
@@ -109,7 +112,9 @@ public class Player {
 
     private boolean moving;
     private boolean jumping;
-    private Object elevationShapeBeingCrossed;
+    private static final float APEX_COLLISION_CLEAR_RADIUS = 16f;
+    private final Set<Object> temporarilyDisabledElevationShapes =
+            Collections.newSetFromMap(new IdentityHashMap<>());
     private boolean elevationCrossingUnlocked;
     private boolean dashing;
     private boolean attacking;
@@ -473,6 +478,13 @@ public class Player {
             // disappear before the player reaches the boundary.
             if (isJumpAtApex()) {
                 elevationCrossingUnlocked = true;
+                if (mapCollision != null) {
+                    // Temporarily remove elevated-terrain collision shapes
+                    // within one tile of the player at the jump's apex.
+                    temporarilyDisabledElevationShapes.addAll(
+                            mapCollision.getNearbyElevationShapes(
+                                    x, y, APEX_COLLISION_CLEAR_RADIUS));
+                }
             }
 
             float duration = jumpAnimations[jumpDirection].getAnimationDuration();
@@ -821,59 +833,31 @@ public class Player {
 
         for (int i = 0; i < steps; i++) {
 
-            // Keep ignoring only the one terrain shape currently being crossed.
-            // Restore it as soon as the player's collision oval clears that shape.
-            if (elevationShapeBeingCrossed != null
-                    && !mapCollision.overlapsElevationShape(x, y, elevationShapeBeingCrossed)) {
-                elevationShapeBeingCrossed = null;
-            }
-            boolean mayStartCrossing = canCrossElevation || elevationCrossingUnlocked;
+            // Restore each temporarily disabled terrain shape after the
+            // player has moved beyond its local area.
+            temporarilyDisabledElevationShapes.removeIf(shape ->
+                    !mapCollision.isElevationShapeNear(
+                            x, y, shape, APEX_COLLISION_CLEAR_RADIUS));
 
             // Resolve horizontal movement first.
             if (Math.abs(stepX) > 0.0001f) {
                 float targetX = x + stepX;
-                boolean movedThroughShape = elevationShapeBeingCrossed != null
-                        && mapCollision.canMoveToIgnoringElevationShape(
-                                targetX, y, elevationShapeBeingCrossed);
-
-                if (movedThroughShape) {
-                    x = targetX;
-                } else if (mapCollision.canMoveTo(targetX, y)) {
+                if (mapCollision.canMoveToIgnoringElevationShapes(
+                        targetX, y, temporarilyDisabledElevationShapes)) {
                     x = targetX;
                 } else {
-                    Object shape = mayStartCrossing
-                            ? mapCollision.findElevationShapeToIgnore(targetX, y)
-                            : null;
-                    if (shape != null) {
-                        elevationShapeBeingCrossed = shape;
-                        x = targetX;
-                    } else {
-                        x = findSafePosition(x, y, stepX, true);
-                    }
+                    x = findSafePosition(x, y, stepX, true);
                 }
             }
 
             // Resolve vertical movement using the updated horizontal position.
             if (Math.abs(stepY) > 0.0001f) {
                 float targetY = y + stepY;
-                boolean movedThroughShape = elevationShapeBeingCrossed != null
-                        && mapCollision.canMoveToIgnoringElevationShape(
-                                x, targetY, elevationShapeBeingCrossed);
-
-                if (movedThroughShape) {
-                    y = targetY;
-                } else if (mapCollision.canMoveTo(x, targetY)) {
+                if (mapCollision.canMoveToIgnoringElevationShapes(
+                        x, targetY, temporarilyDisabledElevationShapes)) {
                     y = targetY;
                 } else {
-                    Object shape = mayStartCrossing
-                            ? mapCollision.findElevationShapeToIgnore(x, targetY)
-                            : null;
-                    if (shape != null) {
-                        elevationShapeBeingCrossed = shape;
-                        y = targetY;
-                    } else {
-                        y = findSafePosition(x, y, stepY, false);
-                    }
+                    y = findSafePosition(x, y, stepY, false);
                 }
             }
         }
