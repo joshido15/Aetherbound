@@ -338,7 +338,8 @@ public class MapCollision {
         int cellX = (int) Math.floor(
                 (worldX - layer.getRenderOffsetX()) / layer.getTileWidth());
         int cellY = (int) Math.floor(
-                (worldY + layer.getRenderOffsetY()) / layer.getTileHeight());
+                (worldY + PLAYER_OVAL_OFFSET_Y + layer.getRenderOffsetY())
+                        / layer.getTileHeight());
 
         if (cellX < 0 || cellY < 0
                 || cellX >= layer.getWidth() || cellY >= layer.getHeight()) {
