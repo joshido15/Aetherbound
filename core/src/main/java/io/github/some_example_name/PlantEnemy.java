@@ -186,7 +186,7 @@ public class PlantEnemy extends Slime {
         batch.setColor(1f, 1f, 1f, alpha);
         batch.draw(frame,
                 getX() - FRAME_WIDTH / 2f,
-                getY() - FRAME_HEIGHT / 2f,
+                getY() - FRAME_HEIGHT / 2f + getElevationJumpVisualOffsetY(),
                 FRAME_WIDTH,
                 FRAME_HEIGHT);
         batch.setColor(1f, 1f, 1f, 1f);
