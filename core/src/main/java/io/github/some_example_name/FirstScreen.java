@@ -1517,8 +1517,10 @@ public class FirstScreen implements Screen {
                     TiledMapTile tile = cell.getTile();
                     float tileWorldX = x * objectLayer.getTileWidth()
                             + objectLayer.getRenderOffsetX() + tile.getOffsetX();
-                    float tileWorldY = y * objectLayer.getTileHeight()
-                            + objectLayer.getRenderOffsetY() + tile.getOffsetY();
+                    // Match OrthogonalTiledMapRenderer: Tiled Y offsets are inverted,
+                    // and each cell's bottom edge is one tile above its row index.
+                    float tileWorldY = (y + 1) * objectLayer.getTileHeight()
+                            - objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTileDepthOffset(tile);
 
                     items.add(new RenderItem(
@@ -1614,8 +1616,9 @@ public class FirstScreen implements Screen {
 
                 float treeX = x * treeSource.getTileWidth()
                         + treeSource.getRenderOffsetX() + tile.getOffsetX();
-                float treeY = y * treeSource.getTileHeight()
-                        + treeSource.getRenderOffsetY() + tile.getOffsetY();
+                // Match the map renderer's Y-up placement for this tile cell.
+                float treeY = (y + 1) * treeSource.getTileHeight()
+                        - treeSource.getRenderOffsetY() + tile.getOffsetY();
                 // Raise the foreground canopy overlay by one pixel to align
                 // it with the background tree artwork.
                 float canopyY = treeY + canopyBottom + 1f;
