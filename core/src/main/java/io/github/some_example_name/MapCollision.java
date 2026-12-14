@@ -184,7 +184,7 @@ public class MapCollision {
         float x = object.getRectangle().x + offsetX;
         // Raise only tile 1292's specially corrected rectangle by 1 pixel.
         float y = object.getRectangle().y + offsetY
-                + (preserveTiledRotationDirection ? 1f : 0f);
+                + (preserveTiledRotationDirection ? 2f : 0f);
 
         float width = object.getRectangle().width;
         float height = object.getRectangle().height;
