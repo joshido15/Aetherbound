@@ -787,8 +787,11 @@ public class Player {
         Animation<TextureRegion> animation = jumpAnimations[jumpDirection];
         int apexFrame = animation.getKeyFrames().length / 2;
 
-        // Allow elevation crossing only while the actual apex frame is displayed.
-        return animation.getKeyFrameIndex(jumpElapsed) == apexFrame;
+        // Keep a short crossing window centered on the jump animation's apex.
+        float apexTime = (apexFrame + 0.5f) * animation.getFrameDuration();
+        float halfWindow = 0.18f / 2f;
+        return jumpElapsed >= apexTime - halfWindow
+                && jumpElapsed <= apexTime + halfWindow;
     }
 
     private void moveWithCollision(float dx, float dy, boolean canCrossElevation) {
