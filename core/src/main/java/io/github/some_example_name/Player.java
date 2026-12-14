@@ -922,27 +922,34 @@ public class Player {
                 "BaseLand"
         };
 
-        int currentLevel = -1;
-        int targetLevel = -1;
+        // Identify the highest layer supporting the player's current position.
+        // Do not compare it with the highest layer at the destination: a
+        // different overlapping layer there can hide the lower supporting
+        // surface and incorrectly prevent a drop.
+        for (int currentLevel = 0;
+                currentLevel < elevationLayers.length - 1;
+                currentLevel++) {
 
-        for (int i = 0; i < elevationLayers.length; i++) {
-            if (currentLevel == -1
-                    && mapCollision.hasTerrainAt(
-                            elevationLayers[i], currentX, currentY)) {
-                currentLevel = i;
-            }
-            if (targetLevel == -1
-                    && mapCollision.hasTerrainAt(
-                            elevationLayers[i], targetX, targetY)) {
-                targetLevel = i;
-            }
-        }
+            String currentLayer = elevationLayers[currentLevel];
 
-        // A larger index is a lower terrain level. Only drop one level at a
-        // time, and only when the destination is actually supported below.
-        if (currentLevel >= 0 && targetLevel > currentLevel
-                && targetLevel < elevationLayers.length) {
-            return elevationLayers[currentLevel];
+            if (!mapCollision.hasTerrainAt(currentLayer, currentX, currentY)) {
+                continue;
+            }
+
+            // The player is leaving this layer. Allow its edge collision to
+            // be crossed only if at least one lower layer supports the target.
+            if (mapCollision.hasTerrainAt(currentLayer, targetX, targetY)) {
+                continue;
+            }
+
+            for (int lowerLevel = currentLevel + 1;
+                    lowerLevel < elevationLayers.length;
+                    lowerLevel++) {
+                if (mapCollision.hasTerrainAt(
+                        elevationLayers[lowerLevel], targetX, targetY)) {
+                    return currentLayer;
+                }
+            }
         }
 
         return null;
