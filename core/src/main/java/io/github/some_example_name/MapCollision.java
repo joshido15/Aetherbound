@@ -102,7 +102,13 @@ public class MapCollision {
                         // Negate local Y while keeping the already-converted object origin.
                         addTilePolygon(polygon, tileX, tileY);
                     } else if (shape instanceof RectangleMapObject) {
-                        processRectangle((RectangleMapObject) shape, tileX, tileY);
+                        RectangleMapObject rectangle = (RectangleMapObject) shape;
+                        // Land_Terrain tile 1292, collision object 2: preserve the
+                        // Tiled rotation direction for this specific slanted edge.
+                        boolean fixTile1292Rectangle = tile.getId() == 7877
+                                && Math.abs(rectangle.getRectangle().x - 8.788f) < 0.01f
+                                && Math.abs(rectangle.getRectangle().y - (-0.762278f)) < 0.01f;
+                        processRectangle(rectangle, tileX, tileY, fixTile1292Rectangle);
                     } else if (shape instanceof EllipseMapObject) {
                         processEllipse((EllipseMapObject) shape, tileX, tileY);
                     }
@@ -165,6 +171,14 @@ public class MapCollision {
             RectangleMapObject object,
             float offsetX,
             float offsetY) {
+        processRectangle(object, offsetX, offsetY, false);
+    }
+
+    private void processRectangle(
+            RectangleMapObject object,
+            float offsetX,
+            float offsetY,
+            boolean preserveTiledRotationDirection) {
 
         float x = object.getRectangle().x + offsetX;
         float y = object.getRectangle().y + offsetY;
@@ -188,7 +202,8 @@ public class MapCollision {
                 : 0f;
 
         if (rotationDegrees != 0f) {
-            double radians = Math.toRadians(-rotationDegrees);
+            double radians = Math.toRadians(
+                    preserveTiledRotationDirection ? rotationDegrees : -rotationDegrees);
             float cos = (float) Math.cos(radians);
             float sin = (float) Math.sin(radians);
 
