@@ -84,13 +84,13 @@ public class MapCollision {
 
                 TiledMapTile tile = cell.getTile();
                 float tileX = x * tileWidth + layer.getRenderOffsetX() + tile.getOffsetX();
-                // Tree sprites are drawn manually in FirstScreen using the
-                // layer's stored Y offset as a positive world-space value.
-                // Keep their collision geometry on that exact same origin.
-                // Match OrthogonalTiledMapRenderer's Y-up tile placement.
-                // Tile collision shapes are positioned relative to the tile's bottom-left.
-                // Do not add one tile height here; that shifts every terrain collider upward.
-                float tileY = y * tileHeight
+                // Terrain layers use the tile's bottom-left as the collision origin.
+                // Background_Objects keeps the renderer-aligned origin used by the
+                // tree/object collisions before the terrain-only alignment correction.
+                float tileBaseY = "Background_Objects".equals(layer.getName())
+                        ? (y + 1) * tileHeight
+                        : y * tileHeight;
+                float tileY = tileBaseY
                         - layer.getRenderOffsetY() + tile.getOffsetY();
 
                 for (MapObject shape : tile.getObjects()) {
