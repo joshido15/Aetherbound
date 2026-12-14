@@ -831,15 +831,13 @@ public class Player {
         float stepX = dx / steps;
         float stepY = dy / steps;
 
-        for (int i = 0; i < steps; i++) {
+        // Refresh once per movement update, not once for every 1-pixel substep.
+        // The collision broad phase below handles each substep's local area.
+        temporarilyDisabledElevationShapes.retainAll(
+                mapCollision.getNearbyElevationShapes(
+                        x, y, APEX_COLLISION_CLEAR_RADIUS));
 
-            // Restore each temporarily disabled terrain shape after the
-            // player has moved beyond its local area.
-            // Refresh the local set with one map scan instead of scanning
-            // every collision shape once for each temporarily disabled shape.
-            temporarilyDisabledElevationShapes.retainAll(
-                    mapCollision.getNearbyElevationShapes(
-                            x, y, APEX_COLLISION_CLEAR_RADIUS));
+        for (int i = 0; i < steps; i++) {
 
             // Resolve horizontal movement first.
             if (Math.abs(stepX) > 0.0001f) {
