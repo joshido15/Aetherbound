@@ -102,6 +102,9 @@ public class Player {
     private Texture normalShadow;
 
     private MapCollision mapCollision;
+    private MapCollision[] elevationCollisions;
+    private MapCollision elevationObjectCollision;
+    private int currentElevation;
 
     private float x;
     private float y;
@@ -196,6 +199,18 @@ public class Player {
 
     public void setMapCollision(MapCollision mapCollision) {
         this.mapCollision = mapCollision;
+    }
+
+    // Terrain collision is separated by depth level; object collision stays active on every level.
+    public void setElevationCollisions(
+            MapCollision[] elevationCollisions,
+            MapCollision objectCollision) {
+        if (elevationCollisions == null || elevationCollisions.length == 0) {
+            throw new IllegalArgumentException("At least one terrain collision level is required.");
+        }
+        this.elevationCollisions = elevationCollisions;
+        this.elevationObjectCollision = objectCollision;
+        this.currentElevation = 0;
     }
 
     @SuppressWarnings("unchecked")
@@ -542,7 +557,8 @@ public class Player {
         } else if (moving) {
             moveWithCollision(
                     movementX * SPEED * delta,
-                    movementY * SPEED * delta);
+                    movementY * SPEED * delta,
+                    true);
         }
 
     }
@@ -773,48 +789,83 @@ public class Player {
     }
 
     private void moveWithCollision(float dx, float dy) {
+        moveWithCollision(dx, dy, false);
+    }
 
-        // If collision is not assigned, move normally.
-        if (mapCollision == null) {
+    private void moveWithCollision(float dx, float dy, boolean allowElevationChange) {
+
+        if (mapCollision == null && elevationCollisions == null) {
             x += dx;
             y += dy;
             return;
         }
 
-        float stepSize = MOVEMENT_STEP_SIZE;
-
         int steps = Math.max(1, (int) Math.ceil(
-                Math.max(Math.abs(dx), Math.abs(dy)) / stepSize));
-
+                Math.max(Math.abs(dx), Math.abs(dy)) / MOVEMENT_STEP_SIZE));
         float stepX = dx / steps;
         float stepY = dy / steps;
 
         for (int i = 0; i < steps; i++) {
-
-            // Resolve horizontal movement first.
             if (Math.abs(stepX) > 0.0001f) {
-
                 float targetX = x + stepX;
-
-                if (mapCollision.canMoveTo(targetX, y)) {
+                if (tryMoveTo(targetX, y, allowElevationChange)) {
                     x = targetX;
                 } else {
                     x = findSafePosition(x, y, stepX, true);
                 }
             }
 
-            // Resolve vertical movement using the updated horizontal position.
             if (Math.abs(stepY) > 0.0001f) {
-
                 float targetY = y + stepY;
-
-                if (mapCollision.canMoveTo(x, targetY)) {
+                if (tryMoveTo(x, targetY, allowElevationChange)) {
                     y = targetY;
                 } else {
                     y = findSafePosition(x, y, stepY, false);
                 }
             }
         }
+    }
+
+    // A blocked edge on the current terrain can be crossed upward while jumping,
+    // or crossed downward automatically when the next lower terrain is clear.
+    private boolean tryMoveTo(float targetX, float targetY, boolean allowElevationChange) {
+        if (canMoveAtElevation(currentElevation, targetX, targetY)) {
+            return true;
+        }
+
+        if (elevationCollisions == null) {
+            return false;
+        }
+
+        if (allowElevationChange && jumping && currentElevation < elevationCollisions.length - 1
+                && canMoveAtElevation(currentElevation + 1, targetX, targetY)) {
+            currentElevation++;
+            return true;
+        }
+
+        if (allowElevationChange && currentElevation > 0
+                && canMoveAtElevation(currentElevation - 1, targetX, targetY)) {
+            currentElevation--;
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean canMoveAtElevation(int elevation, float targetX, float targetY) {
+        if (elevationCollisions == null) {
+            return mapCollision == null || mapCollision.canMoveTo(targetX, targetY);
+        }
+        if (elevation < 0 || elevation >= elevationCollisions.length) {
+            return false;
+        }
+
+        MapCollision terrain = elevationCollisions[elevation];
+        if (terrain != null && !terrain.canMoveTo(targetX, targetY)) {
+            return false;
+        }
+        return elevationObjectCollision == null
+                || elevationObjectCollision.canMoveTo(targetX, targetY);
     }
 
     // Finds the nearest safe position along a blocked movement axis.
@@ -839,7 +890,7 @@ public class Player {
                     ? currentY
                     : currentY + movement * mid;
 
-            if (mapCollision.canMoveTo(testX, testY)) {
+            if (canMoveAtElevation(currentElevation, testX, testY)) {
                 low = mid;
             } else {
                 high = mid;
