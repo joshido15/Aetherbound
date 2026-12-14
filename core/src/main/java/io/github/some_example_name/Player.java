@@ -774,6 +774,11 @@ public class Player {
 
     private void moveWithCollision(float dx, float dy) {
 
+        moveWithCollision(dx, dy, jumping);
+    }
+
+    private void moveWithCollision(float dx, float dy, boolean canCrossElevation) {
+
         // If collision is not assigned, move normally.
         if (mapCollision == null) {
             x += dx;
@@ -796,10 +801,14 @@ public class Player {
 
                 float targetX = x + stepX;
 
-                if (mapCollision.canMoveTo(targetX, y)) {
+                String ignoredLayer = canCrossElevation
+                        ? findElevationLayerToCross(targetX, y)
+                        : null;
+
+                if (mapCollision.canMoveToIgnoringLayer(targetX, y, ignoredLayer)) {
                     x = targetX;
                 } else {
-                    x = findSafePosition(x, y, stepX, true);
+                    x = findSafePosition(x, y, stepX, true, ignoredLayer);
                 }
             }
 
@@ -808,10 +817,14 @@ public class Player {
 
                 float targetY = y + stepY;
 
-                if (mapCollision.canMoveTo(x, targetY)) {
+                String ignoredLayer = canCrossElevation
+                        ? findElevationLayerToCross(x, targetY)
+                        : null;
+
+                if (mapCollision.canMoveToIgnoringLayer(x, targetY, ignoredLayer)) {
                     y = targetY;
                 } else {
-                    y = findSafePosition(x, y, stepY, false);
+                    y = findSafePosition(x, y, stepY, false, ignoredLayer);
                 }
             }
         }
@@ -823,6 +836,15 @@ public class Player {
             float currentY,
             float movement,
             boolean horizontal) {
+        return findSafePosition(currentX, currentY, movement, horizontal, null);
+    }
+
+    private float findSafePosition(
+            float currentX,
+            float currentY,
+            float movement,
+            boolean horizontal,
+            String ignoredLayer) {
 
         float low = 0f;
         float high = 1f;
@@ -839,7 +861,7 @@ public class Player {
                     ? currentY
                     : currentY + movement * mid;
 
-            if (mapCollision.canMoveTo(testX, testY)) {
+            if (mapCollision.canMoveToIgnoringLayer(testX, testY, ignoredLayer)) {
                 low = mid;
             } else {
                 high = mid;
@@ -851,6 +873,29 @@ public class Player {
         } else {
             return currentY + movement * low;
         }
+    }
+
+    // Find which single elevated terrain layer blocks this step. Only that
+    // layer is temporarily ignored while jumping; object collisions and all
+    // other terrain layers continue to be checked normally.
+    private String findElevationLayerToCross(float targetX, float targetY) {
+        if (mapCollision == null || mapCollision.canMoveTo(targetX, targetY)) {
+            return null;
+        }
+
+        String[] elevationLayers = {
+                "2ndLayer_Land",
+                "3rdLayer_Land",
+                "4rthLayer_Land"
+        };
+
+        for (String layerName : elevationLayers) {
+            if (mapCollision.canMoveToIgnoringLayer(targetX, targetY, layerName)) {
+                return layerName;
+            }
+        }
+
+        return null;
     }
 
     private void updateDust(float delta) {
