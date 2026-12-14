@@ -372,10 +372,9 @@ public class MapCollision {
         return false;
     }
 
-    // During the jump apex, bypass at most one individual collision shape
-    // from an elevated terrain layer. All other terrain shapes and object
-    // collisions remain active.
-    public boolean canMoveToIgnoringOneElevationShape(float playerX, float playerY) {
+    // Find the single elevated-terrain collision shape blocking this position.
+    // The returned identity is retained by Player until its collision oval clears it.
+    public Object findElevationShapeToIgnore(float playerX, float playerY) {
         Polygon playerPolygon = getOvalPolygon(
                 playerX,
                 playerY + PLAYER_OVAL_OFFSET_Y,
@@ -384,15 +383,43 @@ public class MapCollision {
                 PLAYER_OVAL_SEGMENTS);
 
         for (Polygon solid : solidTriangles) {
-            String layerName = triangleLayers.get(solid);
-            if (!isElevationLayer(layerName)
+            if (!isElevationLayer(triangleLayers.get(solid))
                     || !Intersector.overlapConvexPolygons(playerPolygon, solid)) {
                 continue;
             }
 
-            Polygon shapeToIgnore = triangleShapes.get(solid);
-            if (shapeToIgnore != null
-                    && isPositionClearIgnoringShape(playerPolygon, shapeToIgnore)) {
+            Polygon shape = triangleShapes.get(solid);
+            if (shape != null && isPositionClearIgnoringShape(playerPolygon, shape)) {
+                return shape;
+            }
+        }
+        return null;
+    }
+
+    // Test movement while temporarily ignoring exactly the selected shape.
+    public boolean canMoveToIgnoringElevationShape(
+            float playerX, float playerY, Object ignoredShape) {
+        Polygon playerPolygon = getOvalPolygon(
+                playerX,
+                playerY + PLAYER_OVAL_OFFSET_Y,
+                PLAYER_OVAL_WIDTH,
+                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
+        return isPositionClearIgnoringShape(playerPolygon, (Polygon) ignoredShape);
+    }
+
+    public boolean overlapsElevationShape(
+            float playerX, float playerY, Object shape) {
+        if (!(shape instanceof Polygon)) return false;
+        Polygon playerPolygon = getOvalPolygon(
+                playerX,
+                playerY + PLAYER_OVAL_OFFSET_Y,
+                PLAYER_OVAL_WIDTH,
+                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
+        for (Polygon solid : solidTriangles) {
+            if (triangleShapes.get(solid) == shape
+                    && Intersector.overlapConvexPolygons(playerPolygon, solid)) {
                 return true;
             }
         }
@@ -401,12 +428,8 @@ public class MapCollision {
 
     private boolean isPositionClearIgnoringShape(Polygon polygon, Polygon ignoredShape) {
         for (Polygon solid : solidTriangles) {
-            if (triangleShapes.get(solid) == ignoredShape) {
-                continue;
-            }
-            if (Intersector.overlapConvexPolygons(polygon, solid)) {
-                return false;
-            }
+            if (triangleShapes.get(solid) == ignoredShape) continue;
+            if (Intersector.overlapConvexPolygons(polygon, solid)) return false;
         }
         return true;
     }
