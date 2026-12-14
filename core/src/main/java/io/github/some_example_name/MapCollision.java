@@ -175,6 +175,28 @@ public class MapCollision {
                 x, y + height
         };
 
+        // Tiled stores rectangle rotation in degrees. Its origin is the
+        // rectangle's top-left in map coordinates, which becomes bottom-left
+        // after TmxMapLoader converts the map to LibGDX's y-up coordinates.
+        Object rotationValue = object.getProperties().get("rotation");
+        float rotationDegrees = rotationValue instanceof Number
+                ? ((Number) rotationValue).floatValue()
+                : 0f;
+
+        if (rotationDegrees != 0f) {
+            double radians = Math.toRadians(-rotationDegrees);
+            float cos = (float) Math.cos(radians);
+            float sin = (float) Math.sin(radians);
+
+            for (int i = 0; i < vertices.length; i += 2) {
+                float localX = vertices[i] - x;
+                float localY = vertices[i + 1] - y;
+
+                vertices[i] = x + localX * cos - localY * sin;
+                vertices[i + 1] = y + localX * sin + localY * cos;
+            }
+        }
+
         addPolygon(vertices, 0f, 0f);
     }
 
