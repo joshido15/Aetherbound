@@ -88,7 +88,9 @@ public class MapCollision {
                 // layer's stored Y offset as a positive world-space value.
                 // Keep their collision geometry on that exact same origin.
                 // Match OrthogonalTiledMapRenderer's Y-up tile placement.
-                float tileY = (y + 1) * tileHeight
+                // Tile collision shapes are positioned relative to the tile's bottom-left.
+                // Do not add one tile height here; that shifts every terrain collider upward.
+                float tileY = y * tileHeight
                         - layer.getRenderOffsetY() + tile.getOffsetY();
 
                 for (MapObject shape : tile.getObjects()) {
