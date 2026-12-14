@@ -57,9 +57,6 @@ public class Player {
     private static final float DASH_DUST_DURATION = 0.35f;
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
 
-    private static final float WORLD_WIDTH = 1024f;
-    private static final float WORLD_HEIGHT = 1024f;
-
     // World-space center of Tiled tile coordinate (8, -2), using the current map loader offsets.
     public static final float SPAWN_X = 512f;
     public static final float SPAWN_Y = 520f;
@@ -548,7 +545,6 @@ public class Player {
                     movementY * SPEED * delta);
         }
 
-        applyWorldBoundaries();
     }
 
     // Improved collision movement.
@@ -1177,15 +1173,6 @@ public class Player {
 
         movementX = 0f;
         movementY = 0f;
-    }
-
-    private void applyWorldBoundaries() {
-
-        float halfWidth = (FRAME_WIDTH * SCALE) / 2f;
-        float halfHeight = (FRAME_HEIGHT * SCALE) / 2f;
-
-        x = Math.max(halfWidth, Math.min(WORLD_WIDTH - halfWidth, x));
-        y = Math.max(halfHeight, Math.min(WORLD_HEIGHT - halfHeight, y));
     }
 
     public void render(SpriteBatch batch) {
