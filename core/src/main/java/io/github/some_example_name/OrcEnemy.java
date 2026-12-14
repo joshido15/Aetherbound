@@ -144,12 +144,21 @@ public class OrcEnemy extends Slime {
         if (delta <= 0f) return;
         animationTime += Math.min(delta, 0.05f);
 
-        float dx = player.getX() - getX();
-        float dy = player.getY() - getY();
-        if (Math.abs(dx) > Math.abs(dy)) {
-            directionRow = dx < 0f ? 2 : 3;
-        } else {
-            directionRow = dy < 0f ? 0 : 1;
+        float movedX = getX() - previousX;
+        float movedY = getY() - previousY;
+        boolean moving = movedX * movedX + movedY * movedY > 0.01f;
+
+        // Chasing enemies face the player. Roaming enemies face their
+        // movement direction. Idle, attacking, and dead enemies keep
+        // their last facing direction.
+        if (!isDead() && !isAttacking()) {
+            if (isChasing()) {
+                float dx = player.getX() - getX();
+                float dy = player.getY() - getY();
+                updateDirection(dx, dy);
+            } else if (moving) {
+                updateDirection(movedX, movedY);
+            }
         }
 
         if (isDead()) {
@@ -170,9 +179,6 @@ public class OrcEnemy extends Slime {
         } else if (isAttacking()) {
             animationState = 3;
         } else {
-            float movedX = getX() - previousX;
-            float movedY = getY() - previousY;
-            boolean moving = movedX * movedX + movedY * movedY > 0.01f;
             if (moving) {
                 float distanceToPlayer = (float) Math.sqrt(dx * dx + dy * dy);
                 animationState = distanceToPlayer <= 200f ? 2 : 1;
@@ -188,6 +194,14 @@ public class OrcEnemy extends Slime {
 
         previousX = getX();
         previousY = getY();
+    }
+
+    private void updateDirection(float dx, float dy) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+            directionRow = dx < 0f ? 2 : 3;
+        } else if (Math.abs(dy) > 0.0001f) {
+            directionRow = dy < 0f ? 0 : 1;
+        }
     }
 
     @Override
