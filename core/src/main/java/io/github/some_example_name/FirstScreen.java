@@ -82,6 +82,7 @@ public class FirstScreen implements Screen {
     private static final float WORLD_MAX = 984f;
 
     private boolean showCollision = true;
+    private boolean showWorldCoordinates = false;
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
@@ -373,6 +374,12 @@ public class FirstScreen implements Screen {
         InputAdapter targetingInput = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.F4 && !paused && !ultimateTargeting) {
+                    showWorldCoordinates = !showWorldCoordinates;
+                    Gdx.app.log("World Coordinates", showWorldCoordinates ? "ON" : "OFF");
+                    return true;
+                }
+
                 if (keycode == com.badlogic.gdx.Input.Keys.F3 && !paused && !ultimateTargeting) {
                     showCollision = !showCollision;
                     Gdx.app.log("Collision Visuals", showCollision ? "ON" : "OFF");
@@ -757,6 +764,7 @@ public class FirstScreen implements Screen {
 
         renderStatusHud();
         renderUltimateOverlay();
+        renderWorldCoordinateOverlay();
 
         if (paused) {
             renderPauseMenu(delta);
@@ -766,6 +774,37 @@ public class FirstScreen implements Screen {
         float pauseMusicMultiplier = paused ? 0.2f : 1f;
         backgroundMusic.setVolume(musicVolumeSlider.getValue() * pauseMusicMultiplier);
         updateActiveSoundVolumes();
+    }
+
+    private void renderWorldCoordinateOverlay() {
+        if (!showWorldCoordinates || paused || ultimateTargeting) return;
+
+        int screenX = Gdx.input.getX();
+        int screenY = Gdx.input.getY();
+        Vector2 world = viewport.unproject(new Vector2(screenX, screenY));
+
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        float markerX = screenX;
+        float markerY = screenHeight - screenY;
+
+        // Draw a crosshair at the mouse and show the corresponding world position.
+        debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+        debugRenderer.setColor(0.2f, 1f, 0.35f, 1f);
+        debugRenderer.line(markerX - 12f, markerY, markerX + 12f, markerY);
+        debugRenderer.line(markerX, markerY - 12f, markerX, markerY + 12f);
+        debugRenderer.end();
+
+        batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        batch.begin();
+        pauseFont.setColor(Color.WHITE);
+        pauseFont.draw(batch,
+                String.format(java.util.Locale.US, "World X: %.1f   Y: %.1f", world.x, world.y),
+                12f, screenHeight - 16f);
+        batch.end();
     }
 
     private void renderUltimateOverlay() {
