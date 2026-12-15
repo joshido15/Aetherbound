@@ -78,8 +78,6 @@ public class FirstScreen implements Screen {
     private static final float SLIME_SPAWN_MIN_DISTANCE = 150f;
     private static final float SLIME_SPAWN_MAX_DISTANCE = 230f;
     private static final float SLIME_MIN_SEPARATION = 64f;
-    private static final float WORLD_MIN = 40f;
-    private static final float WORLD_MAX = 984f;
 
     private boolean showCollision = true;
     private boolean showWorldCoordinates = false;
@@ -1397,14 +1395,13 @@ public class FirstScreen implements Screen {
             float spawnX = player.getX() + (float) Math.cos(angle) * distance;
             float spawnY = player.getY() + (float) Math.sin(angle) * distance;
 
-            if (spawnX < WORLD_MIN || spawnX > WORLD_MAX
-                    || spawnY < WORLD_MIN || spawnY > WORLD_MAX) continue;
             if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) continue;
             if (isTooCloseToExistingSlime(spawnX, spawnY)) continue;
 
             spawnEnemyAt(spawnX, spawnY, enemyType);
             return;
         }
+        Gdx.app.log("Enemy Spawning", "No valid spawn position found near player for enemy type " + (enemyType + 1));
     }
 
     private void spawnEnemyAt(float x, float y, int enemyType) {
@@ -1424,6 +1421,8 @@ public class FirstScreen implements Screen {
         enemy.setMapCollision(mapCollision);
         enemy.setPosition(x, y);
         slimes.add(enemy);
+        Gdx.app.log("Enemy Spawning", "Spawned enemy type " + (enemyType + 1)
+                + " at (" + x + ", " + y + ")");
     }
 
     // Spawn around the player's current area, but not directly beside them.
@@ -1442,11 +1441,6 @@ public class FirstScreen implements Screen {
 
             float spawnY = player.getY()
                     + (float) Math.sin(angle) * distance;
-
-            if (spawnX < WORLD_MIN || spawnX > WORLD_MAX
-                    || spawnY < WORLD_MIN || spawnY > WORLD_MAX) {
-                continue;
-            }
 
             if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) {
                 continue;
