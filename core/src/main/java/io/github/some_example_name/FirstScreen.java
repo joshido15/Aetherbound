@@ -61,9 +61,9 @@ public class FirstScreen implements Screen {
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
     private static final float TREE_OCCLUDED_ALPHA = 0.45f;
-    // Exterior_objects has firstgid 766; local tile IDs 15-33 map to GIDs 781-799.
-    private static final int VEGETATION_FIRST_GID = 781;
-    private static final int VEGETATION_LAST_GID = 799;
+    // Objects has firstgid 6542; local tile IDs 15-33 map to GIDs 6557-6575.
+    private static final int VEGETATION_FIRST_GID = 6557;
+    private static final int VEGETATION_LAST_GID = 6575;
     private static final float VEGETATION_SWAY_RADIUS = 25f;
     private static final float VEGETATION_MAX_SWAY_ANGLE = 14f;
     // The tree split is derived from the top edge of its Tiled collision shape.
