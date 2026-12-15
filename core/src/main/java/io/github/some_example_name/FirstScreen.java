@@ -457,18 +457,30 @@ public class FirstScreen implements Screen {
             public boolean scrolled(float amountX, float amountY) {
 
                 if (ultimateTargeting) return true;
+
+                // After the ultimate, ultimateBaseZoom is the normal camera
+                // zoom restored every frame. Update it alongside the live zoom
+                // so mouse-wheel changes are not overwritten by the render loop.
+                float targetZoom = ultimateBaseZoom > 0f
+                        ? ultimateBaseZoom : camera.zoom;
+
                 if (amountY > 0) {
-                    camera.zoom += ZOOM_SPEED;
+                    targetZoom += ZOOM_SPEED;
                 }
 
                 if (amountY < 0) {
-                    camera.zoom -= ZOOM_SPEED;
+                    targetZoom -= ZOOM_SPEED;
                 }
 
-                camera.zoom = MathUtils.clamp(
-                        camera.zoom,
+                targetZoom = MathUtils.clamp(
+                        targetZoom,
                         MIN_ZOOM,
                         MAX_ZOOM);
+
+                camera.zoom = targetZoom;
+                if (ultimateBaseZoom > 0f) {
+                    ultimateBaseZoom = targetZoom;
+                }
 
                 camera.update();
 
