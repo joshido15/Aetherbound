@@ -230,6 +230,7 @@ public class FirstScreen implements Screen {
     private float playerStepY;
     private boolean playerWalking;
     private float vegetationAnimationTime;
+    private final Map<TiledMapTile, TextureRegion[]> vegetationSlices = new HashMap<>();
     private static final float ULTIMATE_IMPACT_SHAKE_DURATION = 0.85f;
     private static final float ULTIMATE_IMPACT_SHAKE_INTENSITY = 18f;
 
@@ -1653,8 +1654,12 @@ public class FirstScreen implements Screen {
         TextureRegion region = tile.getTextureRegion();
         if (region == null) return;
 
-        float width = region.getRegionWidth();
-        float height = region.getRegionHeight();
+        int width = region.getRegionWidth();
+        int height = region.getRegionHeight();
+        if (height < 2) {
+            batch.draw(region, x, y);
+            return;
+        }
 
         float plantCenterX = x + width * 0.5f;
         float plantCenterY = y + height * 0.35f;
@@ -1666,48 +1671,58 @@ public class FirstScreen implements Screen {
         if (distanceSquared < VEGETATION_SWAY_RADIUS * VEGETATION_SWAY_RADIUS) {
             float distance = (float) Math.sqrt(distanceSquared);
             proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
+            proximity = proximity * proximity;
         }
 
-        // Each plant has a different phase, so nearby plants don't move in sync.
         float phaseOffset = x * 0.13f + y * 0.19f;
-        float phase = vegetationAnimationTime * 5.5f + phaseOffset;
+        float phase = vegetationAnimationTime * 7f + phaseOffset;
 
-        // Gentle idle movement prevents an abrupt snap back to perfectly still.
-        float idleSway = MathUtils.sin(vegetationAnimationTime * 2.1f
-                + phaseOffset) * 0.65f;
-
-        float rotation = idleSway;
-        float offsetX = 0f;
+        // Idle breeze is very small; walking creates a much clearer flexible bend.
+        float bendDirection = MathUtils.sin(vegetationAnimationTime * 1.8f
+                + phaseOffset) * 0.035f;
+        float bendAmount = height * 0.035f;
 
         if (playerWalking && proximity > 0f) {
-            float movementDirection;
             if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
-                movementDirection = -Math.signum(playerStepX);
+                bendDirection = -Math.signum(playerStepX);
             } else {
-                movementDirection = Math.signum(playerStepY);
+                bendDirection = Math.signum(playerStepY);
             }
 
-            // A broader, visible bend with a soft wave layered over it.
-            // This is directly animated, not a spring simulation.
-            float wave = 0.78f + 0.22f * MathUtils.sin(phase);
-            float walkingBend = movementDirection * 9f * wave * proximity;
-
-            // Blend the idle motion into the walking bend for a natural transition.
-            rotation = MathUtils.lerp(idleSway, walkingBend, proximity);
-            offsetX = -Math.signum(playerStepX) * 1.1f * proximity;
+            // Keep the plant leaning while adding a gentle, continuous flutter.
+            float flutter = 0.88f + 0.12f * MathUtils.sin(phase);
+            bendAmount = height * 0.25f * proximity * flutter;
         }
 
-        batch.draw(
-                region,
-                x + offsetX,
-                y,
-                width * 0.5f,
-                0f,
-                width,
-                height,
-                1f,
-                1f,
-                rotation);
+        TextureRegion[] slices = vegetationSlices.get(tile);
+        if (slices == null) {
+            int sliceCount = Math.min(4, height);
+            slices = new TextureRegion[sliceCount];
+            for (int i = 0; i < sliceCount; i++) {
+                int bottom = Math.round(i * height / (float) sliceCount);
+                int top = Math.round((i + 1) * height / (float) sliceCount);
+                int sliceHeight = top - bottom;
+                int sourceY = height - top;
+                slices[i] = new TextureRegion(region, 0, sourceY, width, sliceHeight);
+            }
+            vegetationSlices.put(tile, slices);
+        }
+
+        // Draw bottom-to-top strips with progressively larger offsets.
+        // This curves the plant instead of rotating the whole sprite like paper.
+        for (int i = 0; i < slices.length; i++) {
+            float t = (i + 0.5f) / slices.length;
+            float bottom = i * height / (float) slices.length;
+            float top = (i + 1) * height / (float) slices.length;
+            float sliceHeight = top - bottom;
+
+            float curve = t * t;
+            float flutterOffset = MathUtils.sin(phase + t * 2.2f) * bendAmount * 0.12f * t;
+            float offsetX = bendDirection * bendAmount * curve + flutterOffset;
+
+            batch.draw(slices[i], x + offsetX, y + bottom,
+                    width, sliceHeight);
+        }
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
