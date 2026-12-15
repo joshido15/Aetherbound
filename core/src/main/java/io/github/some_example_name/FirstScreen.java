@@ -1662,29 +1662,40 @@ public class FirstScreen implements Screen {
         float dy = plantCenterY - (player.getY() - 10f);
         float distanceSquared = dx * dx + dy * dy;
 
-        if (!playerWalking
-                || distanceSquared >= VEGETATION_SWAY_RADIUS * VEGETATION_SWAY_RADIUS) {
-            batch.draw(region, x, y);
-            return;
+        float proximity = 0f;
+        if (distanceSquared < VEGETATION_SWAY_RADIUS * VEGETATION_SWAY_RADIUS) {
+            float distance = (float) Math.sqrt(distanceSquared);
+            proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
         }
 
-        float distance = (float) Math.sqrt(distanceSquared);
-        float proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
-        // Ease the influence so plants near the edge of the radius barely move.
-        proximity = proximity * proximity;
+        // Each plant has a different phase, so nearby plants don't move in sync.
+        float phaseOffset = x * 0.13f + y * 0.19f;
+        float phase = vegetationAnimationTime * 5.5f + phaseOffset;
 
-        float movementDirection;
-        if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
-            movementDirection = -Math.signum(playerStepX);
-        } else {
-            movementDirection = Math.signum(playerStepY);
+        // Gentle idle movement prevents an abrupt snap back to perfectly still.
+        float idleSway = MathUtils.sin(vegetationAnimationTime * 2.1f
+                + phaseOffset) * 0.65f;
+
+        float rotation = idleSway;
+        float offsetX = 0f;
+
+        if (playerWalking && proximity > 0f) {
+            float movementDirection;
+            if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
+                movementDirection = -Math.signum(playerStepX);
+            } else {
+                movementDirection = Math.signum(playerStepY);
+            }
+
+            // A broader, visible bend with a soft wave layered over it.
+            // This is directly animated, not a spring simulation.
+            float wave = 0.78f + 0.22f * MathUtils.sin(phase);
+            float walkingBend = movementDirection * 9f * wave * proximity;
+
+            // Blend the idle motion into the walking bend for a natural transition.
+            rotation = MathUtils.lerp(idleSway, walkingBend, proximity);
+            offsetX = -Math.signum(playerStepX) * 1.1f * proximity;
         }
-
-        // Small, slow variation makes the bend feel like flexible grass, not a spring.
-        float phase = vegetationAnimationTime * 8f + x * 0.13f + y * 0.19f;
-        float wave = 0.85f + 0.15f * MathUtils.sin(phase);
-        float rotation = movementDirection * 5f * wave * proximity;
-        float offsetX = -Math.signum(playerStepX) * 0.45f * proximity;
 
         batch.draw(
                 region,
