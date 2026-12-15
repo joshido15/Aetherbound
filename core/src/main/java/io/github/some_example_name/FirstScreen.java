@@ -230,6 +230,9 @@ public class FirstScreen implements Screen {
     private float playerStepY;
     private boolean playerWalking;
     private float vegetationAnimationTime;
+    private float vegetationDelta = 1f / 60f;
+    private final Map<Long, Float> vegetationSwayAngles = new HashMap<>();
+    private final Map<Long, Float> vegetationSwayVelocities = new HashMap<>();
     private static final float ULTIMATE_IMPACT_SHAKE_DURATION = 0.85f;
     private static final float ULTIMATE_IMPACT_SHAKE_INTENSITY = 18f;
 
@@ -628,6 +631,7 @@ public class FirstScreen implements Screen {
                         && stepDistanceSquared > 0.04f;
             }
             vegetationAnimationTime += worldDelta;
+            vegetationDelta = Math.min(worldDelta, 0.05f);
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -1656,48 +1660,49 @@ public class FirstScreen implements Screen {
         float width = region.getRegionWidth();
         float height = region.getRegionHeight();
 
-        if (!playerWalking) {
-            batch.draw(region, x, y);
-            return;
-        }
-
         float plantCenterX = x + width * 0.5f;
         float plantCenterY = y + height * 0.35f;
-        float playerFeetX = player.getX();
-        float playerFeetY = player.getY() - 10f;
-        float dx = plantCenterX - playerFeetX;
-        float dy = plantCenterY - playerFeetY;
+        float dx = plantCenterX - player.getX();
+        float dy = plantCenterY - (player.getY() - 10f);
         float distanceSquared = dx * dx + dy * dy;
         float radiusSquared = VEGETATION_SWAY_RADIUS * VEGETATION_SWAY_RADIUS;
 
-        if (distanceSquared >= radiusSquared) {
-            batch.draw(region, x, y);
-            return;
-        }
+        // A stable key gives each plant its own little bit of spring motion.
+        long plantKey = (((long) Math.round(x)) << 32)
+                ^ (Math.round(y) & 0xffffffffL);
+        float angle = vegetationSwayAngles.getOrDefault(plantKey, 0f);
+        float velocity = vegetationSwayVelocities.getOrDefault(plantKey, 0f);
 
-        float distance = (float) Math.sqrt(distanceSquared);
-        float proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
-        float movementDirection;
-        if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
-            movementDirection = -Math.signum(playerStepX);
+        float targetAngle = 0f;
+        if (playerWalking && distanceSquared < radiusSquared) {
+            float distance = (float) Math.sqrt(distanceSquared);
+            float proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
+            float movementDirection;
+            if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
+                movementDirection = -Math.signum(playerStepX);
+            } else {
+                movementDirection = Math.signum(playerStepY);
+            }
+            targetAngle = movementDirection * 5f * proximity;
         } else {
-            movementDirection = Math.signum(playerStepY);
+            // A very small ambient drift keeps the plant from looking rigid at rest.
+            targetAngle = MathUtils.sin(
+                    vegetationAnimationTime * 1.8f + x * 0.035f + y * 0.045f) * 0.45f;
         }
 
-        // A slightly different phase per tile prevents nearby plants moving in sync.
-        float phase = vegetationAnimationTime * 20f + x * 0.13f + y * 0.19f;
-        float wave = MathUtils.sin(phase);
-        float rotation = movementDirection
-                * VEGETATION_MAX_SWAY_ANGLE
-                * (0.55f + 0.45f * wave)
-                * proximity;
-        float offsetX = -Math.signum(playerStepX) * 1.5f
-                * Math.abs(wave) * proximity;
+        // A damped spring eases the plant into its bend and lets it settle gently.
+        float dt = vegetationDelta;
+        float acceleration = (targetAngle - angle) * 30f - velocity * 9f;
+        velocity += acceleration * dt;
+        angle += velocity * dt;
 
-        // Rotate around the bottom-center so the plant bends from its roots.
+        angle = MathUtils.clamp(angle, -6f, 6f);
+        vegetationSwayAngles.put(plantKey, angle);
+        vegetationSwayVelocities.put(plantKey, velocity);
+
         batch.draw(
                 region,
-                x + offsetX,
+                x,
                 y,
                 width * 0.5f,
                 0f,
@@ -1705,7 +1710,7 @@ public class FirstScreen implements Screen {
                 height,
                 1f,
                 1f,
-                rotation);
+                angle);
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
