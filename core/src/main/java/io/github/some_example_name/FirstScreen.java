@@ -230,9 +230,6 @@ public class FirstScreen implements Screen {
     private float playerStepY;
     private boolean playerWalking;
     private float vegetationAnimationTime;
-    private float vegetationDelta = 1f / 60f;
-    private final Map<Long, Float> vegetationSwayAngles = new HashMap<>();
-    private final Map<Long, Float> vegetationSwayVelocities = new HashMap<>();
     private static final float ULTIMATE_IMPACT_SHAKE_DURATION = 0.85f;
     private static final float ULTIMATE_IMPACT_SHAKE_INTENSITY = 18f;
 
@@ -631,7 +628,6 @@ public class FirstScreen implements Screen {
                         && stepDistanceSquared > 0.04f;
             }
             vegetationAnimationTime += worldDelta;
-            vegetationDelta = Math.min(worldDelta, 0.05f);
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -1665,44 +1661,34 @@ public class FirstScreen implements Screen {
         float dx = plantCenterX - player.getX();
         float dy = plantCenterY - (player.getY() - 10f);
         float distanceSquared = dx * dx + dy * dy;
-        float radiusSquared = VEGETATION_SWAY_RADIUS * VEGETATION_SWAY_RADIUS;
 
-        // A stable key gives each plant its own little bit of spring motion.
-        long plantKey = (((long) Math.round(x)) << 32)
-                ^ (Math.round(y) & 0xffffffffL);
-        float angle = vegetationSwayAngles.getOrDefault(plantKey, 0f);
-        float velocity = vegetationSwayVelocities.getOrDefault(plantKey, 0f);
-
-        float targetAngle = 0f;
-        if (playerWalking && distanceSquared < radiusSquared) {
-            float distance = (float) Math.sqrt(distanceSquared);
-            float proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
-            float movementDirection;
-            if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
-                movementDirection = -Math.signum(playerStepX);
-            } else {
-                movementDirection = Math.signum(playerStepY);
-            }
-            targetAngle = movementDirection * 5f * proximity;
-        } else {
-            // A very small ambient drift keeps the plant from looking rigid at rest.
-            targetAngle = MathUtils.sin(
-                    vegetationAnimationTime * 1.8f + x * 0.035f + y * 0.045f) * 0.45f;
+        if (!playerWalking
+                || distanceSquared >= VEGETATION_SWAY_RADIUS * VEGETATION_SWAY_RADIUS) {
+            batch.draw(region, x, y);
+            return;
         }
 
-        // A damped spring eases the plant into its bend and lets it settle gently.
-        float dt = vegetationDelta;
-        float acceleration = (targetAngle - angle) * 30f - velocity * 9f;
-        velocity += acceleration * dt;
-        angle += velocity * dt;
+        float distance = (float) Math.sqrt(distanceSquared);
+        float proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
+        // Ease the influence so plants near the edge of the radius barely move.
+        proximity = proximity * proximity;
 
-        angle = MathUtils.clamp(angle, -6f, 6f);
-        vegetationSwayAngles.put(plantKey, angle);
-        vegetationSwayVelocities.put(plantKey, velocity);
+        float movementDirection;
+        if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
+            movementDirection = -Math.signum(playerStepX);
+        } else {
+            movementDirection = Math.signum(playerStepY);
+        }
+
+        // Small, slow variation makes the bend feel like flexible grass, not a spring.
+        float phase = vegetationAnimationTime * 8f + x * 0.13f + y * 0.19f;
+        float wave = 0.85f + 0.15f * MathUtils.sin(phase);
+        float rotation = movementDirection * 5f * wave * proximity;
+        float offsetX = -Math.signum(playerStepX) * 0.45f * proximity;
 
         batch.draw(
                 region,
-                x,
+                x + offsetX,
                 y,
                 width * 0.5f,
                 0f,
@@ -1710,7 +1696,7 @@ public class FirstScreen implements Screen {
                 height,
                 1f,
                 1f,
-                angle);
+                rotation);
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
