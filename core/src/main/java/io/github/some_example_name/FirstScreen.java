@@ -61,6 +61,11 @@ public class FirstScreen implements Screen {
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
     private static final float TREE_OCCLUDED_ALPHA = 0.45f;
+    // Exterior_objects has firstgid 766; local tile IDs 15-33 map to GIDs 781-799.
+    private static final int VEGETATION_FIRST_GID = 781;
+    private static final int VEGETATION_LAST_GID = 799;
+    private static final float VEGETATION_SWAY_RADIUS = 25f;
+    private static final float VEGETATION_MAX_SWAY_ANGLE = 14f;
     // The tree split is derived from the top edge of its Tiled collision shape.
 
     private static final float MIN_ZOOM = 0.5f;
@@ -219,6 +224,12 @@ public class FirstScreen implements Screen {
     private float cameraFollowX;
     private float cameraFollowY;
     private float cameraShakeTimer;
+
+    // Movement sampled each frame to make nearby grass and flowers react to walking.
+    private float playerStepX;
+    private float playerStepY;
+    private boolean playerWalking;
+    private float vegetationAnimationTime;
     private static final float ULTIMATE_IMPACT_SHAKE_DURATION = 0.85f;
     private static final float ULTIMATE_IMPACT_SHAKE_INTENSITY = 18f;
 
@@ -582,6 +593,10 @@ public class FirstScreen implements Screen {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
         if (!paused) {
+            playerStepX = 0f;
+            playerStepY = 0f;
+            playerWalking = false;
+
             float worldDelta = (ultimateTargeting || ultimateCinematicTime > 0f)
                     ? delta * ULTIMATE_SLOW_MOTION : delta;
             if (ultimateCinematicTime > 0f) {
@@ -602,7 +617,17 @@ public class FirstScreen implements Screen {
             if (!ultimateTargeting) {
                 updateFireboltTarget();
                 player.update(worldDelta, delta);
+
+                playerStepX = player.getX() - previousPlayerX;
+                playerStepY = player.getY() - previousPlayerY;
+                float stepDistanceSquared = playerStepX * playerStepX
+                        + playerStepY * playerStepY;
+                playerWalking = !player.isDead()
+                        && !player.isJumping()
+                        && !player.isDashing()
+                        && stepDistanceSquared > 0.04f;
             }
+            vegetationAnimationTime += worldDelta;
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -1594,6 +1619,8 @@ public class FirstScreen implements Screen {
             if (item.objectTile != null) {
                 if (isTreeTile(item.objectTile)) {
                     drawFullTree(item.objectTile, item.objectX, item.objectY);
+                } else if (isVegetationTile(item.objectTile)) {
+                    drawReactiveVegetation(item.objectTile, item.objectX, item.objectY);
                 } else {
                     batch.draw(
                             item.objectTile.getTextureRegion(),
@@ -1610,6 +1637,75 @@ public class FirstScreen implements Screen {
         // Tree canopy overlays remain tree-specific; other objects are not
         // faded or split unless their Tiled setup explicitly needs that later.
         renderTreeCanopiesOverlappingActors(objectLayer);
+    }
+
+    // The requested Tiled local IDs 15-33 belong to Exterior_objects.
+    // Their global IDs are 781-799 because that tileset starts at GID 766.
+    private boolean isVegetationTile(TiledMapTile tile) {
+        int tileGid = tile.getId();
+        return tileGid >= VEGETATION_FIRST_GID
+                && tileGid <= VEGETATION_LAST_GID;
+    }
+
+    // Bend and lightly shift grass/flowers only while the player is walking nearby.
+    // The sway fades smoothly with distance, so the plants settle as the player leaves.
+    private void drawReactiveVegetation(TiledMapTile tile, float x, float y) {
+        TextureRegion region = tile.getTextureRegion();
+        if (region == null) return;
+
+        float width = region.getRegionWidth();
+        float height = region.getRegionHeight();
+
+        if (!playerWalking) {
+            batch.draw(region, x, y);
+            return;
+        }
+
+        float plantCenterX = x + width * 0.5f;
+        float plantCenterY = y + height * 0.35f;
+        float playerFeetX = player.getX();
+        float playerFeetY = player.getY() - 10f;
+        float dx = plantCenterX - playerFeetX;
+        float dy = plantCenterY - playerFeetY;
+        float distanceSquared = dx * dx + dy * dy;
+        float radiusSquared = VEGETATION_SWAY_RADIUS * VEGETATION_SWAY_RADIUS;
+
+        if (distanceSquared >= radiusSquared) {
+            batch.draw(region, x, y);
+            return;
+        }
+
+        float distance = (float) Math.sqrt(distanceSquared);
+        float proximity = 1f - distance / VEGETATION_SWAY_RADIUS;
+        float movementDirection;
+        if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
+            movementDirection = -Math.signum(playerStepX);
+        } else {
+            movementDirection = Math.signum(playerStepY);
+        }
+
+        // A slightly different phase per tile prevents nearby plants moving in sync.
+        float phase = vegetationAnimationTime * 20f + x * 0.13f + y * 0.19f;
+        float wave = MathUtils.sin(phase);
+        float rotation = movementDirection
+                * VEGETATION_MAX_SWAY_ANGLE
+                * (0.55f + 0.45f * wave)
+                * proximity;
+        float offsetX = -Math.signum(playerStepX) * 1.5f
+                * Math.abs(wave) * proximity;
+
+        // Rotate around the bottom-center so the plant bends from its roots.
+        batch.draw(
+                region,
+                x + offsetX,
+                y,
+                width * 0.5f,
+                0f,
+                width,
+                height,
+                1f,
+                1f,
+                rotation);
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
