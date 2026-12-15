@@ -1691,7 +1691,7 @@ public class FirstScreen implements Screen {
 
             // Keep the plant leaning while adding a gentle, continuous flutter.
             float flutter = 0.88f + 0.12f * MathUtils.sin(phase);
-            bendAmount = height * 0.25f * proximity * flutter;
+            bendAmount = height * 0.38f * proximity * flutter;
         }
 
         TextureRegion[] slices = vegetationSlices.get(tile);
