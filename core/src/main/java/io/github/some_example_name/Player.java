@@ -61,8 +61,8 @@ public class Player {
     private static final float DASH_DUST_FRAME_DURATION = 0.07f;
 
     // World-space center of Tiled tile coordinate (8, -2), using the current map loader offsets.
-    public static final float SPAWN_X = 512f;
-    public static final float SPAWN_Y = 520f;
+    public static final float SPAWN_X = 78f;
+    public static final float SPAWN_Y = 369f;
 
     // Collision settings retained from the original player class.
     private static final float COLLISION_WIDTH = 20f;
