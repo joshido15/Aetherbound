@@ -67,6 +67,9 @@ public class FirstScreen implements Screen {
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
     private static final int CHOPPABLE_TREE_GID = 6577; // Objects tileset local ID 35.
+    // Objects tileset starts at GID 6542; local tile ID 323 is the wooden house.
+    private static final int WOODEN_HOUSE_GID = 6865;
+    private static final int WOODEN_HOUSE_ROOF_HEIGHT = 140;
     private static final int TREE_CHOP_HITS = 5;
     private static final float TREE_ATTACK_FORWARD_OFFSET = 7.5f;
     private static final float TREE_ATTACK_HALF_LENGTH = 7.5f;
@@ -181,6 +184,7 @@ public class FirstScreen implements Screen {
     private OrthogonalTiledMapRenderer mapRenderer;
     private final Map<TiledMapTile, TextureRegion> treeCanopyRegions = new HashMap<>();
     private final Map<TiledMapTile, TextureRegion> treeBaseRegions = new HashMap<>();
+    private final Map<TiledMapTile, TextureRegion> woodenHouseRoofRegions = new HashMap<>();
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
     private final Map<Long, Integer> treeDamage = new HashMap<>();
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
@@ -2325,6 +2329,33 @@ public class FirstScreen implements Screen {
         objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
     }
 
+    // The wooden house stays fully opaque except for its upper roof section.
+    // The source region is cropped from the top of the 256x256 house sprite.
+    private void drawWoodenHouseRoofWithFade(TiledMapTile tile, float x, float y) {
+        TextureRegion fullRegion = tile.getTextureRegion();
+        if (fullRegion == null) return;
+
+        TextureRegion roof = woodenHouseRoofRegions.get(tile);
+        if (roof == null) {
+            int roofHeight = Math.min(
+                    WOODEN_HOUSE_ROOF_HEIGHT, fullRegion.getRegionHeight());
+            roof = new TextureRegion(
+                    fullRegion, 0, 0, fullRegion.getRegionWidth(), roofHeight);
+            woodenHouseRoofRegions.put(tile, roof);
+        }
+
+        float roofHeight = roof.getRegionHeight();
+        float roofBottomY = y + fullRegion.getRegionHeight() - roofHeight;
+        Color previousColor = new Color(batch.getColor());
+        batch.setColor(
+                previousColor.r,
+                previousColor.g,
+                previousColor.b,
+                previousColor.a * 0.45f);
+        batch.draw(roof, x, roofBottomY);
+        batch.setColor(previousColor);
+    }
+
     // Vegetation keeps its animated bending while the same localized cutout
     // is applied to every slice of the sprite.
     private void drawObjectWithCutout(
@@ -2339,9 +2370,11 @@ public class FirstScreen implements Screen {
                 && objectCutoutShader != null;
 
         // In whole-object mode, fade any non-tree object that is currently
-        // occluding the player's feet. Trees use drawTreeRegion() separately.
+        // occluding the player's feet. The wooden house is handled separately:
+        // only its roof is faded, while its walls and lower section stay opaque.
+        boolean woodenHouse = tile.getId() == WOODEN_HOUSE_GID;
         Color previousColor = null;
-        if (transparencyMode == 1 && cutoutPlayer) {
+        if (transparencyMode == 1 && cutoutPlayer && !woodenHouse) {
             previousColor = new Color(batch.getColor());
             batch.setColor(
                     previousColor.r,
@@ -2358,6 +2391,10 @@ public class FirstScreen implements Screen {
             drawReactiveVegetation(tile, x, y);
         } else {
             batch.draw(region, x, y);
+        }
+
+        if (woodenHouse && transparencyMode == 1 && cutoutPlayer) {
+            drawWoodenHouseRoofWithFade(tile, x, y);
         }
 
         if (useLocalizedCutout) {
