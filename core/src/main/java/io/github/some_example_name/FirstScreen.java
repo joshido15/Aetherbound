@@ -1683,7 +1683,8 @@ public class FirstScreen implements Screen {
                 || (localId >= 3 && localId <= 24)
                 || (localId >= 35 && localId <= 45)
                 || (localId >= 53 && localId <= 82)
-                || (localId >= 90 && localId <= 131);
+                || (localId >= 90 && localId <= 131)
+                || (localId >= 163 && localId <= 182);
     }
 
     // These objects are removed with one hit and do not produce log drops.
