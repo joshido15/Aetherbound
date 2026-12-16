@@ -2065,11 +2065,6 @@ public class FirstScreen implements Screen {
                     float tileWorldY = (y + 1) * objectLayer.getTileHeight()
                             - objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTileDepthOffset(tile);
-                    // Local Objects IDs 25-30 are background scenery: draw them
-                    // before every actor and other depth-sorted object.
-                    if (isLowestLayerObjectsTile(tile)) {
-                        depthY = Float.MAX_VALUE;
-                    }
                     if (isTreeTile(tile)) {
                         float canopyBottom = getTreeCanopyStartHeight(tile);
                         if (canopyBottom > 0f
@@ -2329,13 +2324,6 @@ public class FirstScreen implements Screen {
         objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
     }
 
-    // These local Objects tiles are always drawn at the back of the depth-sorted pass.
-    private boolean isLowestLayerObjectsTile(TiledMapTile tile) {
-        if (tile == null) return false;
-        int localTileId = tile.getId() - 6542;
-        return localTileId >= 25 && localTileId <= 30;
-    }
-
     // Whole-object fading is limited to the requested local IDs in the Objects tileset.
     // Objects starts at global tile ID 6542, so subtract firstgid before checking.
     private boolean isWholeObjectFadeTile(TiledMapTile tile) {
@@ -2387,6 +2375,7 @@ public class FirstScreen implements Screen {
         // The F6 whole-tree mode disables the localized oval cutout
         // across object rendering so the two transparency modes never overlap.
         boolean useLocalizedCutout = cutoutPlayer
+                && isWholeObjectFadeTile(tile)
                 && transparencyMode == 0
                 && objectCutoutShader != null;
 
@@ -2524,7 +2513,8 @@ public class FirstScreen implements Screen {
             return;
         }
 
-        if (transparencyMode == 0 && cutoutPlayer && objectCutoutShader != null) {
+        if (transparencyMode == 0 && allowWholeObjectFade
+                && cutoutPlayer && objectCutoutShader != null) {
             // Localized mode only: modes 1 and 2 must never use the oval shader.
             beginPlayerCutout();
             batch.draw(region, x, y);
