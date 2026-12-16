@@ -2510,7 +2510,7 @@ public class FirstScreen implements Screen {
                     previousColor.r,
                     previousColor.g,
                     previousColor.b,
-                    0f);
+                    0.45f);
         }
 
         if (useLocalizedCutout) {
@@ -2625,7 +2625,7 @@ public class FirstScreen implements Screen {
                         previousColor.r,
                         previousColor.g,
                         previousColor.b,
-                        0f);
+                        0.45f);
                 batch.draw(region, x, y);
                 batch.setColor(previousColor);
             } else {
