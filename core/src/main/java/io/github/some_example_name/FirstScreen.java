@@ -183,6 +183,7 @@ public class FirstScreen implements Screen {
     private final Map<TiledMapTile, TextureRegion> treeBaseRegions = new HashMap<>();
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
     private final Map<Long, Integer> treeDamage = new HashMap<>();
+    private final Map<Long, Integer> treeRequiredHits = new HashMap<>();
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
     private final List<TreeDrop> treeDrops = new ArrayList<>();
     private Texture treeLogTexture;
@@ -1803,7 +1804,8 @@ public class FirstScreen implements Screen {
         spawnTreeChips(treeRegion, impactX, targetImpactY);
 
         int targetLocalId = targetTile.getId() - 6542;
-        int requiredHits = getRequiredChopHits(targetLocalId);
+        int requiredHits = treeRequiredHits.computeIfAbsent(
+                treeKey, key -> getRequiredChopHits(targetLocalId));
         Gdx.app.log("Object Chopping", "Object ID " + targetLocalId
                 + " hit " + damage + "/" + requiredHits);
 
@@ -1820,6 +1822,7 @@ public class FirstScreen implements Screen {
             }
 
             treeDamage.remove(treeKey);
+            treeRequiredHits.remove(treeKey);
 
             int fa2193DropCount = getFa2193DropCount(targetLocalId);
             if (fa2193DropCount > 0) {
@@ -2998,6 +3001,7 @@ public class FirstScreen implements Screen {
         treeChipParticles.clear();
         treeDrops.clear();
         treeDamage.clear();
+        treeRequiredHits.clear();
 
         if (statusGuiTexture != null) statusGuiTexture.dispose();
         if (hpBarTexture != null) hpBarTexture.dispose();
