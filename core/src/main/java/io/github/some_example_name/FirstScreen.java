@@ -2029,11 +2029,6 @@ public class FirstScreen implements Screen {
                 overlappingObjects++;
             }
         }
-        float objectAlpha = overlappingObjects == 0 ? 1f
-                : 1f - (float) Math.pow(
-                        1f - TREE_OCCLUDED_ALPHA,
-                        1f / overlappingObjects);
-
         for (RenderItem item : items) {
             if (item.objectTile != null) {
                 if (isTreeTile(item.objectTile)) {
@@ -2041,7 +2036,17 @@ public class FirstScreen implements Screen {
                 } else {
                     float targetAlpha = getObjectOcclusionAlpha(
                             item.objectTile, item.objectX, item.objectY);
-                    float alpha = targetAlpha < 1f ? objectAlpha : 1f;
+
+                    // Preserve each object's gradual tree-style fade instead
+                    // of forcing every detected object to the same opacity.
+                    // When several objects overlap, distribute that object's
+                    // target opacity across the cluster to avoid excessive stacking.
+                    float alpha = targetAlpha;
+                    if (targetAlpha < 1f && overlappingObjects > 1) {
+                        alpha = 1f - (float) Math.pow(
+                                1f - targetAlpha, 1f / overlappingObjects);
+                    }
+
                     drawObjectWithAlpha(
                             item.objectTile, item.objectX, item.objectY, alpha);
                 }
