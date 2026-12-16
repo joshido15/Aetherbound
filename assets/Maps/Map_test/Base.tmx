@@ -3351,48 +3351,126 @@
   <grid orientation="orthogonal" width="1" height="1"/>
   <tile id="0">
    <image source="Objects/Sprite-0009.png" width="41" height="54"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="17.3438" y="37.625">
+     <polygon points="0,0 -2.78125,4.78125 1.03125,9.59375 6.90625,8.71875 9.46875,6.96875 9.34375,0.09375"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="1">
    <image source="Objects/Sprite-0010.png" width="57" height="59"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="24.125" y="41.6563">
+     <polygon points="0,0 -0.40625,3.28125 -3.40625,4.78125 3.4375,9.4375 10.8438,5.53125 8.46875,2.875 8.5625,-0.875"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="2">
    <image source="Objects/Sprite-0011.png" width="34" height="40"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="6.25" y="14.25" width="22.5" height="17.5">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="3">
    <image source="Objects/Sprite-0012.png" width="38" height="36"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.0625" y="24.375" width="5.4375" height="5.0625">
+     <ellipse/>
+    </object>
+    <object id="3" x="13.5" y="22" width="9.875" height="8.625">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="4">
    <image source="Objects/Sprite-0013.png" width="38" height="37"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="18.625" y="27.125" width="3.9375" height="3.4375">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="5">
    <image source="Objects/Sprite-0014.png" width="26" height="31"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.3125" y="21.3125" width="3.75" height="2.75">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="6">
    <image source="Objects/Sprite-0015.png" width="24" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.6875" y="22.6875" width="3.375" height="2.8125">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="7">
    <image source="Objects/Sprite-0016.png" width="32" height="40"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.9375" y="29.875" width="3" height="2.8125">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="8">
    <image source="Objects/Sprite-0017.png" width="31" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="5.5" y="9.875" width="18.25" height="14.25">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="9">
    <image source="Objects/Sprite-0018.png" width="34" height="34"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="7.875" y="10.75" width="21.875" height="17.875">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="10">
    <image source="Objects/Sprite-0019.png" width="43" height="37"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.5" y="11.75" width="19.75" height="15.75">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="11">
    <image source="Objects/Sprite-0020.png" width="30" height="28"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6.625" y="8.25" width="15.875" height="10.75">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="12">
    <image source="Objects/Sprite-0021.png" width="38" height="33"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="9.375" y="7.875" width="23.5" height="19.25">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="13">
    <image source="Objects/Sprite-0022.png" width="22" height="18"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="5.75" y="5.25" width="9.375" height="7.875">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="14">
    <image source="Objects/Sprite-0023.png" width="32" height="31"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6.25" y="8.5" width="20.125" height="16.25">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="15">
    <image source="Objects/Sprite-0024.png" width="29" height="27"/>
@@ -3457,200 +3535,478 @@
   <tile id="35">
    <image source="Objects/Tree1.png" width="68" height="81"/>
    <objectgroup draworder="index" id="2">
-    <object id="1" x="26.875" y="62.9375">
-     <polygon points="0,0 -4.125,2.75 -3.25,8.4375 3.1875,12 17.0625,10.8125 19.75,4.3125 14.1875,-1.6875 14,-5.125 0.4375,-4.625"/>
+    <object id="6" x="30.3125" y="57.8125">
+     <polygon points="-1.45455,0 -2.51705,6.23864 -4.75,12.4375 1.25,16.5 11.1875,15.5 14.125,10.3125 10.875,4.5 9.75,-0.25"/>
     </object>
    </objectgroup>
   </tile>
   <tile id="36">
    <image source="Objects/Tree2.png" width="69" height="82"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="28.1818" y="61.7273">
+     <polygon points="0,0 -3.27273,5.54545 4,10.1818 15.8182,6.72727 12.6364,-2.36364"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="37">
    <image source="Objects/Tree3.png" width="54" height="71"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="23.6364" y="51.7273">
+     <polygon points="0,0 -3.90909,4.09091 -0.363636,7.63636 7,7.90909 10,3.90909 7.18182,-1"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="38">
    <image source="Objects/Tree4.png" width="66" height="76"/>
    <objectgroup draworder="index" id="2">
     <object id="1" x="28.625" y="52.125">
-     <polygon points="0,0 -5.4375,6.375 -4.875,14.125 6.8125,17.8125 17.3125,13.8125 18.5,6.75 13.5,3.375 13.0625,-0.5625"/>
+     <polygon points="1.09091,0.0909091 -1.16477,4.73864 1.21591,9.03409 7.72159,10.358 12.6761,9.90341 14.8636,5.65909 13.5,3.375 12.9716,0.528409"/>
     </object>
    </objectgroup>
   </tile>
   <tile id="39">
    <image source="Objects/Tree5.png" width="61" height="70"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="28.1818" y="49.8182">
+     <polygon points="0,0 -2.27273,4.72727 1.09091,9.09091 9.18182,9.54545 12.9091,6 10.4545,2.72727 10.1818,-0.363636"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="40">
    <image source="Objects/Tree6.png" width="55" height="67"/>
    <objectgroup draworder="index" id="2">
-    <object id="1" x="25" y="49.8182">
-     <polygon points="0,0 -3.09091,4.81818 -1.81818,8.36364 9.36364,9.27273 12.3636,6.45455 10.2727,-1.18182"/>
+    <object id="2" x="25.5455" y="50.6364" width="7.72727" height="4.63636">
+     <ellipse/>
     </object>
    </objectgroup>
   </tile>
   <tile id="41">
    <image source="Objects/Tree7.png" width="43" height="53"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="19.0909" y="39.0909" width="6.27273" height="4.45455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="42">
    <image source="Objects/Tree8.png" width="44" height="50"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="20" y="37.0909" width="5.81818" height="3.36364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="43">
    <image source="Objects/Trees/Autumn_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="53" y="82.6136" width="18.5682" height="13.4091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="44">
    <image source="Objects/Trees/Autumn_tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="25.0909" y="50.25" width="13.9205" height="8.40909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="45">
    <image source="Objects/Trees/Autumn_tree3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="4">
+    <object id="3" x="25.0682" y="40.5114" width="14.5682" height="9.28409">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="46">
    <image source="Objects/Trees/Broken_tree1.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.09091" y="15.2727" width="14.5455" height="13.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="47">
    <image source="Objects/Trees/Broken_tree2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6.54545" y="13.0909" width="20.1818" height="13.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="48">
    <image source="Objects/Trees/Broken_tree3.png" width="48" height="48"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10" y="17.2727" width="29.4545" height="18.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="49">
    <image source="Objects/Trees/Broken_tree4.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="22" y="25.0909" width="26.9091" height="11.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="50">
    <image source="Objects/Trees/Broken_tree5.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.18182" y="10.3636" width="22" height="14.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="51">
    <image source="Objects/Trees/Broken_tree6.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.18182" y="4.18182" width="12.1818" height="8.18182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="52">
    <image source="Objects/Trees/Broken_tree7.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="38.9091" y="57.8182" width="48" height="12.7273"/>
+   </objectgroup>
   </tile>
   <tile id="53">
    <image source="Objects/Trees/Burned_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="51.6364" y="82.3523" width="18.5341" height="12.9432">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="54">
    <image source="Objects/Trees/Burned_tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="23.914" y="47.791">
+     <polygon points="0,0 -2.47084,5.56719 3.0003,10.5158 15.3545,10.5158 17.4723,3.55682 13.2366,0.154644 13.2366,-3.71146 1.76488,-3.40217"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="55">
    <image source="Objects/Trees/Burned_tree3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="29.7273" y="38.9091" width="8.95455" height="6.43182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="56">
    <image source="Objects/Trees/Christmas_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="56.4309" y="87.0795">
+     <polygon points="0,0 -4.65817,6.76573 0.803133,12.2159 14.9383,11.4642 19.1146,5.0743 15.902,-2.44318"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="57">
    <image source="Objects/Trees/Christmas_tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="23.9432" y="47.0682" width="15.4773" height="8.625">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="58">
    <image source="Objects/Trees/Christmas_tree3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.18182" y="10.9091" width="25.0909" height="17.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="59">
    <image source="Objects/Trees/Flower_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="57.9825" y="78.6567" rotation="359.802">
+     <polygon points="0,0 -5.13173,9.20779 0,15.9044 12.9243,16.4066 16.1554,11.2168 14.6349,1.1719"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="60">
    <image source="Objects/Trees/Flower_tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="24.2856" y="45.2841">
+     <polygon points="0,0 0,5.18454 -1.2742,8.22375 5.09681,12.6932 13.8039,11.7993 15.0781,7.32987 12.742,0.178777"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="61">
    <image source="Objects/Trees/Flower_tree2-1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="25.2727" y="33.2727" width="12.3636" height="12.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="62">
    <image source="Objects/Trees/Fruit_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="55.4328" y="85.3841">
+     <polygon points="0,0 -5.43279,7.00227 3.18474,12.3886 16.111,11.6705 20.7945,6.28409 18.5464,-0.179545"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="63">
    <image source="Objects/Trees/Fruit_tree2.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="4">
+    <object id="3" x="57.9773" y="79.6818" width="13.3068" height="11.4432">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="64">
    <image source="Objects/Trees/Fruit_tree3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="27.6364" y="40" width="11.0909" height="7.09091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="65">
    <image source="Objects/Trees/Moss_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="53.9254" y="86.3018">
+     <polygon points="0,0 -4.0049,8.42424 4.18694,14.3914 19.6604,12.2854 23.8474,6.14268 21.1168,2.28157 19.4784,-1.40404"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="66">
    <image source="Objects/Trees/Moss_tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="22.3636" y="46.0568" width="20.7273" height="12.875">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="67">
    <image source="Objects/Trees/Moss_tree3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="27.6364" y="42.1818" width="13.8182" height="9.09091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="68">
    <image source="Objects/Trees/Palm_tree1_1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="58.375" y="84.875" width="11.625" height="9.25">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="69">
    <image source="Objects/Trees/Palm_tree1_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="24.9318" y="49.9773" width="13.8295" height="9.875">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="70">
    <image source="Objects/Trees/Palm_tree1_3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="28.3636" y="39.8182" width="10.1818" height="6.72727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="71">
    <image source="Objects/Trees/Palm_tree2_1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="57.625" y="85.4773" width="15.3864" height="10.3977">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="72">
    <image source="Objects/Trees/Palm_tree2_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="27.625" y="48.8636" width="10.6932" height="8.13636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="73">
    <image source="Objects/Trees/Palm_tree2_3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="27.6364" y="38.5455" width="8.72727" height="6">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="74">
    <image source="Objects/Trees/Snow_christmass_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="52.9205" y="85.2386" width="19.1364" height="12.625">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="75">
    <image source="Objects/Trees/Snow_christmass_tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="23.6591" y="48.1818" width="16.0114" height="9.38636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="76">
    <image source="Objects/Trees/Snow_christmass_tree3.png" width="32" height="32"/>
   </tile>
   <tile id="77">
    <image source="Objects/Trees/Snow_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="57.125" y="81.875">
+     <polygon points="0,0 -2.5,4.75 1.5,9.125 9.75,9.125 13.375,5 11.875,-1.125"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="78">
    <image source="Objects/Trees/Snow_tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="28" y="46.625">
+     <polygon points="0,0 -3.75,4.5 0,7.75 7.375,8.75 9.875,5.625 8.125,1.875 7.5,-1"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="79">
    <image source="Objects/Trees/Snow_tree3.png" width="64" height="64"/>
   </tile>
   <tile id="80">
    <image source="Objects/Trees/Tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="56.5883" y="88.1637">
+     <polygon points="0,0 -3.34964,4.1298 1.86091,10.0295 10.0489,9.58704 19.9117,8.70209 17.8647,0.442479 16.7482,-4.2773 0.186091,-3.24485"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="81">
    <image source="Objects/Trees/Tree2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="22.1364" y="49.0568" width="20.0682" height="12.5114">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="82">
    <image source="Objects/Trees/Tree3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="27.6364" y="42" width="12.1818" height="8.18182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="83">
    <image source="Objects/Bushes/Autumn_bush1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="18.3636" y="23.8182" width="25.8182" height="17.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="84">
    <image source="Objects/Bushes/Autumn_bush2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6.18182" y="12.1818" width="21.4545" height="12.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="85">
    <image source="Objects/Bushes/Autumn_bush3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="0.909091" y="5.63636" width="13.6364" height="7.27273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="86">
    <image source="Objects/Bushes/Broken_tree1.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.90909" y="5.09091" width="10.9091" height="7.45455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="87">
    <image source="Objects/Bushes/Broken_tree2.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.90909" y="6.72727" width="6.36364" height="6">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="88">
    <image source="Objects/Bushes/Burned_tree1.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.45455" y="16.1818" width="13.0909" height="10.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="89">
    <image source="Objects/Bushes/Burned_tree2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.5455" y="15.8182" width="10.9091" height="8.18182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="90">
    <image source="Objects/Bushes/Bush_blue_flowers1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="18.3636" y="28.1818" width="27.8182" height="20.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="91">
    <image source="Objects/Bushes/Bush_blue_flowers2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.81818" y="12" width="24" height="16.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="92">
    <image source="Objects/Bushes/Bush_blue_flowers3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="0.545455" y="4.36364" width="13.4545" height="9.09091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="93">
    <image source="Objects/Bushes/Bush_orange_flowers1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="15.8182" y="24.3636" width="30.5455" height="22.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="94">
    <image source="Objects/Bushes/Bush_orange_flowers2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.45455" y="10.1818" width="23.8182" height="16.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="95">
    <image source="Objects/Bushes/Bush_orange_flowers3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2" y="3.27273" width="13.4545" height="10.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="96">
    <image source="Objects/Bushes/Bush_pink_flowers1.png" width="64" height="64"/>
@@ -3663,63 +4019,158 @@
   </tile>
   <tile id="99">
    <image source="Objects/Bushes/Bush_red_flowers1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="15.8182" y="26.5455" width="32.7273" height="23.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="100">
    <image source="Objects/Bushes/Bush_red_flowers2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.72727" y="11.8182" width="21.4545" height="14.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="101">
    <image source="Objects/Bushes/Bush_red_flowers3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.09091" y="4.72727" width="15.0909" height="8">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="102">
    <image source="Objects/Bushes/Bush_simple1_1.png" width="32" height="32"/>
   </tile>
   <tile id="103">
    <image source="Objects/Bushes/Bush_simple1_2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6.54545" y="10.1818" width="16.9091" height="12.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="104">
    <image source="Objects/Bushes/Bush_simple1_3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.27273" y="4.18182" width="9.81818" height="7.63636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="105">
    <image source="Objects/Bushes/Bush_simple2_1.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.63636" y="10" width="29.2727" height="18.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="106">
    <image source="Objects/Bushes/Bush_simple2_2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6" y="10.3636" width="21.6364" height="15.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="107">
    <image source="Objects/Bushes/Bush_simple2_3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.45455" y="3.27273" width="14.7273" height="9.45455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="108">
    <image source="Objects/Bushes/Cactus1_1.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.90909" y="10" width="22.9091" height="18.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="109">
    <image source="Objects/Bushes/Cactus1_2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6.90909" y="9.63636" width="19.0909" height="14.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="110">
    <image source="Objects/Bushes/Cactus1_3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.18182" y="4.54545" width="11.0909" height="8.18182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="111">
    <image source="Objects/Bushes/Cactus2_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="19.8182" y="30.7273" width="18" height="17.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="112">
    <image source="Objects/Bushes/Cactus2_2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="5.27273" y="10.3636" width="16.9091" height="17.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="113">
    <image source="Objects/Bushes/Cactus2_3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.81818" y="5.81818" width="8.54545" height="7.81818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="114">
    <image source="Objects/Bushes/Fern1_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="20.5455" y="24.7273" width="20.1818" height="11.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="115">
    <image source="Objects/Bushes/Fern1_2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="8.90909" y="11.8182" width="12.9091" height="8">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="116">
    <image source="Objects/Bushes/Fern1_3.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.63636" y="6" width="12" height="6">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="117">
    <image source="Objects/Bushes/Fern2_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="21.6364" y="24.9091" width="22.1818" height="14.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="118">
    <image source="Objects/Bushes/Fern2_2.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.09091" y="10.7273" width="12" height="8.72727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="119">
    <image source="Objects/Bushes/Fern2_3.png" width="16" height="16"/>
@@ -3735,12 +4186,27 @@
   </tile>
   <tile id="123">
    <image source="Objects/Forest/Beige_green_mushroom1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="3">
+    <object id="3" x="57.2727" y="72" width="11.8182" height="19.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="124">
    <image source="Objects/Forest/Beige_green_mushroom2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="28.3636" y="34.3636" width="7.81818" height="16.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="125">
    <image source="Objects/Forest/Beige_green_mushroom3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.09091" y="14.1818" width="9.63636" height="12">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="126">
    <image source="Objects/Forest/Blue-green_balls_tree1.png" width="128" height="128"/>
@@ -3762,21 +4228,51 @@
   </tile>
   <tile id="132">
    <image source="Objects/Forest/Curved_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="45.5" y="73.25" width="28.5" height="19.125">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="133">
    <image source="Objects/Forest/Curved_tree2.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="58.8864" y="77.5682" width="23.625" height="15.6818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="134">
    <image source="Objects/Forest/Curved_tree3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="15.3977" y="38.3409" width="23.2045" height="17.7045">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="135">
    <image source="Objects/Forest/Ent_man.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="46.5" y="84.125" width="28" height="15.375">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="136">
    <image source="Objects/Forest/Ent_woman.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="52.75" y="86.625" width="21.625" height="13.625">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="137">
    <image source="Objects/Forest/Light_balls_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="62.5" y="89.875" width="5.5" height="3.75">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="138">
    <image source="Objects/Forest/Light_balls_tree2.png" width="128" height="128"/>
@@ -3786,15 +4282,41 @@
   </tile>
   <tile id="140">
    <image source="Objects/Forest/Living gazebo1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="26.7273" y="91.4545">
+     <polygon points="0,0 3.63636,14.5455 27.6364,22.9091 29.8182,18.7273 11.6364,9.63636 8,-2.72727"/>
+    </object>
+    <object id="2" x="94" y="88.1818">
+     <polygon points="0,0 9.27273,2.36364 0.909091,21.0909 -20.9091,24.5455 -23.6364,19.6364 -6,15.0909"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="141">
    <image source="Objects/Forest/Living gazebo2.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="35.4545" y="96.5455">
+     <polygon points="0,0 17.0909,8.54545 18.9091,4.18182 4,-4.36364"/>
+    </object>
+    <object id="2" x="83.0909" y="92.7273">
+     <polygon points="0,0 -13.6364,8.18182 -9.09091,12.7273 4,2.54545"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="142">
    <image source="Objects/Forest/Luminous_tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="49.4545" y="90.5455" width="19.6364" height="10.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="143">
    <image source="Objects/Forest/Luminous_tree2.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="60.1818" y="89.6364" width="13.0909" height="5.27273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="144">
    <image source="Objects/Forest/Luminous_tree3.png" width="64" height="64"/>
@@ -3804,30 +4326,70 @@
   </tile>
   <tile id="146">
    <image source="Objects/Forest/Mega_tree1.png" width="256" height="256"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="96.9091" y="200" width="40" height="22.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="147">
    <image source="Objects/Forest/Mega_tree2.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="46.5455" y="70.9091" width="32" height="23.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="148">
    <image source="Objects/Forest/Swirling tree1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="62.5455" y="85.0909" width="20.1818" height="11.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="149">
    <image source="Objects/Forest/Swirling tree2.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="58" y="79.0909" width="18.7273" height="12.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="150">
    <image source="Objects/Forest/Swirling tree3.png" width="64" height="64"/>
   </tile>
   <tile id="151">
    <image source="Objects/Forest/Tree_idol_deer.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="50.3636" y="87.2727" width="39.6364" height="14.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="152">
    <image source="Objects/Forest/Tree_idol_dragon.png" width="256" height="256"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="105.5" y="132.5" width="70" height="27.75">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="153">
    <image source="Objects/Forest/Tree_idol_human.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="25.5" y="66.75" width="77" height="40.25">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="154">
    <image source="Objects/Forest/Tree_idol_wolf.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="54.5" y="79.75" width="23.75" height="17">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="155">
    <image source="Objects/Forest/White_tree1.png" width="128" height="128"/>
@@ -3846,132 +4408,342 @@
   </tile>
   <tile id="160">
    <image source="Objects/Forest/Willow1.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="65.5" y="89" width="8.75" height="6.25">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="161">
    <image source="Objects/Forest/Willow2.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="60.1818" y="84.3636" width="6.72727" height="5.18182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="162">
    <image source="Objects/Forest/Willow3.png" width="64" height="64"/>
   </tile>
   <tile id="163">
    <image source="Objects/Rocks/Rock1_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.81814" y="15.4546" width="48.3637" height="43.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="164">
    <image source="Objects/Rocks/Rock1_1_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.81816" y="16.7273" width="46.9091" height="42">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="165">
    <image source="Objects/Rocks/Rock1_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="15.4545" y="20.1818" width="31.2727" height="32.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="166">
    <image source="Objects/Rocks/Rock1_2_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="14.9091" y="20.5454" width="32" height="32.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="167">
    <image source="Objects/Rocks/Rock1_3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6" y="5.09091" width="24.3636" height="25.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="168">
    <image source="Objects/Rocks/Rock1_3_no_shadow.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.81818" y="7.81818" width="27.8182" height="22.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="169">
    <image source="Objects/Rocks/Rock1_4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.81818" y="10.3636" width="14.7273" height="16.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="170">
    <image source="Objects/Rocks/Rock1_4_no_shadow.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.45455" y="9.81818" width="15.0909" height="16.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="171">
    <image source="Objects/Rocks/Rock1_5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.72727" y="2.90909" width="12.9091" height="11.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="172">
    <image source="Objects/Rocks/Rock1_5_no_shadow.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.27273" y="3.63636" width="11.8182" height="10.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="173">
    <image source="Objects/Rocks/Rock1_grass_shadow_dark1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="8.18185" y="14.5454" width="47.6364" height="45.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="174">
    <image source="Objects/Rocks/Rock1_grass_shadow_dark2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16" y="16.9091" width="32.5455" height="35.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="175">
    <image source="Objects/Rocks/Rock1_grass_shadow_dark3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.45455" y="8.54545" width="26.5455" height="22.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="176">
    <image source="Objects/Rocks/Rock1_grass_shadow_dark4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="7.27273" y="9.09091" width="17.0909" height="17.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="177">
    <image source="Objects/Rocks/Rock1_grass_shadow_dark5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.81818" y="2.90909" width="10.7273" height="11.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="178">
    <image source="Objects/Rocks/Rock1_grass_shadow1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="8.72727" y="11.2728" width="49.0909" height="47.2728">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="179">
    <image source="Objects/Rocks/Rock1_grass_shadow2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="13.8181" y="17.0909" width="33.6363" height="35.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="180">
    <image source="Objects/Rocks/Rock1_grass_shadow3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.36364" y="6.90909" width="26.9091" height="23.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="181">
    <image source="Objects/Rocks/Rock1_grass_shadow4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="8.90909" y="11.0909" width="15.6364" height="15.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="182">
    <image source="Objects/Rocks/Rock1_grass_shadow5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.54545" y="4.36364" width="12.1818" height="9.27273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="183">
    <image source="Objects/Rocks/Rock2_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.3636" y="17.4546" width="49.6364" height="39.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="184">
    <image source="Objects/Rocks/Rock2_1_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10" y="15.4546" width="48.5455" height="41.8181">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="185">
    <image source="Objects/Rocks/Rock2_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.7273" y="21.2727" width="41.0909" height="31.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="186">
    <image source="Objects/Rocks/Rock2_2_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.6364" y="20.1818" width="44.1818" height="32.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="187">
    <image source="Objects/Rocks/Rock2_3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.54546" y="8.54549" width="27.2728" height="22.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="188">
    <image source="Objects/Rocks/Rock2_3_no_shadow.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.09091" y="9.0909" width="28.3636" height="22.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="189">
    <image source="Objects/Rocks/Rock2_4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.3636" y="11.0909" width="12.9091" height="14.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="190">
    <image source="Objects/Rocks/Rock2_4_no_shadow.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.0909" y="10.5455" width="12.9091" height="14.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="191">
    <image source="Objects/Rocks/Rock2_5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.54545" y="4" width="8.54545" height="8.54545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="192">
    <image source="Objects/Rocks/Rock2_5_no_shadow.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.45455" y="3.09091" width="10" height="9.27273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="193">
    <image source="Objects/Rocks/Rock2_grass_shadow_dark1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="7.09093" y="14.3636" width="52.9091" height="42.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="194">
    <image source="Objects/Rocks/Rock2_grass_shadow_dark2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.7272" y="19.2727" width="43.6364" height="33.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="195">
    <image source="Objects/Rocks/Rock2_grass_shadow_dark3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4" y="7.81814" width="28" height="23.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="196">
    <image source="Objects/Rocks/Rock2_grass_shadow_dark4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.3636" y="11.8182" width="13.2727" height="13.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="197">
    <image source="Objects/Rocks/Rock2_grass_shadow_dark5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.72727" y="4.54545" width="8.36364" height="8.54545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="198">
    <image source="Objects/Rocks/Rock2_grass_shadow1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="8.72727" y="15.8182" width="50.7273" height="39.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="199">
    <image source="Objects/Rocks/Rock2_grass_shadow2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.6364" y="20.7272" width="42.3636" height="32">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="200">
    <image source="Objects/Rocks/Rock2_grass_shadow3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.81818" y="11.0909" width="27.4546" height="18.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="201">
    <image source="Objects/Rocks/Rock2_grass_shadow4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.45455" y="11.2727" width="13.4545" height="14.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="202">
    <image source="Objects/Rocks/Rock2_grass_shadow5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.90909" y="3.45455" width="7.81818" height="8.18182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="203">
    <image source="Objects/Rocks/Rock3_1.png" width="64" height="64"/>
@@ -4005,15 +4777,35 @@
   </tile>
   <tile id="213">
    <image source="Objects/Rocks/Rock4_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.45455" y="29.6364" width="45.4545" height="21.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="214">
    <image source="Objects/Rocks/Rock4_1_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.09091" y="28.5455" width="46.5455" height="20.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="215">
    <image source="Objects/Rocks/Rock4_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.3636" y="28.3636" width="28.9091" height="17.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="216">
    <image source="Objects/Rocks/Rock4_2_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="18.9091" y="27.6364" width="25.2727" height="15.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="217">
    <image source="Objects/Rocks/Rock4_3.png" width="32" height="32"/>
@@ -4035,9 +4827,19 @@
   </tile>
   <tile id="223">
    <image source="Objects/Rocks/Rock4_grass_shadow_dark1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="13.8182" y="28.1818" width="41.6364" height="23.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="224">
    <image source="Objects/Rocks/Rock4_grass_shadow_dark2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.5455" y="29.6364" width="27.6364" height="15.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="225">
    <image source="Objects/Rocks/Rock4_grass_shadow_dark3.png" width="32" height="32"/>
@@ -4050,12 +4852,27 @@
   </tile>
   <tile id="228">
    <image source="Objects/Rocks/Rock4_grass_shadow1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.5455" y="27.0909" width="44.3636" height="24.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="229">
    <image source="Objects/Rocks/Rock4_grass_shadow2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="18" y="27.0909" width="26" height="18.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="230">
    <image source="Objects/Rocks/Rock4_grass_shadow3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.90909" y="13.8182" width="21.6364" height="12">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="231">
    <image source="Objects/Rocks/Rock4_grass_shadow4.png" width="32" height="32"/>
@@ -4065,15 +4882,35 @@
   </tile>
   <tile id="233">
    <image source="Objects/Rocks/Rock5_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="13.0909" y="28" width="41.8182" height="26.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="234">
    <image source="Objects/Rocks/Rock5_1_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="14" y="31.2727" width="40.1818" height="22">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="235">
    <image source="Objects/Rocks/Rock5_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="20.7273" y="30.1818" width="31.2727" height="22.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="236">
    <image source="Objects/Rocks/Rock5_2_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="24.5455" y="32.1818" width="29.8182" height="19.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="237">
    <image source="Objects/Rocks/Rock5_3.png" width="32" height="32"/>
@@ -4095,9 +4932,19 @@
   </tile>
   <tile id="243">
    <image source="Objects/Rocks/Rock5_grass_shadow_dark1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.5455" y="30.9091" width="44.1818" height="27.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="244">
    <image source="Objects/Rocks/Rock5_grass_shadow_dark2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="23.8182" y="32.9091" width="27.8182" height="19.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="245">
    <image source="Objects/Rocks/Rock5_grass_shadow_dark3.png" width="32" height="32"/>
@@ -4110,12 +4957,27 @@
   </tile>
   <tile id="248">
    <image source="Objects/Rocks/Rock5_grass_shadow1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="13.0909" y="29.6364" width="40.5455" height="26.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="249">
    <image source="Objects/Rocks/Rock5_grass_shadow2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="20.7273" y="31.2727" width="31.0909" height="21.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="250">
    <image source="Objects/Rocks/Rock5_grass_shadow3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.72727" y="16.3636" width="18" height="9.09091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="251">
    <image source="Objects/Rocks/Rock5_grass_shadow4.png" width="32" height="32"/>
@@ -4125,75 +4987,195 @@
   </tile>
   <tile id="253">
    <image source="Objects/Rocks/Rock6_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.5455" y="12.1818" width="47.2727" height="42.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="254">
    <image source="Objects/Rocks/Rock6_1_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="7.63638" y="15.0909" width="50.9091" height="40.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="255">
    <image source="Objects/Rocks/Rock6_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="13.0909" y="7.45455" width="43.4546" height="43.6363">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="256">
    <image source="Objects/Rocks/Rock6_2_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.8182" y="10.1818" width="44.9091" height="38.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="257">
    <image source="Objects/Rocks/Rock6_3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2" y="1.27274" width="29.4545" height="29.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="258">
    <image source="Objects/Rocks/Rock6_3_no_shadow.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.81819" y="-0.9091" width="30.7273" height="31.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="259">
    <image source="Objects/Rocks/Rock6_4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6" y="3.81818" width="20.9091" height="22">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="260">
    <image source="Objects/Rocks/Rock6_4_no_shadow.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="5.63636" y="4.36364" width="22.1818" height="22.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="261">
    <image source="Objects/Rocks/Rock6_5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="0.909091" y="0.181818" width="14" height="15.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="262">
    <image source="Objects/Rocks/Rock6_5_no_shadow.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.45455" y="0.363636" width="13.2727" height="12.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="263">
    <image source="Objects/Rocks/Rock6_grass_shadow_dark1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.3636" y="4.72723" width="46" height="52.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="264">
    <image source="Objects/Rocks/Rock6_grass_shadow_dark2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.3636" y="8.72723" width="42.9091" height="40.909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="265">
    <image source="Objects/Rocks/Rock6_grass_shadow_dark3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.18181" y="2.72725" width="28.1818" height="27.4546">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="266">
    <image source="Objects/Rocks/Rock6_grass_shadow_dark4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="5.81818" y="3.27273" width="20.5455" height="21.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="267">
    <image source="Objects/Rocks/Rock6_grass_shadow_dark5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.72727" y="0.363636" width="11.6364" height="12.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="268">
    <image source="Objects/Rocks/Rock6_grass_shadow1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.0909" y="6.36362" width="49.0909" height="49.8181">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="269">
    <image source="Objects/Rocks/Rock6_grass_shadow2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.6364" y="11.6364" width="42.5455" height="35.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="270">
    <image source="Objects/Rocks/Rock6_grass_shadow3.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="1.81818" y="4.00005" width="28.5455" height="24.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="271">
    <image source="Objects/Rocks/Rock6_grass_shadow4.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="7.45455" y="6.90909" width="20.5455" height="18.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="272">
    <image source="Objects/Rocks/Rock6_grass_shadow5.png" width="16" height="16"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="2.72727" y="2.36364" width="11.0909" height="10.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="273">
    <image source="Objects/Rocks/Rock7_1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.0909" y="25.6364" width="43.0909" height="23.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="274">
    <image source="Objects/Rocks/Rock7_1_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.7273" y="26.5455" width="42.5455" height="25.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="275">
    <image source="Objects/Rocks/Rock7_2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="17.0909" y="26" width="30.3636" height="17.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="276">
    <image source="Objects/Rocks/Rock7_2_no_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.1818" y="24.5455" width="32.9091" height="19.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="277">
    <image source="Objects/Rocks/Rock7_3.png" width="32" height="32"/>
@@ -4215,9 +5197,19 @@
   </tile>
   <tile id="283">
    <image source="Objects/Rocks/Rock7_water_shadow_dark1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12" y="22" width="40.9091" height="27.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="284">
    <image source="Objects/Rocks/Rock7_water_shadow_dark2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.1818" y="26.3636" width="32" height="18">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="285">
    <image source="Objects/Rocks/Rock7_water_shadow_dark3.png" width="32" height="32"/>
@@ -4230,9 +5222,19 @@
   </tile>
   <tile id="288">
    <image source="Objects/Rocks/Rock7_water_shadow1.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.6364" y="22.7273" width="41.6364" height="27.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="289">
    <image source="Objects/Rocks/Rock7_water_shadow2.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="14.5455" y="22.5455" width="36" height="21.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="290">
    <image source="Objects/Rocks/Rock7_water_shadow3.png" width="32" height="32"/>
@@ -4335,51 +5337,159 @@
   </tile>
   <tile id="323">
    <image source="Objects/Wooden house.png" width="256" height="256"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="86" y="199">
+     <polygon points="0,0 22,-12.5 22.75,-23.5 77,-22.5 114.25,-21.25 123,-13.5 139.5,-13.5 158.75,-22.5 165,-30.75 152.5,-42.75 158.75,-73.75 144.25,-84.75 116,-80 -23.7045,-80.1818 -25,-72.6667 -45.6667,-69 -52.6667,-60.6667 -56.3333,-38 -55.6667,-24.3333 -40.6667,-4 -26.3333,-0.666667"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="324">
    <image source="Objects/Ruins/Blue-gray_ruins1.png" width="112" height="128"/>
+   <objectgroup draworder="index" id="3">
+    <object id="3" x="22.7273" y="36.3636" width="78.5455" height="71.6364">
+     <ellipse/>
+    </object>
+    <object id="4" x="19.0909" y="106.364">
+     <polygon points="0,0 8.72727,13.6364 13.4545,10.5455 5.63636,-3.63636"/>
+    </object>
+    <object id="5" x="74" y="112">
+     <polygon points="0,0 5.27273,6.18182 12.5455,-3.27273 8.90909,-6.36364 5.45455,-2 1.45455,-4.18182"/>
+    </object>
+    <object id="6" x="9.45455" y="73.8182">
+     <polygon points="0,0 4.72727,-4.18182 3.81818,-7.81818 -2.90909,-4.72727"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="325">
    <image source="Objects/Ruins/Blue-gray_ruins2.png" width="80" height="80"/>
+   <objectgroup draworder="index" id="2">
+    <object id="2" x="20.5455" y="76.1818">
+     <polygon points="0,0 11.0909,-5.81818 27.2727,-5.27273 33.4545,4 53.6364,-3.45455 51.8182,-22 42.9091,-37.0909 30.1818,-42.3636 6.36364,-45.8182 -12.1818,-39.4545 -16.9091,-16"/>
+    </object>
+    <object id="3" x="25.4545" y="13.2727" width="35.6364" height="32.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="326">
    <image source="Objects/Ruins/Blue-gray_ruins3.png" width="48" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="3.27273" y="25.6364" width="38" height="31.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="327">
    <image source="Objects/Ruins/Blue-gray_ruins4.png" width="48" height="48"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.1819" y="18.5454" width="22.1819" height="25.2727">
+     <ellipse/>
+    </object>
+    <object id="2" x="37.8182" y="32" width="6.36364" height="10.7273">
+     <ellipse/>
+    </object>
+    <object id="3" x="33.6364" y="15.2727" width="10.5455" height="7.45455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="328">
    <image source="Objects/Ruins/Blue-gray_ruins5.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="2" x="4.18182" y="6.54545" width="24.3636" height="20.3636"/>
+   </objectgroup>
   </tile>
   <tile id="329">
    <image source="Objects/Ruins/Brown_ruins1.png" width="112" height="112"/>
+   <objectgroup draworder="index" id="3">
+    <object id="2" x="48.3636" y="107.818">
+     <polygon points="0,0 -0.545455,-22.1818 -13.6364,-42 -0.727273,-53.4545 20.3636,-50.9091 31.4545,-42.9091 19.0909,-24 19.8182,-1.09091 30.1818,-4.36364 40.7273,-19.2727 42.1818,-53.8182 14.3636,-65.0909 -5.45455,-65.4545 -21.0909,-47.6364 -22.3636,-20.3636 -13.8182,-7.27273 -2.18182,-1.27273"/>
+    </object>
+    <object id="3" x="40.5455" y="44.1818">
+     <polygon points="0,0 -18.5455,0.545455 -27.8182,18 -39.8182,23.0909 -29.0909,40.3636 -14.9091,51.6364 -10.3636,50.3636 -15.8182,41.8182 -12.7273,14.9091"/>
+    </object>
+    <object id="4" x="90.3636" y="74.5455">
+     <polygon points="0,0 2,6.18182 9.09091,6.18182 10.5455,-0.363636 1.63636,-9.63636"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="330">
    <image source="Objects/Ruins/Brown_ruins2.png" width="80" height="80"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="10.5455" y="59.6364">
+     <polygon points="0,0 27.0909,-17.8182 48.3636,0.363636 47.6364,11.4545 26.7273,-11.4545 4.18182,0.727273"/>
+    </object>
+    <object id="2" x="10.7273" y="44.1818">
+     <polygon points="0,0 25.6364,-16.1818 48.9091,-16.3636 47.8182,26.7273 52.9091,27.6364 52.5455,-26.3636 24.9091,-20.9091 1.27273,-4.90909"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="331">
    <image source="Objects/Ruins/Brown_ruins3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.45455" y="34" width="47.0909" height="10.1818"/>
+   </objectgroup>
   </tile>
   <tile id="332">
    <image source="Objects/Ruins/Brown_ruins4.png" width="48" height="48"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.3636" y="17.0909" width="16.1818" height="21.4545"/>
+   </objectgroup>
   </tile>
   <tile id="333">
    <image source="Objects/Ruins/Brown_ruins5.png" width="32" height="32"/>
   </tile>
   <tile id="334">
    <image source="Objects/Ruins/Brown-gray_ruins1.png" width="112" height="112"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="21.4545" y="81.2727">
+     <polygon points="-0.25,-3 -8.02273,-32.5455 -0.79545,-54.0227 6.86364,-51.5909 6.34091,-29.7955 14.5227,-16.3409"/>
+    </object>
+    <object id="2" x="46.5455" y="87.0909">
+     <polygon points="-1.75,-13.75 1.09091,9.09091 26.7273,5.81818 51.0682,-10.3864 46.7955,-37.8409 24.1818,-18.75"/>
+    </object>
+    <object id="3" x="48.9091" y="34">
+     <polygon points="0,0 16.1818,-2 30.2273,6.88636 33.7727,-7.79545 17.6364,-14.7955 -2.04545,-17.8636"/>
+    </object>
+    <object id="4" x="19.25" y="33.25">
+     <polygon points="0,0 -10.25,-3.75 -4.5,-15.75 17.25,-9 11.75,4.25"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="335">
    <image source="Objects/Ruins/Brown-gray_ruins2.png" width="80" height="80"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.5455" y="32.4125">
+     <polygon points="0,0 48.7273,-0.719491 46.7955,28.7705 25.2727,31.1179 25.2727,37.9531 54.5455,38.133 54.0227,-15.0943 -4.15909,-12.0364"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="336">
    <image source="Objects/Ruins/Brown-gray_ruins3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="7.81818" y="39.2727" width="14.7273" height="9.27273">
+     <ellipse/>
+    </object>
+    <object id="2" x="43.0909" y="36.9091" width="12" height="9.81818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="337">
    <image source="Objects/Ruins/Brown-gray_ruins4.png" width="48" height="48"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="4.8864" y="9.25" width="40.0227" height="33.6591">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="338">
    <image source="Objects/Ruins/Brown-gray_ruins5.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6.5" y="11" width="22" height="15">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="339">
    <image source="Objects/Ruins/Sand_ruins1.png" width="96" height="96"/>
@@ -4413,48 +5523,140 @@
   </tile>
   <tile id="349">
    <image source="Objects/Ruins/Water_ruins1.png" width="80" height="96"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="15.8182" y="65.8182" width="49.8182" height="23.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="350">
    <image source="Objects/Ruins/Water_ruins2.png" width="64" height="80"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="15.2727" y="48.1818" width="38.9091" height="19.4545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="351">
    <image source="Objects/Ruins/Water_ruins3.png" width="48" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.6364" y="31.6364">
+     <polygon points="0,0 0.363636,13.8182 14,24.3636 17.6364,19.6364 5.27273,9.09091 6.72727,-4.90909"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="352">
    <image source="Objects/Ruins/Water_ruins4.png" width="48" height="48"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.3636" y="22.1818">
+     <polygon points="0,0 13.6364,3.09091 14.1818,6.36364 11.0909,14.7273 15.8182,16.7273 21.8182,8 18.1818,-1.27273 0.363636,-3.81818"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="353">
    <image source="Objects/Ruins/Water_ruins5.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="6" y="20.9091" width="4.72727" height="3.27273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="354">
    <image source="Objects/Ruins/White_ruins1.png" width="96" height="96"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="42.5455" y="86" width="7.63636" height="6.18182">
+     <ellipse/>
+    </object>
+    <object id="2" x="16.5455" y="86" width="7.63636" height="5.09091">
+     <ellipse/>
+    </object>
+    <object id="3" x="69.6364" y="86" width="7.09091" height="5.81818">
+     <ellipse/>
+    </object>
+    <object id="4" x="16" y="48.7273" width="9.09091" height="4.72727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="355">
    <image source="Objects/Ruins/White_ruins2.png" width="80" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="26" y="48.5455">
+     <polygon points="0,0 -1.81818,-8.18182 -23.0909,-7.09091 -23.2727,-1.27273"/>
+    </object>
+    <object id="2" x="48" y="41.8182">
+     <polygon points="0,0 -0.727273,5.45455 25.8182,5.09091 24.7273,-2"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="356">
    <image source="Objects/Ruins/White_ruins3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="42.9091" y="32.7273" width="8.90909" height="7.09091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="357">
    <image source="Objects/Ruins/White_ruins4.png" width="48" height="48"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.81818" y="25.4545" width="28" height="6"/>
+   </objectgroup>
   </tile>
   <tile id="358">
    <image source="Objects/Ruins/White_ruins5.png" width="32" height="32"/>
   </tile>
   <tile id="359">
    <image source="Objects/Ruins/Yellow_ruins1.png" width="112" height="112"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="42" y="102.909">
+     <polygon points="0,0 0.727273,-9.81818 -6.54545,-12.1818 -6.72727,-4.36364"/>
+    </object>
+    <object id="2" x="66.3636" y="93.4545">
+     <polygon points="0,0 0,9.63636 6.72727,8.54545 6.72727,-3.09091 -1.81818,-0.909091"/>
+    </object>
+    <object id="3" x="84.5455" y="81.8182">
+     <polygon points="0,0 0.181818,7.63636 3.81818,8.18182 8.90909,-3.45455 8,-20.7273 -18.5455,-41.0909 -19.8182,-33.8182 2.54545,-14.7273"/>
+    </object>
+    <object id="4" x="24.1818" y="90.5455">
+     <polygon points="0,0 0.909091,-8.36364 -8.54545,-16.3636 -7.45455,-5.45455"/>
+    </object>
+    <object id="5" x="38.5455" y="51.4545">
+     <polygon points="0,0 4.54545,-4 3.45455,-12.3636 -7.09091,-5.27273 -2.36364,0.909091"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="360">
    <image source="Objects/Ruins/Yellow_ruins2.png" width="80" height="80"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="29.2727" y="73.2727">
+     <polygon points="0,0 -0.545455,-6.36364 -15.0909,-6.72727 -13.4545,-49.0909 34.9091,-46.1818 35.2727,-38.7273 -8.36364,-40 -8,-14.1818 6.72727,-12.9091 7.63636,-0.181818"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="361">
    <image source="Objects/Ruins/Yellow_ruins3.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="13.6364" y="32.3636" width="38.5455" height="26.7273">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="362">
    <image source="Objects/Ruins/Yellow_ruins4.png" width="48" height="48"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="18.5455" y="36.3636" width="11.0909" height="6.54545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="363">
    <image source="Objects/Ruins/Yellow_ruins5.png" width="32" height="32"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="7.81818" y="16.5455" width="18.7273" height="9.45455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="364">
    <image source="Objects/Rocky_area/Black_mushrooms1_grass_shadow.png" width="64" height="64"/>
@@ -4494,21 +5696,69 @@
   </tile>
   <tile id="376">
    <image source="Objects/Rocky_area/Cave_entrance1_grass_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="45.8182" y="105.091">
+     <polygon points="0,0 8,-8.90909 5.27273,-21.2727 -4.54545,-11.4545 -4.36364,-1.63636"/>
+    </object>
+    <object id="2" x="76" y="84.9091">
+     <polygon points="0,0 -2.90909,16.3636 12.1818,21.6364 11.0909,1.63636"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="377">
    <image source="Objects/Rocky_area/Cave_entrance1_ground_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="45.0909" y="103.273">
+     <polygon points="0,0 9.81818,-8.18182 8.18182,-20.9091 -4,-10.5455 -4.18182,-2.36364"/>
+    </object>
+    <object id="2" x="72.1818" y="84.7273">
+     <polygon points="0,0 0,10.9091 10.1818,21.0909 15.4545,19.6364 15.0909,10.5455"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="378">
    <image source="Objects/Rocky_area/Cave_entrance2_grass_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="23.6364" y="51.0909">
+     <polygon points="0,0 -10.7273,-11.6364 -12.3636,-2.72727 -3.81818,6"/>
+    </object>
+    <object id="2" x="48" y="41.8182">
+     <polygon points="0,0 -11.6364,10.3636 -6.54545,16.1818 2.54545,7.81818"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="379">
    <image source="Objects/Rocky_area/Cave_entrance2_ground_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="16.7273" y="41.8182">
+     <polygon points="0,0 7.63636,12.5455 3.63636,15.2727 -5.09091,7.63636"/>
+    </object>
+    <object id="2" x="44" y="44.7273">
+     <polygon points="0,0 -6.36364,9.45455 -1.81818,12.3636 6,5.63636"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="380">
    <image source="Objects/Rocky_area/Cave_entrance3_grass_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="26" y="48.7273">
+     <polygon points="0,0 -4,-20 -12.3636,-18.7273 -12.3636,1.27273"/>
+    </object>
+    <object id="2" x="39.8182" y="49.2727">
+     <polygon points="0,0 3.81818,-6.54545 4.72727,-18.7273 10,-18 10.3636,-3.27273 4.36364,2.90909"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="381">
    <image source="Objects/Rocky_area/Cave_entrance3_ground_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="14.9091" y="50.5455">
+     <polygon points="0,0 10.5455,-1.63636 7.45455,-11.0909 1.45455,-17.6364 -1.81818,-11.4545"/>
+    </object>
+    <object id="2" x="40.3636" y="47.2727">
+     <polygon points="0,0 1.09091,5.63636 9.09091,-0.181818 9.45455,-10 3.09091,-8.90909"/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="382">
    <image source="Objects/Rocky_area/Dragon_bones_body_grass_shadow.png" width="256" height="256"/>
@@ -4614,27 +5864,73 @@
   </tile>
   <tile id="416">
    <image source="Objects/Rocky_area/Oval_rock1_grass_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="32.7273" y="57.2727" width="56" height="14.7273">
+     <ellipse/>
+    </object>
+    <object id="2" x="64.1818" y="69.6364" width="31.4545" height="15.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="417">
    <image source="Objects/Rocky_area/Oval_rock1_ground_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="34.5455" y="55.6364" width="54.9091" height="18.7273">
+     <ellipse/>
+    </object>
+    <object id="2" x="67.2727" y="71.8182" width="24.7273" height="13.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="418">
    <image source="Objects/Rocky_area/Oval_rock2_grass_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="9.45455" y="23.8182" width="46.1818" height="19.2727">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="419">
    <image source="Objects/Rocky_area/Oval_rock2_ground_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.2727" y="28" width="40.5455" height="15.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="420">
    <image source="Objects/Rocky_area/Oval_rock3_grass_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="11.4545" y="27.8182" width="44.7273" height="10.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="421">
    <image source="Objects/Rocky_area/Oval_rock3_ground_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="12.3636" y="28.9091" width="39.8182" height="12.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="422">
    <image source="Objects/Rocky_area/Oval_rock4_grass_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="25.6364" y="28.3636" width="15.4545" height="6.18182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="423">
    <image source="Objects/Rocky_area/Oval_rock4_ground_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="23.0909" y="28" width="18.7273" height="8.54545">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="424">
    <image source="Objects/Rocky_area/Oval_rock5_grass_shadow.png" width="32" height="32"/>
@@ -4644,33 +5940,83 @@
   </tile>
   <tile id="426">
    <image source="Objects/Rocky_area/Rock_statue_deer_grass_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="41.0909" y="95.2727" width="45.8182" height="19.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="427">
    <image source="Objects/Rocky_area/Rock_statue_deer_ground_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="40.9091" y="99.4545" width="47.0909" height="18.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="428">
    <image source="Objects/Rocky_area/Rock_statue_fox_grass_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="20.1818" y="46.9091" width="24.7273" height="11.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="429">
    <image source="Objects/Rocky_area/Rock_statue_fox_ground_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="20" y="43.8182" width="25.0909" height="12.1818">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="430">
    <image source="Objects/Rocky_area/Rock_statue_head_grass_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="19.0909" y="32.9091" width="27.4545" height="11.0909">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="431">
    <image source="Objects/Rocky_area/Rock_statue_head_ground_shadow.png" width="64" height="64"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="19.2727" y="31.8182" width="28.3636" height="12.9091">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="432">
    <image source="Objects/Rocky_area/Rock_statue_mother_grass_shadow.png" width="256" height="256"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="94.3636" y="159.091" width="66.5455" height="27.8182">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="433">
    <image source="Objects/Rocky_area/Rock_statue_mother_ground_shadow.png" width="256" height="256"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="93.4545" y="161.273" width="69.0909" height="28">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="434">
    <image source="Objects/Rocky_area/Rock_statue_old_man_grass_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="38.1818" y="80.9091" width="52.7273" height="21.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="435">
    <image source="Objects/Rocky_area/Rock_statue_old_man_ground_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="39.4545" y="82.3636" width="53.2727" height="21.6364">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="436">
    <image source="Objects/Rocky_area/Stone_pyramid1_grass_shadow.png" width="32" height="32"/>
@@ -4692,12 +6038,27 @@
   </tile>
   <tile id="442">
    <image source="Objects/Rocky_area/Yurt1_grass_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="29.0909" y="67.8182" width="67.4545" height="20">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="443">
    <image source="Objects/Rocky_area/Yurt1_ground_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="28.1818" y="69.8182" width="67.4545" height="18.3636">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="444">
    <image source="Objects/Rocky_area/Yurt2_grass_shadow.png" width="128" height="128"/>
+   <objectgroup draworder="index" id="2">
+    <object id="1" x="37.2727" y="83.2727" width="56.1818" height="14.5455">
+     <ellipse/>
+    </object>
+   </objectgroup>
   </tile>
   <tile id="445">
    <image source="Objects/Rocky_area/Yurt2_ground_shadow.png" width="128" height="128"/>
@@ -64347,10 +65708,10 @@
 6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6712,6552,6576,6576,6576,6576,
 6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,
 6572,8460,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6599,6584,6582,6571,
-8460,8460,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6547,6576,6570,6600,
-6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6545,6551,6555,6719,6580,6570,
-6576,6576,6576,6584,6576,6575,6576,6576,6576,6576,6584,6599,6581,6571,6571,6582,
-6576,6576,6576,6572,6576,6576,6576,6576,6576,6576,6576,6551,6580,6568,6576,6576,
+8460,8460,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6547,0,6570,6600,
+6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6545,6551,0,0,0,6570,
+6576,6576,6576,6584,6576,6575,6576,6576,6576,6576,6584,6599,0,0,0,6582,
+6576,6576,6576,6572,6576,6576,6576,6576,6576,6576,6576,6551,6580,0,0,6576,
 6567,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,6576,
 6543,6570,6583,6547,6584,6568,6576,6576,6576,6576,6709,6709,6576,6576,6576,6719,
 6581,6576,6576,6576,6576,6555,6576,6576,6576,6576,6576,6576,6576,6553,8717,6576,
@@ -65242,7 +66603,7 @@
 </chunk>
   </data>
  </layer>
- <layer id="57" name="Foreground_Objects" width="16" height="24">
+ <layer id="57" name="Foreground_Objects" width="16" height="24" visible="0">
   <data encoding="csv">
    <chunk x="-80" y="208" width="16" height="16">
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
