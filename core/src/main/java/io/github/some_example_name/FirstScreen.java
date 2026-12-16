@@ -2022,8 +2022,8 @@ public class FirstScreen implements Screen {
         }
 
         // Read every placed tile from the selected Tiled object layer.
-        // Trees keep their special transparency/canopy treatment; other
-        // objects are drawn normally but share the same depth sorting.
+        // Occluding objects use a localized cutout around the player;
+        // trees retain their split-canopy rendering.
         TiledMapTileLayer objectLayer =
                 (TiledMapTileLayer) map.getLayers().get(layerName);
 
@@ -2077,15 +2077,12 @@ public class FirstScreen implements Screen {
             }
         }
 
-        // Trees retain their split-canopy treatment; all other placed tiles
-        // now fade automatically from their sprite bounds and Tiled depth shape.
+        // Trees retain their split-canopy treatment. Every placed tile uses
+        // the same player-area cutout when its depth shape says it is occluding.
         renderTreeCanopiesOverlappingActors(objectLayer);
     }
 
-    // Visualize the exact tree image bounds used by the opacity check.
-    // Green means the player's feet are inside the tree and behind its depth anchor;
-    // orange means the tree is in range but is not currently occluding the player.
-    // Visualize every object's bounds and the depth test used for transparency.
+    // Visualize every object's bounds and the depth test used for the cutout.
     // Green means the player is behind the object; orange means it is not occluding.
     private void renderTreeOpacityDetectionDebug(String layerName) {
         if (map == null) return;
@@ -2331,9 +2328,8 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Draw a foreground canopy only when the player is actually behind that
-    // tree. Multiple overlapping canopies share one total opacity budget so
-    // dense groups of trees cannot hide the player.
+    // Draw a foreground canopy only when the player is actually behind that tree.
+    // The same localized cutout keeps the canopy from covering the character.
     private void renderTreeCanopiesOverlappingActors(TiledMapTileLayer treeSource) {
         if (treeSource == null) return;
 
