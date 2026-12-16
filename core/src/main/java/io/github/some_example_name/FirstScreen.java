@@ -103,6 +103,8 @@ public class FirstScreen implements Screen {
     private boolean showCollision = true;
     private boolean showTreeOpacityDebug = false;
     private boolean showWorldCoordinates = false;
+    // F6 switches between the localized player cutout and whole-tree fading.
+    private boolean wholeTreeTransparency = false;
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
@@ -518,6 +520,15 @@ public class FirstScreen implements Screen {
                     showTreeOpacityDebug = !showTreeOpacityDebug;
                     Gdx.app.log("Tree Opacity Detection Visual",
                             showTreeOpacityDebug ? "ON" : "OFF");
+                    return true;
+                }
+
+                if (keycode == com.badlogic.gdx.Input.Keys.F6 && !paused && !ultimateTargeting) {
+                    wholeTreeTransparency = !wholeTreeTransparency;
+                    Gdx.app.log("Tree Transparency Mode",
+                            wholeTreeTransparency
+                                    ? "Whole tree fade"
+                                    : "Localized character cutout");
                     return true;
                 }
 
@@ -2394,7 +2405,25 @@ public class FirstScreen implements Screen {
             TextureRegion region, float x, float y, boolean cutoutPlayer) {
         if (region == null) return;
 
-        if (cutoutPlayer && objectCutoutShader != null) {
+        if (!cutoutPlayer) {
+            batch.draw(region, x, y);
+            return;
+        }
+
+        if (wholeTreeTransparency) {
+            // Fade the complete tree section while the player is behind it.
+            // Preserve the batch tint/alpha used by any surrounding renderer.
+            Color previousColor = new Color(batch.getColor());
+            batch.setColor(
+                    previousColor.r,
+                    previousColor.g,
+                    previousColor.b,
+                    previousColor.a * 0.45f);
+            batch.draw(region, x, y);
+            batch.setColor(previousColor);
+        } else if (objectCutoutShader != null) {
+            // Default mode: keep the tree opaque except for the soft
+            // character-shaped transparency window.
             beginPlayerCutout();
             batch.draw(region, x, y);
             batch.setShader(null);
