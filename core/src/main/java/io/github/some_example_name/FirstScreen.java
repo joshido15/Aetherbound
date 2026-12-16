@@ -2330,7 +2330,13 @@ public class FirstScreen implements Screen {
         TextureRegion region = tile.getTextureRegion();
         if (region == null) return;
 
-        if (cutoutPlayer && objectCutoutShader != null) {
+        // The F6 whole-tree mode disables the localized oval cutout
+        // across object rendering so the two transparency modes never overlap.
+        boolean useLocalizedCutout = cutoutPlayer
+                && !wholeTreeTransparency
+                && objectCutoutShader != null;
+
+        if (useLocalizedCutout) {
             beginPlayerCutout();
         }
 
@@ -2340,7 +2346,7 @@ public class FirstScreen implements Screen {
             batch.draw(region, x, y);
         }
 
-        if (cutoutPlayer && objectCutoutShader != null) {
+        if (useLocalizedCutout) {
             batch.setShader(null);
         }
     }
