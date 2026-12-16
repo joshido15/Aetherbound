@@ -1686,7 +1686,7 @@ public class FirstScreen implements Screen {
                 || (localId >= 53 && localId <= 82)
                 || (localId >= 90 && localId <= 131)
                 || localId == 163 || localId == 164
-                || localId == 165 || localId == 166 || localId == 168
+                || localId == 165 || localId == 166 || localId == 167 || localId == 168
                 || (localId >= 169 && localId <= 172)
                 || localId == 173 || localId == 174 || localId == 175
                 || localId == 176 || localId == 178 || localId == 179
