@@ -2086,8 +2086,9 @@ public class FirstScreen implements Screen {
                         + objectLayer.getRenderOffsetX() + tile.getOffsetX();
                 float objectY = (y + 1) * objectLayer.getTileHeight()
                         - objectLayer.getRenderOffsetY() + tile.getOffsetY();
-                boolean currentlyOccluding = getObjectOcclusionAlpha(
-                        tile, objectX, objectY) < 1f;
+                boolean currentlyOccluding = isTreeTile(tile)
+                        ? isPlayerBehindTree(tile, objectX, objectY)
+                        : getObjectOcclusionAlpha(tile, objectX, objectY) < 1f;
 
                 debugRenderer.setColor(currentlyOccluding
                         ? Color.GREEN : Color.ORANGE);
