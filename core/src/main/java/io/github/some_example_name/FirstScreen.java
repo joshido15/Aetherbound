@@ -2064,11 +2064,12 @@ public class FirstScreen implements Screen {
                     // and each cell's bottom edge is one tile above its row index.
                     float tileWorldY = (y + 1) * objectLayer.getTileHeight()
                             - objectLayer.getRenderOffsetY() + tile.getOffsetY();
-                    // Excluded objects get a slightly lower depth anchor, so
-                    // the player is covered by them across a wider area when behind.
-                    // Fade-list objects keep their existing depth behavior.
+                    // Only excluded objects with collision shapes get the
+                    // extra depth shift. Decorative tiles without collision data
+                    // keep their original anchor to avoid being forced in front.
                     float excludedDepthAdjustment =
-                            isWholeObjectFadeTile(tile) ? 0f : -8f;
+                            !isWholeObjectFadeTile(tile)
+                                    && tile.getObjects().getCount() > 0 ? -8f : 0f;
                     float depthY = tileWorldY + getTileDepthOffset(tile)
                             + excludedDepthAdjustment;
                     if (isTreeTile(tile)) {
