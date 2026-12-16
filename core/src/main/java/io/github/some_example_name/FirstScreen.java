@@ -2012,22 +2012,38 @@ public class FirstScreen implements Screen {
         }
 
         // Larger world Y is farther behind. Each object uses its Tiled
-        // collision-polygon base when available, otherwise its tile bottom.
+        // collision-shape base when available, otherwise its tile bottom.
         items.sort(
                 Comparator.comparingDouble(
                         (RenderItem item) -> item.y).reversed());
+
+        // Keep a shared opacity budget for overlapping non-tree objects.
+        // This prevents dense clusters from becoming opaque again when several
+        // faded sprites overlap the player at once.
+        int overlappingObjects = 0;
+        for (RenderItem item : items) {
+            if (item.objectTile != null
+                    && !isTreeTile(item.objectTile)
+                    && getObjectOcclusionAlpha(
+                            item.objectTile, item.objectX, item.objectY) < 1f) {
+                overlappingObjects++;
+            }
+        }
+        float objectAlpha = overlappingObjects == 0 ? 1f
+                : 1f - (float) Math.pow(
+                        1f - TREE_OCCLUDED_ALPHA,
+                        1f / overlappingObjects);
 
         for (RenderItem item : items) {
             if (item.objectTile != null) {
                 if (isTreeTile(item.objectTile)) {
                     drawFullTree(item.objectTile, item.objectX, item.objectY);
-                } else if (isVegetationTile(item.objectTile)) {
-                    drawReactiveVegetation(item.objectTile, item.objectX, item.objectY);
                 } else {
-                    batch.draw(
-                            item.objectTile.getTextureRegion(),
-                            item.objectX,
-                            item.objectY);
+                    float targetAlpha = getObjectOcclusionAlpha(
+                            item.objectTile, item.objectX, item.objectY);
+                    float alpha = targetAlpha < 1f ? objectAlpha : 1f;
+                    drawObjectWithAlpha(
+                            item.objectTile, item.objectX, item.objectY, alpha);
                 }
             } else if (item.player) {
                 player.render(batch);
@@ -2036,55 +2052,56 @@ public class FirstScreen implements Screen {
             }
         }
 
-        // Tree canopy overlays remain tree-specific; other objects are not
-        // faded or split unless their Tiled setup explicitly needs that later.
+        // Trees retain their split-canopy treatment; all other placed tiles
+        // now fade automatically from their sprite bounds and Tiled depth shape.
         renderTreeCanopiesOverlappingActors(objectLayer);
     }
 
     // Visualize the exact tree image bounds used by the opacity check.
     // Green means the player's feet are inside the tree and behind its depth anchor;
     // orange means the tree is in range but is not currently occluding the player.
+    // Visualize every object's bounds and the depth test used for transparency.
+    // Green means the player is behind the object; orange means it is not occluding.
     private void renderTreeOpacityDetectionDebug(String layerName) {
         if (map == null) return;
         MapLayer mapLayer = map.getLayers().get(layerName);
         if (!(mapLayer instanceof TiledMapTileLayer)) return;
 
-        TiledMapTileLayer treeLayer = (TiledMapTileLayer) mapLayer;
-        int[] bounds = getVisibleObjectTileBounds(treeLayer);
+        TiledMapTileLayer objectLayer = (TiledMapTileLayer) mapLayer;
+        int[] bounds = getVisibleObjectTileBounds(objectLayer);
 
         debugRenderer.setProjectionMatrix(camera.combined);
         debugRenderer.begin(ShapeRenderer.ShapeType.Line);
 
         for (int x = bounds[0]; x <= bounds[1]; x++) {
             for (int y = bounds[2]; y <= bounds[3]; y++) {
-                TiledMapTileLayer.Cell cell = treeLayer.getCell(x, y);
+                TiledMapTileLayer.Cell cell = objectLayer.getCell(x, y);
                 if (cell == null || cell.getTile() == null) continue;
 
                 TiledMapTile tile = cell.getTile();
-                if (!isTreeTile(tile)) continue;
-
                 TextureRegion region = tile.getTextureRegion();
-                float treeX = x * treeLayer.getTileWidth()
-                        + treeLayer.getRenderOffsetX() + tile.getOffsetX();
-                float treeY = (y + 1) * treeLayer.getTileHeight()
-                        - treeLayer.getRenderOffsetY() + tile.getOffsetY();
-                boolean currentlyOccluding = isPlayerBehindTree(tile, treeX, treeY);
+                if (region == null) continue;
+
+                float objectX = x * objectLayer.getTileWidth()
+                        + objectLayer.getRenderOffsetX() + tile.getOffsetX();
+                float objectY = (y + 1) * objectLayer.getTileHeight()
+                        - objectLayer.getRenderOffsetY() + tile.getOffsetY();
+                boolean currentlyOccluding = getObjectOcclusionAlpha(
+                        tile, objectX, objectY) < 1f;
 
                 debugRenderer.setColor(currentlyOccluding
                         ? Color.GREEN : Color.ORANGE);
                 debugRenderer.rect(
-                        treeX, treeY,
+                        objectX, objectY,
                         region.getRegionWidth(), region.getRegionHeight());
 
-                // Show the depth threshold that decides whether the player is behind.
-                float depthY = treeY + getTileDepthOffset(tile);
+                float depthY = objectY + getTileDepthOffset(tile);
                 debugRenderer.line(
-                        treeX, depthY,
-                        treeX + region.getRegionWidth(), depthY);
+                        objectX, depthY,
+                        objectX + region.getRegionWidth(), depthY);
             }
         }
 
-        // Mark the exact player-feet point used by the detection test.
         debugRenderer.setColor(Color.CYAN);
         debugRenderer.circle(player.getX(), player.getY() - 10f, 4f, 12);
         debugRenderer.end();
@@ -2202,6 +2219,53 @@ public class FirstScreen implements Screen {
             batch.draw(slices[i], x + offsetX, y + bottom,
                     width, sliceHeight);
         }
+    }
+
+    // Fade any non-tree tile when the player's feet overlap its sprite
+    // and pass behind its Tiled collision-depth anchor. Tiles without collision
+    // geometry use their bottom edge as the depth anchor.
+    private float getObjectOcclusionAlpha(TiledMapTile tile, float objectX, float objectY) {
+        TextureRegion region = tile.getTextureRegion();
+        if (region == null) return 1f;
+
+        float feetX = player.getX();
+        float feetY = player.getY() - 10f;
+        float width = region.getRegionWidth();
+        float height = region.getRegionHeight();
+
+        boolean feetInsideObject =
+                feetX >= objectX && feetX <= objectX + width
+                && feetY >= objectY && feetY <= objectY + height;
+        float depthY = objectY + getTileDepthOffset(tile);
+        if (!feetInsideObject || feetY <= depthY) return 1f;
+
+        float fadeProgress = MathUtils.clamp((feetY - depthY) / 60f, 0f, 1f);
+        float depthAlpha = MathUtils.lerp(0.82f, TREE_OCCLUDED_ALPHA, fadeProgress);
+        float distanceFromSide = Math.min(
+                feetX - objectX, objectX + width - feetX);
+        float sideEdgeInfluence = 1f - MathUtils.clamp(distanceFromSide / 22f, 0f, 1f);
+        return MathUtils.lerp(depthAlpha, Math.max(depthAlpha, 0.82f),
+                sideEdgeInfluence);
+    }
+
+    // Apply temporary alpha while preserving the batch's current tint.
+    // Vegetation keeps its animated bending; every other tile keeps its normal draw.
+    private void drawObjectWithAlpha(
+            TiledMapTile tile, float x, float y, float alpha) {
+        TextureRegion region = tile.getTextureRegion();
+        if (region == null) return;
+
+        Color previousColor = batch.getColor().cpy();
+        batch.setColor(previousColor.r, previousColor.g, previousColor.b,
+                previousColor.a * alpha);
+
+        if (isVegetationTile(tile)) {
+            drawReactiveVegetation(tile, x, y);
+        } else {
+            batch.draw(region, x, y);
+        }
+
+        batch.setColor(previousColor);
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
@@ -2428,6 +2492,15 @@ public class FirstScreen implements Screen {
                             depthOffset,
                             polygon.getY() + vertices[i]);
                 }
+            } else if (collisionObject instanceof RectangleMapObject) {
+                depthOffset = Math.min(depthOffset,
+                        ((RectangleMapObject) collisionObject).getRectangle().y);
+            } else if (collisionObject instanceof EllipseMapObject) {
+                depthOffset = Math.min(depthOffset,
+                        ((EllipseMapObject) collisionObject).getEllipse().y);
+            } else if (collisionObject instanceof PointMapObject) {
+                depthOffset = Math.min(depthOffset,
+                        ((PointMapObject) collisionObject).getPoint().y);
             }
         }
 
