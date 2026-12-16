@@ -2065,6 +2065,11 @@ public class FirstScreen implements Screen {
                     float tileWorldY = (y + 1) * objectLayer.getTileHeight()
                             - objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTileDepthOffset(tile);
+                    // Local Objects IDs 25-30 are background scenery: draw them
+                    // before every actor and other depth-sorted object.
+                    if (isLowestLayerObjectsTile(tile)) {
+                        depthY = Float.MAX_VALUE;
+                    }
                     // Unlisted Objects tiles receive only a small depth bias.
                     // This improves overlap with the character without pushing
                     // the object unnaturally in front of nearby depth-sorted items.
@@ -2330,6 +2335,13 @@ public class FirstScreen implements Screen {
                 48f,
                 64f);
         objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
+    }
+
+    // These local Objects tiles are always drawn at the back of the depth-sorted pass.
+    private boolean isLowestLayerObjectsTile(TiledMapTile tile) {
+        if (tile == null) return false;
+        int localTileId = tile.getId() - 6542;
+        return localTileId >= 25 && localTileId <= 30;
     }
 
     // Objects tiles not in the selected fade list keep normal opacity,
