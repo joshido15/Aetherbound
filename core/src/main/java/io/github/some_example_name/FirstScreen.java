@@ -188,6 +188,9 @@ public class FirstScreen implements Screen {
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
     private final List<TreeDrop> treeDrops = new ArrayList<>();
     private final Map<Long, Float> bushStepParticleCooldowns = new HashMap<>();
+    private final Map<Long, Float> treeShakeTimers = new HashMap<>();
+    private static final float TREE_SHAKE_DURATION = 0.20f;
+    private static final float TREE_SHAKE_INTENSITY = 3.0f;
     private Texture treeLogTexture;
     private Texture fa2193DropTexture;
     private int lastTreeChopAttackSequence = -1;
@@ -779,6 +782,7 @@ public class FirstScreen implements Screen {
             }
             vegetationAnimationTime += worldDelta;
             updateTreeChipParticles(worldDelta);
+            updateTreeShakeEffects(worldDelta);
             updateTreeDrops(worldDelta);
 
             // Trigger one strong camera shake when the bomb first appears.
@@ -1678,6 +1682,51 @@ public class FirstScreen implements Screen {
 
     // Choppable Objects tileset local IDs.
     // The Objects tileset starts at global GID 6542.
+    // Only the explicitly requested tree IDs react to player attack hits.
+    private boolean isShakeTreeTile(TiledMapTile tile) {
+        if (tile == null) return false;
+        int localId = tile.getId() - 6542;
+        return localId == 0 || localId == 1
+                || (localId >= 3 && localId <= 7)
+                || (localId >= 35 && localId <= 45)
+                || (localId >= 53 && localId <= 82);
+    }
+
+    private long getTreeShakeKey(float x, float y) {
+        long worldX = Math.round(x * 10f);
+        long worldY = Math.round(y * 10f);
+        return (worldX << 32) ^ (worldY & 0xffffffffL);
+    }
+
+    private void updateTreeShakeEffects(float delta) {
+        Iterator<Map.Entry<Long, Float>> iterator = treeShakeTimers.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<Long, Float> entry = iterator.next();
+            float remaining = entry.getValue() - delta;
+            if (remaining <= 0f) {
+                iterator.remove();
+            } else {
+                entry.setValue(remaining);
+            }
+        }
+    }
+
+    private float getTreeShakeOffsetX(float x, float y) {
+        Float remaining = treeShakeTimers.get(getTreeShakeKey(x, y));
+        if (remaining == null) return 0f;
+        float elapsed = TREE_SHAKE_DURATION - remaining;
+        float fade = remaining / TREE_SHAKE_DURATION;
+        return MathUtils.sin(elapsed * 85f) * TREE_SHAKE_INTENSITY * fade;
+    }
+
+    private float getTreeShakeOffsetY(float x, float y) {
+        Float remaining = treeShakeTimers.get(getTreeShakeKey(x, y));
+        if (remaining == null) return 0f;
+        float elapsed = TREE_SHAKE_DURATION - remaining;
+        float fade = remaining / TREE_SHAKE_DURATION;
+        return MathUtils.sin(elapsed * 62f) * TREE_SHAKE_INTENSITY * 0.22f * fade;
+    }
+
     private boolean isChoppableObjectTile(TiledMapTile tile) {
         if (tile == null) return false;
 
@@ -1807,6 +1856,11 @@ public class FirstScreen implements Screen {
         long treeKey = (((long) targetX) << 32) ^ (targetY & 0xffffffffL);
         int damage = treeDamage.getOrDefault(treeKey, 0) + 1;
         treeDamage.put(treeKey, damage);
+
+        if (isShakeTreeTile(targetTile)) {
+            treeShakeTimers.put(getTreeShakeKey(targetWorldX, targetWorldY),
+                    TREE_SHAKE_DURATION);
+        }
 
         TextureRegion treeRegion = targetTile.getTextureRegion();
         float impactX = targetWorldX + treeRegion.getRegionWidth() * 0.5f;
@@ -2617,6 +2671,10 @@ public class FirstScreen implements Screen {
     }
 
     private void drawDepthSortedTreeBase(TiledMapTile tile, float x, float y) {
+        float shakeX = getTreeShakeOffsetX(x, y);
+        float shakeY = getTreeShakeOffsetY(x, y);
+        x += shakeX;
+        y += shakeY;
         TextureRegion fullRegion = tile.getTextureRegion();
         float canopyBottom = getTreeCanopyStartHeight(tile);
         if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) {
@@ -2645,6 +2703,10 @@ public class FirstScreen implements Screen {
     }
 
     private void drawDepthSortedTreeCanopy(TiledMapTile tile, float x, float y) {
+        float shakeX = getTreeShakeOffsetX(x, y);
+        float shakeY = getTreeShakeOffsetY(x, y);
+        x += shakeX;
+        y += shakeY;
         TextureRegion fullRegion = tile.getTextureRegion();
         float canopyBottom = getTreeCanopyStartHeight(tile);
         if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) return;
@@ -3085,6 +3147,7 @@ public class FirstScreen implements Screen {
         treeChipParticles.clear();
         treeDrops.clear();
         bushStepParticleCooldowns.clear();
+        treeShakeTimers.clear();
         treeDamage.clear();
         treeRequiredHits.clear();
 
