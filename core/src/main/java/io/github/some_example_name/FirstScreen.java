@@ -1666,16 +1666,24 @@ public class FirstScreen implements Screen {
         batch.draw(region, x, y);
     }
 
-    // Choppable Objects tileset local IDs: 0, 1, 3-7, 35-45, and 53-82.
+    // Choppable Objects tileset local IDs.
     // The Objects tileset starts at global GID 6542.
     private boolean isChoppableObjectTile(TiledMapTile tile) {
         if (tile == null) return false;
 
         int localId = tile.getId() - 6542;
-        return localId == 0 || localId == 1
-                || (localId >= 3 && localId <= 7)
+        return localId == 0 || localId == 1 || localId == 2
+                || (localId >= 3 && localId <= 24)
                 || (localId >= 35 && localId <= 45)
-                || (localId >= 53 && localId <= 82);
+                || (localId >= 53 && localId <= 82)
+                || (localId >= 90 && localId <= 131);
+    }
+
+    // These objects are removed with one hit and do not produce log drops.
+    private boolean isOneHitNoDropObject(int localId) {
+        return localId == 2
+                || (localId >= 8 && localId <= 24)
+                || (localId >= 90 && localId <= 131);
     }
 
     private void handleTreeChopping() {
@@ -1757,10 +1765,11 @@ public class FirstScreen implements Screen {
         spawnTreeChips(treeRegion, impactX, targetImpactY);
 
         int targetLocalId = targetTile.getId() - 6542;
+        int requiredHits = isOneHitNoDropObject(targetLocalId) ? 1 : TREE_CHOP_HITS;
         Gdx.app.log("Object Chopping", "Object ID " + targetLocalId
-                + " hit " + damage + "/" + TREE_CHOP_HITS);
+                + " hit " + damage + "/" + requiredHits);
 
-        if (damage >= TREE_CHOP_HITS) {
+        if (damage >= requiredHits) {
             TiledMapTileLayer background =
                     (TiledMapTileLayer) map.getLayers().get("Background_Objects");
             TiledMapTileLayer foreground =
@@ -1774,27 +1783,33 @@ public class FirstScreen implements Screen {
 
             treeDamage.remove(treeKey);
 
-            float dropCenterX = targetWorldX
-                    + treeRegion.getRegionWidth() * 0.5f - 8f;
-            float dropGroundY = targetWorldY + 3f;
-            int dropCount = MathUtils.random(1, 4);
+            if (isOneHitNoDropObject(targetLocalId)) {
+                Gdx.app.log("Object Chopping",
+                        "Object ID " + targetLocalId
+                                + " chopped down; no item dropped.");
+            } else {
+                float dropCenterX = targetWorldX
+                        + treeRegion.getRegionWidth() * 0.5f - 8f;
+                float dropGroundY = targetWorldY + 3f;
+                int dropCount = MathUtils.random(1, 4);
 
-            // Each chopped object drops a random 1-4 collectible logs.
-            for (int i = 0; i < dropCount; i++) {
-                float direction = MathUtils.randomBoolean() ? 1f : -1f;
-                float horizontalSpeed = MathUtils.random(45f, 115f);
-                float upwardSpeed = MathUtils.random(95f, 140f);
+                // Existing choppable objects drop a random 1-4 collectible logs.
+                for (int i = 0; i < dropCount; i++) {
+                    float direction = MathUtils.randomBoolean() ? 1f : -1f;
+                    float horizontalSpeed = MathUtils.random(45f, 115f);
+                    float upwardSpeed = MathUtils.random(95f, 140f);
 
-                treeDrops.add(new TreeDrop(
-                        dropCenterX + MathUtils.random(-8f, 8f),
-                        dropGroundY,
-                        direction * horizontalSpeed,
-                        upwardSpeed));
+                    treeDrops.add(new TreeDrop(
+                            dropCenterX + MathUtils.random(-8f, 8f),
+                            dropGroundY,
+                            direction * horizontalSpeed,
+                            upwardSpeed));
+                }
+
+                Gdx.app.log("Object Chopping",
+                        "Object ID " + targetLocalId
+                                + " chopped down; " + dropCount + " logs dropped.");
             }
-
-            Gdx.app.log("Object Chopping",
-                    "Object ID " + targetLocalId
-                            + " chopped down; " + dropCount + " logs dropped.");
         }
     }
 
