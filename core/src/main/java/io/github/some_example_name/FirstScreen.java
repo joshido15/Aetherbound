@@ -35,6 +35,7 @@ import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapObjects;
 import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.math.Polygon;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTile;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
@@ -61,6 +62,11 @@ public class FirstScreen implements Screen {
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
     private static final float TREE_OCCLUDED_ALPHA = 0.45f;
+    private static final int CHOPPABLE_TREE_GID = 6577; // Objects tileset local ID 35.
+    private static final int TREE_CHOP_HITS = 5;
+    private static final float TREE_ATTACK_FORWARD_OFFSET = 7.5f;
+    private static final float TREE_ATTACK_HALF_LENGTH = 7.5f;
+    private static final float TREE_ATTACK_HALF_WIDTH = 10f;
     // Objects has firstgid 6542; local tile IDs 15-33 map to GIDs 6557-6575.
     private static final int VEGETATION_FIRST_GID = 6557;
     private static final int VEGETATION_LAST_GID = 6575;
@@ -120,6 +126,11 @@ public class FirstScreen implements Screen {
     private OrthogonalTiledMapRenderer mapRenderer;
     private final Map<TiledMapTile, TextureRegion> treeCanopyRegions = new HashMap<>();
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
+    private final Map<Long, Integer> treeDamage = new HashMap<>();
+    private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
+    private final List<TreeDrop> treeDrops = new ArrayList<>();
+    private Texture treeLogTexture;
+    private int lastTreeChopAttackSequence = -1;
 
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
@@ -234,6 +245,41 @@ public class FirstScreen implements Screen {
     private static final float ULTIMATE_IMPACT_SHAKE_DURATION = 0.85f;
     private static final float ULTIMATE_IMPACT_SHAKE_INTENSITY = 18f;
 
+    private static class TreeChipParticle {
+        TextureRegion region;
+        float x;
+        float y;
+        float velocityX;
+        float velocityY;
+        float rotation;
+        float rotationSpeed;
+        float life;
+        float maxLife;
+
+        TreeChipParticle(TextureRegion region, float x, float y,
+                         float velocityX, float velocityY,
+                         float rotationSpeed, float life) {
+            this.region = region;
+            this.x = x;
+            this.y = y;
+            this.velocityX = velocityX;
+            this.velocityY = velocityY;
+            this.rotationSpeed = rotationSpeed;
+            this.life = life;
+            this.maxLife = life;
+        }
+    }
+
+    private static class TreeDrop {
+        float x;
+        float y;
+
+        TreeDrop(float x, float y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
+
     private static class RenderItem {
 
         float y;
@@ -305,6 +351,8 @@ public class FirstScreen implements Screen {
                 .load("Maps/Map_test/Base.tmx");
 
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
+        treeLogTexture = new Texture(Gdx.files.internal(
+                "Maps/Map_test/Objects/Icons/16x16/fa109.png"));
 
         // The two Tiled object layers are matching copies. Hide both from the
         // normal map pass to prevent duplicate draws; the depth-sorted object
@@ -618,7 +666,8 @@ public class FirstScreen implements Screen {
             if (!ultimateTargeting) {
                 updateFireboltTarget();
                 player.update(worldDelta, delta);
-
+                handleTreeChopping();
+                
                 playerStepX = player.getX() - previousPlayerX;
                 playerStepY = player.getY() - previousPlayerY;
                 float stepDistanceSquared = playerStepX * playerStepX
@@ -629,6 +678,7 @@ public class FirstScreen implements Screen {
                         && stepDistanceSquared > 0.04f;
             }
             vegetationAnimationTime += worldDelta;
+            updateTreeChipParticles(worldDelta);
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -767,6 +817,7 @@ public class FirstScreen implements Screen {
         // The map's object layer is drawn in depth order with actors.
         // Tree canopies are selectively overlaid to preserve tree occlusion.
         renderDepthSortedObjects("Background_Objects");
+        renderTreeChopEffects();
 
         batch.end();
 
@@ -1520,6 +1571,207 @@ public class FirstScreen implements Screen {
         batch.draw(region, x, y);
     }
 
+    // TREE CHOPPING TEST: only Objects tileset local ID 35 (global GID 6577).
+    private void handleTreeChopping() {
+        if (!player.isAttacking() || player.isDead()
+                || player.isDashing() || player.isJumping()) return;
+
+        int attackSequence = player.getAttackSequence();
+        if (attackSequence == lastTreeChopAttackSequence) return;
+
+        TiledMapTileLayer layer =
+                (TiledMapTileLayer) map.getLayers().get("Background_Objects");
+        if (layer == null) return;
+
+        float directionX = player.getAttackDirectionX();
+        float directionY = player.getAttackDirectionY();
+        float attackCenterX = player.getX()
+                + directionX * TREE_ATTACK_FORWARD_OFFSET;
+        float attackCenterY = player.getY()
+                + directionY * TREE_ATTACK_FORWARD_OFFSET;
+
+        int targetX = -1;
+        int targetY = -1;
+        float targetDistance = Float.POSITIVE_INFINITY;
+        float targetWorldX = 0f;
+        float targetWorldY = 0f;
+        TiledMapTile targetTile = null;
+
+        for (int x = 0; x < layer.getWidth(); x++) {
+            for (int y = 0; y < layer.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = layer.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
+                TiledMapTile tile = cell.getTile();
+                if (tile.getId() != CHOPPABLE_TREE_GID) continue;
+
+                float treeX = x * layer.getTileWidth()
+                        + layer.getRenderOffsetX() + tile.getOffsetX();
+                float treeY = (y + 1) * layer.getTileHeight()
+                        - layer.getRenderOffsetY() + tile.getOffsetY();
+
+                Rectangle trunkBounds = getTreeTrunkBounds(tile);
+                if (trunkBounds == null) continue;
+                Rectangle worldTrunk = new Rectangle(
+                        treeX + trunkBounds.x,
+                        treeY + trunkBounds.y,
+                        trunkBounds.width,
+                        trunkBounds.height);
+
+                if (!treeAttackOverlaps(worldTrunk, directionX, directionY,
+                        attackCenterX, attackCenterY)) continue;
+
+                float dx = worldTrunk.x + worldTrunk.width * 0.5f - attackCenterX;
+                float dy = worldTrunk.y + worldTrunk.height * 0.5f - attackCenterY;
+                float distance = dx * dx + dy * dy;
+                if (distance < targetDistance) {
+                    targetDistance = distance;
+                    targetX = x;
+                    targetY = y;
+                    targetWorldX = treeX;
+                    targetWorldY = treeY;
+                    targetTile = tile;
+                }
+            }
+        }
+
+        if (targetTile == null) return;
+
+        lastTreeChopAttackSequence = attackSequence;
+        long treeKey = (((long) targetX) << 32) ^ (targetY & 0xffffffffL);
+        int damage = treeDamage.getOrDefault(treeKey, 0) + 1;
+        treeDamage.put(treeKey, damage);
+
+        TextureRegion treeRegion = targetTile.getTextureRegion();
+        float impactX = targetWorldX + treeRegion.getRegionWidth() * 0.5f;
+        float impactY = targetWorldY + 9f;
+        spawnTreeChips(treeRegion, impactX, impactY);
+
+        Gdx.app.log("Tree Chopping", "Tree ID 35 hit " + damage
+                + "/" + TREE_CHOP_HITS);
+
+        if (damage >= TREE_CHOP_HITS) {
+            TiledMapTileLayer background =
+                    (TiledMapTileLayer) map.getLayers().get("Background_Objects");
+            TiledMapTileLayer foreground =
+                    (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
+            if (background != null) background.setCell(targetX, targetY, null);
+            if (foreground != null) foreground.setCell(targetX, targetY, null);
+
+            if (mapCollision != null) {
+                mapCollision.removeTileCollision("Background_Objects", targetX, targetY);
+            }
+
+            treeDamage.remove(treeKey);
+            treeDrops.add(new TreeDrop(
+                    targetWorldX + treeRegion.getRegionWidth() * 0.5f - 8f,
+                    targetWorldY + 3f));
+            Gdx.app.log("Tree Chopping", "Tree ID 35 chopped down; log dropped.");
+        }
+    }
+
+    // Use the Tiled trunk polygon as the target, not the whole leafy canopy.
+    private Rectangle getTreeTrunkBounds(TiledMapTile tile) {
+        for (MapObject object : tile.getObjects()) {
+            if (object instanceof PolygonMapObject) {
+                return ((PolygonMapObject) object).getPolygon().getBoundingRectangle();
+            }
+        }
+        return null;
+    }
+
+    private boolean treeAttackOverlaps(
+            Rectangle trunk, float directionX, float directionY,
+            float attackCenterX, float attackCenterY) {
+        float sideX = -directionY;
+        float sideY = directionX;
+        float dx = trunk.x + trunk.width * 0.5f - attackCenterX;
+        float dy = trunk.y + trunk.height * 0.5f - attackCenterY;
+        float halfX = trunk.width * 0.5f;
+        float halfY = trunk.height * 0.5f;
+
+        float attackRadiusX = TREE_ATTACK_HALF_LENGTH * Math.abs(directionX)
+                + TREE_ATTACK_HALF_WIDTH * Math.abs(sideX);
+        if (Math.abs(dx) > halfX + attackRadiusX) return false;
+
+        float attackRadiusY = TREE_ATTACK_HALF_LENGTH * Math.abs(directionY)
+                + TREE_ATTACK_HALF_WIDTH * Math.abs(sideY);
+        if (Math.abs(dy) > halfY + attackRadiusY) return false;
+
+        float forwardDistance = dx * directionX + dy * directionY;
+        float treeRadiusForward = halfX * Math.abs(directionX)
+                + halfY * Math.abs(directionY);
+        if (Math.abs(forwardDistance)
+                > TREE_ATTACK_HALF_LENGTH + treeRadiusForward) return false;
+
+        float sideDistance = dx * sideX + dy * sideY;
+        float treeRadiusSide = halfX * Math.abs(sideX)
+                + halfY * Math.abs(sideY);
+        return Math.abs(sideDistance)
+                <= TREE_ATTACK_HALF_WIDTH + treeRadiusSide;
+    }
+
+    private void spawnTreeChips(
+            TextureRegion source, float impactX, float impactY) {
+        int sourceWidth = source.getRegionWidth();
+        int sourceHeight = source.getRegionHeight();
+        int particleCount = MathUtils.random(6, 9);
+
+        for (int i = 0; i < particleCount; i++) {
+            int fragmentWidth = MathUtils.random(2, Math.min(5, sourceWidth));
+            int fragmentHeight = MathUtils.random(2, Math.min(5, sourceHeight));
+            int sourceX = MathUtils.random(0, sourceWidth - fragmentWidth);
+            int sourceY = MathUtils.random(0, sourceHeight - fragmentHeight);
+            TextureRegion fragment = new TextureRegion(
+                    source, sourceX, sourceY, fragmentWidth, fragmentHeight);
+
+            float x = impactX + MathUtils.random(-5f, 5f);
+            float y = impactY + MathUtils.random(-2f, 4f);
+            treeChipParticles.add(new TreeChipParticle(
+                    fragment, x, y,
+                    MathUtils.random(-65f, 65f),
+                    MathUtils.random(45f, 115f),
+                    MathUtils.random(-360f, 360f),
+                    MathUtils.random(0.32f, 0.58f)));
+        }
+    }
+
+    private void updateTreeChipParticles(float delta) {
+        for (Iterator<TreeChipParticle> iterator =
+                treeChipParticles.iterator(); iterator.hasNext();) {
+            TreeChipParticle particle = iterator.next();
+            particle.life -= delta;
+            if (particle.life <= 0f) {
+                iterator.remove();
+                continue;
+            }
+            particle.x += particle.velocityX * delta;
+            particle.y += particle.velocityY * delta;
+            particle.velocityY -= 250f * delta;
+            particle.rotation += particle.rotationSpeed * delta;
+        }
+    }
+
+    private void renderTreeChopEffects() {
+        for (TreeChipParticle particle : treeChipParticles) {
+            float alpha = MathUtils.clamp(particle.life / particle.maxLife, 0f, 1f);
+            Color previous = batch.getColor().cpy();
+            batch.setColor(previous.r, previous.g, previous.b, previous.a * alpha);
+            float width = particle.region.getRegionWidth();
+            float height = particle.region.getRegionHeight();
+            batch.draw(particle.region,
+                    particle.x, particle.y,
+                    width * 0.5f, height * 0.5f,
+                    width, height, 1f, 1f, particle.rotation);
+            batch.setColor(previous);
+        }
+
+        if (treeLogTexture != null) {
+            for (TreeDrop drop : treeDrops) {
+                batch.draw(treeLogTexture, drop.x, drop.y, 16f, 16f);
+            }
+        }
+    }
+
     private boolean isTreeTile(TiledMapTile tile) {
         if (tile == null || tile.getTextureRegion() == null) return false;
 
@@ -2110,6 +2362,11 @@ public class FirstScreen implements Screen {
             if (buttonTexture != null) buttonTexture.dispose();
         }
         if (pauseFont != null) pauseFont.dispose();
+        if (treeLogTexture != null) treeLogTexture.dispose();
+        treeChipParticles.clear();
+        treeDrops.clear();
+        treeDamage.clear();
+
         if (statusGuiTexture != null) statusGuiTexture.dispose();
         if (hpBarTexture != null) hpBarTexture.dispose();
         if (manaBarTexture != null) manaBarTexture.dispose();
