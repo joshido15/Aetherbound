@@ -2353,14 +2353,16 @@ public class FirstScreen implements Screen {
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
         TextureRegion region = tile.getTextureRegion();
-        drawTreeRegion(region, x, y, isPlayerBehindTree(tile, x, y));
+        drawTreeRegion(region, x, y, isPlayerBehindTree(tile, x, y),
+                y, region.getRegionHeight(), y + getTileDepthOffset(tile));
     }
 
     private void drawDepthSortedTreeBase(TiledMapTile tile, float x, float y) {
         TextureRegion fullRegion = tile.getTextureRegion();
         float canopyBottom = getTreeCanopyStartHeight(tile);
         if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) {
-            drawTreeRegion(fullRegion, x, y, isPlayerBehindTree(tile, x, y));
+            drawTreeRegion(fullRegion, x, y, isPlayerBehindTree(tile, x, y),
+                    y, fullRegion.getRegionHeight(), y + getTileDepthOffset(tile));
             return;
         }
 
@@ -2377,7 +2379,8 @@ public class FirstScreen implements Screen {
                     fullRegion.getRegionWidth(), splitHeight);
             treeBaseRegions.put(tile, base);
         }
-        drawTreeRegion(base, x, y, isPlayerBehindTree(tile, x, y));
+        drawTreeRegion(base, x, y, isPlayerBehindTree(tile, x, y),
+                y, fullRegion.getRegionHeight(), y + getTileDepthOffset(tile));
     }
 
     private void drawDepthSortedTreeCanopy(TiledMapTile tile, float x, float y) {
@@ -2398,7 +2401,8 @@ public class FirstScreen implements Screen {
         // Align the canopy's draw position to the same pixel boundary as the
         // base so filtering cannot reveal a fractional strip of the background.
         drawTreeRegion(canopy, x, y + splitHeight,
-                isPlayerBehindTree(tile, x, y));
+                isPlayerBehindTree(tile, x, y),
+                y, fullRegion.getRegionHeight(), y + getTileDepthOffset(tile));
     }
 
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
@@ -2408,24 +2412,28 @@ public class FirstScreen implements Screen {
     // Draw the sprite normally, but discard only the rounded player-sized
     // region when the object is currently covering the character.
     private void drawTreeRegion(
-            TextureRegion region, float x, float y, boolean cutoutPlayer) {
+            TextureRegion region, float x, float y, boolean cutoutPlayer,
+            float fullTreeY, float fullTreeHeight, float depthY) {
         if (region == null) return;
 
         if (wholeTreeTransparency) {
             // Whole-tree mode uses simple player/tree bounds overlap, not the
             // localized cutout's depth-anchor test. This makes the two modes
             // independent and fades the entire tree when the player overlaps it.
-            float playerLeft = player.getX() - 24f;
-            float playerRight = player.getX() + 24f;
-            float playerBottom = player.getY() - 32f;
-            float playerTop = player.getY() + 32f;
-            boolean playerOverlapsTree =
-                    playerRight > x
-                    && playerLeft < x + region.getRegionWidth()
-                    && playerTop > y
-                    && playerBottom < y + region.getRegionHeight();
+            // Use the character's feet point rather than the full sprite
+            // rectangle. The depth anchor prevents fading while merely beside
+            // or in front of the tree; full-tree bounds keep both split halves
+            // in sync.
+            float feetX = player.getX();
+            float feetY = player.getY() - 10f;
+            boolean playerIsBehindTree =
+                    feetX >= x
+                    && feetX <= x + region.getRegionWidth()
+                    && feetY >= fullTreeY
+                    && feetY <= fullTreeY + fullTreeHeight
+                    && feetY > depthY;
 
-            if (playerOverlapsTree) {
+            if (playerIsBehindTree) {
                 Color previousColor = new Color(batch.getColor());
                 batch.setColor(
                         previousColor.r,
