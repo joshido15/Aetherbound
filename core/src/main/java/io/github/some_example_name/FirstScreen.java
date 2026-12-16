@@ -185,6 +185,7 @@ public class FirstScreen implements Screen {
     private final Map<TiledMapTile, TextureRegion> treeCanopyRegions = new HashMap<>();
     private final Map<TiledMapTile, TextureRegion> treeBaseRegions = new HashMap<>();
     private final Map<TiledMapTile, TextureRegion> woodenHouseRoofRegions = new HashMap<>();
+    private final Map<TiledMapTile, TextureRegion> woodenHouseBaseRegions = new HashMap<>();
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
     private final Map<Long, Integer> treeDamage = new HashMap<>();
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
@@ -2329,30 +2330,37 @@ public class FirstScreen implements Screen {
         objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
     }
 
-    // The wooden house stays fully opaque except for its upper roof section.
-    // The source region is cropped from the top of the 256x256 house sprite.
-    private void drawWoodenHouseRoofWithFade(TiledMapTile tile, float x, float y) {
+    // Draw the house in two pieces so the roof is genuinely transparent,
+    // rather than drawing a translucent copy over an already-opaque sprite.
+    private void drawWoodenHouseWithRoofFade(TiledMapTile tile, float x, float y) {
         TextureRegion fullRegion = tile.getTextureRegion();
         if (fullRegion == null) return;
 
         TextureRegion roof = woodenHouseRoofRegions.get(tile);
-        if (roof == null) {
+        TextureRegion base = woodenHouseBaseRegions.get(tile);
+        if (roof == null || base == null) {
             int roofHeight = Math.min(
-                    WOODEN_HOUSE_ROOF_HEIGHT, fullRegion.getRegionHeight());
+                    WOODEN_HOUSE_ROOF_HEIGHT, fullRegion.getRegionHeight() - 1);
+            int baseHeight = fullRegion.getRegionHeight() - roofHeight;
             roof = new TextureRegion(
                     fullRegion, 0, 0, fullRegion.getRegionWidth(), roofHeight);
+            base = new TextureRegion(
+                    fullRegion, 0, roofHeight,
+                    fullRegion.getRegionWidth(), baseHeight);
             woodenHouseRoofRegions.put(tile, roof);
+            woodenHouseBaseRegions.put(tile, base);
         }
 
-        float roofHeight = roof.getRegionHeight();
-        float roofBottomY = y + fullRegion.getRegionHeight() - roofHeight;
+        float baseHeight = base.getRegionHeight();
+        batch.draw(base, x, y);
+
         Color previousColor = new Color(batch.getColor());
         batch.setColor(
                 previousColor.r,
                 previousColor.g,
                 previousColor.b,
                 previousColor.a * 0.45f);
-        batch.draw(roof, x, roofBottomY);
+        batch.draw(roof, x, y + baseHeight);
         batch.setColor(previousColor);
     }
 
@@ -2387,14 +2395,12 @@ public class FirstScreen implements Screen {
             beginPlayerCutout();
         }
 
-        if (isVegetationTile(tile)) {
+        if (woodenHouse && transparencyMode == 1 && cutoutPlayer) {
+            drawWoodenHouseWithRoofFade(tile, x, y);
+        } else if (isVegetationTile(tile)) {
             drawReactiveVegetation(tile, x, y);
         } else {
             batch.draw(region, x, y);
-        }
-
-        if (woodenHouse && transparencyMode == 1 && cutoutPlayer) {
-            drawWoodenHouseRoofWithFade(tile, x, y);
         }
 
         if (useLocalizedCutout) {
