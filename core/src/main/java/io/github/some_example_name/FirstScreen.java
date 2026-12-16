@@ -2507,7 +2507,9 @@ public class FirstScreen implements Screen {
                         player.getY() + 32f,
                         treeX, treeRight, canopyY, canopyTop)
                         && isPlayerBehindTree(tile, treeX, treeY)) {
-                    drawTreeRegion(canopy, treeX, canopyY, true);
+                    drawTreeRegion(canopy, treeX, canopyY, true,
+                            treeY, fullRegion.getRegionHeight(),
+                            treeY + getTileDepthOffset(tile));
                 }
 
                 // Keep the existing foreground-canopy behavior for enemies.
