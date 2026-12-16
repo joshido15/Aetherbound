@@ -68,7 +68,10 @@ public class FirstScreen implements Screen {
     private static final float TREE_ATTACK_FORWARD_OFFSET = 7.5f;
     private static final float TREE_ATTACK_HALF_LENGTH = 7.5f;
     private static final float TREE_ATTACK_HALF_WIDTH = 10f;
-    private static final float LOG_PICKUP_RADIUS = 30f;
+    private static final float LOG_MAGNET_RADIUS = 100f;
+    private static final float LOG_MAGNET_MIN_SPEED = 85f;
+    private static final float LOG_MAGNET_MAX_SPEED = 260f;
+    private static final float LOG_AUTO_PICKUP_RADIUS = 13f;
     private static final float LOG_BOUNCE_GRAVITY = 340f;
     private static final float LOG_BOUNCE_RESTITUTION = 0.42f;
     // Objects has firstgid 6542; local tile IDs 15-33 map to GIDs 6557-6575.
@@ -690,7 +693,6 @@ public class FirstScreen implements Screen {
             vegetationAnimationTime += worldDelta;
             updateTreeChipParticles(worldDelta);
             updateTreeDrops(worldDelta);
-            handleLogPickup();
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -1781,47 +1783,68 @@ public class FirstScreen implements Screen {
         }
     }
 
+    // Logs bounce after dropping, then get pulled toward the player like a magnet.
+    // Once they reach the player, they are collected automatically.
     private void updateTreeDrops(float delta) {
-        for (TreeDrop drop : treeDrops) {
-            drop.x += drop.velocityX * delta;
-            drop.velocityX *= Math.max(0f, 1f - 3.5f * delta);
+        if (player == null) return;
 
-            if (drop.bounceHeight <= 0f && drop.verticalVelocity == 0f) continue;
-
-            drop.verticalVelocity -= LOG_BOUNCE_GRAVITY * delta;
-            drop.bounceHeight += drop.verticalVelocity * delta;
-
-            if (drop.bounceHeight <= 0f) {
-                drop.bounceHeight = 0f;
-                drop.verticalVelocity = -drop.verticalVelocity * LOG_BOUNCE_RESTITUTION;
-                if (drop.verticalVelocity < 18f) {
-                    drop.verticalVelocity = 0f;
-                }
-            }
-        }
-    }
-
-    // Press F near the scattered logs to collect every log within reach.
-    private void handleLogPickup() {
-        if (!Gdx.input.isKeyJustPressed(Input.Keys.F)
-                || player.isDead() || player.isDashing() || player.isJumping()) return;
-
-        float pickupRadiusSquared = LOG_PICKUP_RADIUS * LOG_PICKUP_RADIUS;
+        boolean canMagnetize = !player.isDead()
+                && !player.isDashing()
+                && !player.isJumping();
+        float magnetRadiusSquared = LOG_MAGNET_RADIUS * LOG_MAGNET_RADIUS;
+        float pickupRadiusSquared = LOG_AUTO_PICKUP_RADIUS * LOG_AUTO_PICKUP_RADIUS;
         int pickedUp = 0;
 
         for (Iterator<TreeDrop> iterator = treeDrops.iterator(); iterator.hasNext();) {
             TreeDrop drop = iterator.next();
+
+            drop.x += drop.velocityX * delta;
+            drop.velocityX *= Math.max(0f, 1f - 3.5f * delta);
+
+            if (drop.bounceHeight > 0f || drop.verticalVelocity != 0f) {
+                drop.verticalVelocity -= LOG_BOUNCE_GRAVITY * delta;
+                drop.bounceHeight += drop.verticalVelocity * delta;
+
+                if (drop.bounceHeight <= 0f) {
+                    drop.bounceHeight = 0f;
+                    drop.verticalVelocity = -drop.verticalVelocity * LOG_BOUNCE_RESTITUTION;
+                    if (drop.verticalVelocity < 18f) {
+                        drop.verticalVelocity = 0f;
+                    }
+                }
+            }
+
+            if (!canMagnetize) continue;
+
             float dx = player.getX() - (drop.x + 8f);
             float dy = player.getY() - (drop.groundY + drop.bounceHeight + 8f);
-            if (dx * dx + dy * dy <= pickupRadiusSquared) {
+            float distanceSquared = dx * dx + dy * dy;
+
+            if (distanceSquared <= pickupRadiusSquared) {
                 iterator.remove();
                 collectedLogs++;
                 pickedUp++;
+                continue;
+            }
+
+            if (distanceSquared <= magnetRadiusSquared) {
+                float distance = (float) Math.sqrt(distanceSquared);
+                float speedFactor = 1f - distance / LOG_MAGNET_RADIUS;
+                float pullSpeed = MathUtils.lerp(
+                        LOG_MAGNET_MIN_SPEED,
+                        LOG_MAGNET_MAX_SPEED,
+                        speedFactor);
+                float moveDistance = Math.min(distance, pullSpeed * delta);
+                float moveX = dx / distance * moveDistance;
+                float moveY = dy / distance * moveDistance;
+                drop.x += moveX;
+                drop.groundY += moveY;
+                drop.velocityX = 0f;
             }
         }
 
         if (pickedUp > 0) {
-            Gdx.app.log("Inventory", "Picked up " + pickedUp
+            Gdx.app.log("Inventory", "Automatically collected " + pickedUp
                     + " log(s). Total logs: " + collectedLogs);
         }
     }
