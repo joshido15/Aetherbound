@@ -857,71 +857,55 @@ public class Player {
                 continue;
             }
 
-            // When the diagonal is blocked, test both axes from the current
-            // position. Resolve the clearer axis first, then retry the other
-            // axis from the new position. This lets the player follow angled
-            // and rounded obstacle edges instead of getting pinned at corners.
-            boolean xClear = hasX
-                    && mapCollision.canMoveToIgnoringElevationShapes(
-                            x + stepX, y, temporarilyDisabledElevationShapes);
-            boolean yClear = hasY
-                    && mapCollision.canMoveToIgnoringElevationShapes(
-                            x, y + stepY, temporarilyDisabledElevationShapes);
+            // If the direct step is blocked, rotate the movement direction
+            // toward the nearest passable direction. This approximates sliding
+            // along the obstacle's tangent, including rounded and diagonal edges.
+            float intendedLength = (float) Math.sqrt(
+                    stepX * stepX + stepY * stepY);
+            float intendedAngle = (float) Math.atan2(stepY, stepX);
+            float bestScore = -Float.MAX_VALUE;
+            float bestX = 0f;
+            float bestY = 0f;
+            boolean foundSlide = false;
 
-            boolean xFirst;
-            if (xClear != yClear) {
-                xFirst = xClear;
-            } else {
-                // If both axes are available (or both need a small safe
-                // adjustment), prioritize the larger part of this step.
-                xFirst = Math.abs(stepX) >= Math.abs(stepY);
+            // Search both sides in small angular increments. The first valid
+            // direction closest to the player's input wins, preserving as much
+            // forward movement as the collision boundary allows.
+            for (int angleStep = 1; angleStep <= 18; angleStep++) {
+                float angleOffset = (float) Math.toRadians(angleStep * 5f);
+
+                for (int side = -1; side <= 1; side += 2) {
+                    float candidateAngle = intendedAngle + angleOffset * side;
+                    float candidateX = (float) Math.cos(candidateAngle) * intendedLength;
+                    float candidateY = (float) Math.sin(candidateAngle) * intendedLength;
+
+                    if (!mapCollision.canMoveToIgnoringElevationShapes(
+                            x + candidateX, y + candidateY,
+                            temporarilyDisabledElevationShapes)) {
+                        continue;
+                    }
+
+                    float score = (candidateX * stepX + candidateY * stepY)
+                            / (intendedLength * intendedLength);
+
+                    if (!foundSlide || score > bestScore) {
+                        foundSlide = true;
+                        bestScore = score;
+                        bestX = candidateX;
+                        bestY = candidateY;
+                    }
+                }
+
+                // Once a close direction works, wider angles cannot be better.
+                if (foundSlide) {
+                    break;
+                }
             }
 
-            if (xFirst) {
-                if (hasX) moveAxisWithCollision(stepX, true);
-                if (hasY) moveAxisWithCollision(stepY, false);
-            } else {
-                if (hasY) moveAxisWithCollision(stepY, false);
-                if (hasX) moveAxisWithCollision(stepX, true);
+            if (foundSlide) {
+                x += bestX;
+                y += bestY;
             }
-        }
-    }
-
-    // Moves along one axis and stops just before overlap if that axis is blocked.
-    // Uses the same elevation exceptions as the normal movement check.
-    private void moveAxisWithCollision(float movement, boolean horizontal) {
-        float targetX = horizontal ? x + movement : x;
-        float targetY = horizontal ? y : y + movement;
-
-        if (mapCollision.canMoveToIgnoringElevationShapes(
-                targetX, targetY, temporarilyDisabledElevationShapes)) {
-            if (horizontal) {
-                x = targetX;
-            } else {
-                y = targetY;
-            }
-            return;
-        }
-
-        float low = 0f;
-        float high = 1f;
-        for (int i = 0; i < COLLISION_SEARCH_ITERATIONS; i++) {
-            float mid = (low + high) * 0.5f;
-            float testX = horizontal ? x + movement * mid : x;
-            float testY = horizontal ? y : y + movement * mid;
-
-            if (mapCollision.canMoveToIgnoringElevationShapes(
-                    testX, testY, temporarilyDisabledElevationShapes)) {
-                low = mid;
-            } else {
-                high = mid;
-            }
-        }
-
-        if (horizontal) {
-            x += movement * low;
-        } else {
-            y += movement * low;
         }
     }
 
