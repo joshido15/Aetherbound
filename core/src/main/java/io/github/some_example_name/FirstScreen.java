@@ -68,7 +68,7 @@ public class FirstScreen implements Screen {
     private static final float TREE_ATTACK_FORWARD_OFFSET = 7.5f;
     private static final float TREE_ATTACK_HALF_LENGTH = 7.5f;
     private static final float TREE_ATTACK_HALF_WIDTH = 10f;
-    private static final float LOG_MAGNET_RADIUS = 100f;
+    private static final float LOG_MAGNET_RADIUS = 45f;
     private static final float LOG_MAGNET_MIN_SPEED = 85f;
     private static final float LOG_MAGNET_MAX_SPEED = 260f;
     private static final float LOG_AUTO_PICKUP_RADIUS = 13f;
