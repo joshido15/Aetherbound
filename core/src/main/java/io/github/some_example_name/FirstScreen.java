@@ -2,6 +2,7 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.audio.Music;
@@ -67,6 +68,9 @@ public class FirstScreen implements Screen {
     private static final float TREE_ATTACK_FORWARD_OFFSET = 7.5f;
     private static final float TREE_ATTACK_HALF_LENGTH = 7.5f;
     private static final float TREE_ATTACK_HALF_WIDTH = 10f;
+    private static final float LOG_PICKUP_RADIUS = 30f;
+    private static final float LOG_BOUNCE_GRAVITY = 340f;
+    private static final float LOG_BOUNCE_RESTITUTION = 0.42f;
     // Objects has firstgid 6542; local tile IDs 15-33 map to GIDs 6557-6575.
     private static final int VEGETATION_FIRST_GID = 6557;
     private static final int VEGETATION_LAST_GID = 6575;
@@ -131,6 +135,7 @@ public class FirstScreen implements Screen {
     private final List<TreeDrop> treeDrops = new ArrayList<>();
     private Texture treeLogTexture;
     private int lastTreeChopAttackSequence = -1;
+    private int collectedLogs;
 
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
@@ -272,11 +277,13 @@ public class FirstScreen implements Screen {
 
     private static class TreeDrop {
         float x;
-        float y;
+        float groundY;
+        float bounceHeight;
+        float verticalVelocity = 105f;
 
-        TreeDrop(float x, float y) {
+        TreeDrop(float x, float groundY) {
             this.x = x;
-            this.y = y;
+            this.groundY = groundY;
         }
     }
 
@@ -679,6 +686,8 @@ public class FirstScreen implements Screen {
             }
             vegetationAnimationTime += worldDelta;
             updateTreeChipParticles(worldDelta);
+            updateTreeDrops(worldDelta);
+            handleLogPickup();
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -1751,6 +1760,42 @@ public class FirstScreen implements Screen {
         }
     }
 
+    private void updateTreeDrops(float delta) {
+        for (TreeDrop drop : treeDrops) {
+            if (drop.bounceHeight <= 0f && drop.verticalVelocity == 0f) continue;
+
+            drop.verticalVelocity -= LOG_BOUNCE_GRAVITY * delta;
+            drop.bounceHeight += drop.verticalVelocity * delta;
+
+            if (drop.bounceHeight <= 0f) {
+                drop.bounceHeight = 0f;
+                drop.verticalVelocity = -drop.verticalVelocity * LOG_BOUNCE_RESTITUTION;
+                if (drop.verticalVelocity < 18f) {
+                    drop.verticalVelocity = 0f;
+                }
+            }
+        }
+    }
+
+    // Press F near a log to collect it.
+    private void handleLogPickup() {
+        if (!Gdx.input.isKeyJustPressed(Input.Keys.F)
+                || player.isDead() || player.isDashing() || player.isJumping()) return;
+
+        float pickupRadiusSquared = LOG_PICKUP_RADIUS * LOG_PICKUP_RADIUS;
+        for (Iterator<TreeDrop> iterator = treeDrops.iterator(); iterator.hasNext();) {
+            TreeDrop drop = iterator.next();
+            float dx = player.getX() - (drop.x + 8f);
+            float dy = player.getY() - (drop.groundY + 8f);
+            if (dx * dx + dy * dy <= pickupRadiusSquared) {
+                iterator.remove();
+                collectedLogs++;
+                Gdx.app.log("Inventory", "Picked up 1 log. Total logs: " + collectedLogs);
+                return;
+            }
+        }
+    }
+
     private void renderTreeChopEffects() {
         for (TreeChipParticle particle : treeChipParticles) {
             float alpha = MathUtils.clamp(particle.life / particle.maxLife, 0f, 1f);
@@ -1767,7 +1812,8 @@ public class FirstScreen implements Screen {
 
         if (treeLogTexture != null) {
             for (TreeDrop drop : treeDrops) {
-                batch.draw(treeLogTexture, drop.x, drop.y, 16f, 16f);
+                batch.draw(treeLogTexture, drop.x,
+                        drop.groundY + drop.bounceHeight, 16f, 16f);
             }
         }
     }
