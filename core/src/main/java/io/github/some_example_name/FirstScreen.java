@@ -2065,6 +2065,12 @@ public class FirstScreen implements Screen {
                     float tileWorldY = (y + 1) * objectLayer.getTileHeight()
                             - objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTileDepthOffset(tile);
+                    // Unlisted Objects tiles get a slightly lower depth line so
+                    // their foreground portion covers more of the character.
+                    // Listed tiles keep their original depth and fade behavior.
+                    if (isExcludedObjectsTile(tile)) {
+                        depthY -= 16f;
+                    }
 
                     if (isTreeTile(tile)) {
                         float canopyBottom = getTreeCanopyStartHeight(tile);
@@ -2076,7 +2082,8 @@ public class FirstScreen implements Screen {
                             items.add(new RenderItem(
                                     depthY, tile, tileWorldX, tileWorldY));
                             items.add(new RenderItem(
-                                    tileWorldY + canopyBottom,
+                                    tileWorldY + canopyBottom
+                                            - (isExcludedObjectsTile(tile) ? 16f : 0f),
                                     tile, tileWorldX, tileWorldY, true));
                         } else {
                             items.add(new RenderItem(
@@ -2323,6 +2330,14 @@ public class FirstScreen implements Screen {
                 48f,
                 64f);
         objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
+    }
+
+    // Objects tiles not in the selected fade list keep normal opacity,
+    // but use a slightly lower depth anchor so more of the player is behind them.
+    private boolean isExcludedObjectsTile(TiledMapTile tile) {
+        if (tile == null) return false;
+        int localTileId = tile.getId() - 6542;
+        return localTileId >= 0 && !isWholeObjectFadeTile(tile);
     }
 
     // Whole-object fading is limited to the requested local IDs in the Objects tileset.
