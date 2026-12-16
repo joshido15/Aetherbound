@@ -608,6 +608,33 @@ public class MapCollision {
         return canMoveToIgnoringLayer(playerX, playerY, null);
     }
 
+    // True only when the player's actual collision footprint overlaps the
+    // collision polygons belonging to this specific tile cell.
+    public boolean isPlayerOverlappingTileCollision(
+            String layerName, int cellX, int cellY,
+            float playerX, float playerY) {
+        Map<Long, List<Polygon>> layerTriangles = tileCollisionTriangles.get(layerName);
+        if (layerTriangles == null) return false;
+
+        long key = (((long) cellX) << 32) ^ (cellY & 0xffffffffL);
+        List<Polygon> tileTriangles = layerTriangles.get(key);
+        if (tileTriangles == null || tileTriangles.isEmpty()) return false;
+
+        Polygon playerPolygon = getOvalPolygon(
+                playerX,
+                playerY + PLAYER_OVAL_OFFSET_Y,
+                PLAYER_OVAL_WIDTH,
+                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_SEGMENTS);
+
+        for (Polygon triangle : tileTriangles) {
+            if (Intersector.overlapConvexPolygons(playerPolygon, triangle)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // During a jump, the player may cross one elevated terrain layer's
     // boundary. Every other terrain and object collision remains solid.
     public boolean canMoveToIgnoringLayer(
