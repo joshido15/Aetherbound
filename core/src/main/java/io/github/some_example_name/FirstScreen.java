@@ -98,6 +98,7 @@ public class FirstScreen implements Screen {
     private static final float SLIME_MIN_SEPARATION = 64f;
 
     private boolean showCollision = true;
+    private boolean showTreeOpacityDebug = false;
     private boolean showWorldCoordinates = false;
 
     private SpriteBatch batch;
@@ -456,6 +457,13 @@ public class FirstScreen implements Screen {
                 if (keycode == com.badlogic.gdx.Input.Keys.F3 && !paused && !ultimateTargeting) {
                     showCollision = !showCollision;
                     Gdx.app.log("Collision Visuals", showCollision ? "ON" : "OFF");
+                    return true;
+                }
+
+                if (keycode == com.badlogic.gdx.Input.Keys.F5 && !paused && !ultimateTargeting) {
+                    showTreeOpacityDebug = !showTreeOpacityDebug;
+                    Gdx.app.log("Tree Opacity Detection Visual",
+                            showTreeOpacityDebug ? "ON" : "OFF");
                     return true;
                 }
 
@@ -836,6 +844,10 @@ public class FirstScreen implements Screen {
         renderTreeChopEffects();
 
         batch.end();
+
+        if (showTreeOpacityDebug) {
+            renderTreeOpacityDetectionDebug("Background_Objects");
+        }
 
         // DEBUG HITBOXES
         if (showCollision) {
@@ -1997,6 +2009,55 @@ public class FirstScreen implements Screen {
         // Tree canopy overlays remain tree-specific; other objects are not
         // faded or split unless their Tiled setup explicitly needs that later.
         renderTreeCanopiesOverlappingActors(objectLayer);
+    }
+
+    // Visualize the exact tree image bounds used by the opacity check.
+    // Green means the player's feet are inside the tree and behind its depth anchor;
+    // orange means the tree is in range but is not currently occluding the player.
+    private void renderTreeOpacityDetectionDebug(String layerName) {
+        if (map == null) return;
+        MapLayer mapLayer = map.getLayers().get(layerName);
+        if (!(mapLayer instanceof TiledMapTileLayer)) return;
+
+        TiledMapTileLayer treeLayer = (TiledMapTileLayer) mapLayer;
+        int[] bounds = getVisibleObjectTileBounds(treeLayer);
+
+        debugRenderer.setProjectionMatrix(camera.combined);
+        debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+
+        for (int x = bounds[0]; x <= bounds[1]; x++) {
+            for (int y = bounds[2]; y <= bounds[3]; y++) {
+                TiledMapTileLayer.Cell cell = treeLayer.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
+
+                TiledMapTile tile = cell.getTile();
+                if (!isTreeTile(tile)) continue;
+
+                TextureRegion region = tile.getTextureRegion();
+                float treeX = x * treeLayer.getTileWidth()
+                        + treeLayer.getRenderOffsetX() + tile.getOffsetX();
+                float treeY = (y + 1) * treeLayer.getTileHeight()
+                        - treeLayer.getRenderOffsetY() + tile.getOffsetY();
+                boolean currentlyOccluding = isPlayerBehindTree(tile, treeX, treeY);
+
+                debugRenderer.setColor(currentlyOccluding
+                        ? Color.GREEN : Color.ORANGE);
+                debugRenderer.rect(
+                        treeX, treeY,
+                        region.getRegionWidth(), region.getRegionHeight());
+
+                // Show the depth threshold that decides whether the player is behind.
+                float depthY = treeY + getTileDepthOffset(tile);
+                debugRenderer.line(
+                        treeX, depthY,
+                        treeX + region.getRegionWidth(), depthY);
+            }
+        }
+
+        // Mark the exact player-feet point used by the detection test.
+        debugRenderer.setColor(Color.CYAN);
+        debugRenderer.circle(player.getX(), player.getY() - 10f, 4f, 12);
+        debugRenderer.end();
     }
 
     // Restrict object rendering to the camera's visible tile area, with
