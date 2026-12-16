@@ -608,31 +608,71 @@ public class MapCollision {
         return canMoveToIgnoringLayer(playerX, playerY, null);
     }
 
-    // True only when the player's actual collision footprint overlaps the
-    // collision polygons belonging to this specific tile cell.
+    // True only when the player's feet reach the upper edge of this tile's
+    // collision shape. Side contact and contact from below do not count.
     public boolean isPlayerOverlappingTileCollision(
             String layerName, int cellX, int cellY,
             float playerX, float playerY) {
-        Map<Long, List<Polygon>> layerTriangles = tileCollisionTriangles.get(layerName);
-        if (layerTriangles == null) return false;
+        Map<Long, List<Polygon>> layerOutlines = tileCollisionOutlines.get(layerName);
+        if (layerOutlines == null) return false;
 
         long key = (((long) cellX) << 32) ^ (cellY & 0xffffffffL);
-        List<Polygon> tileTriangles = layerTriangles.get(key);
-        if (tileTriangles == null || tileTriangles.isEmpty()) return false;
+        List<Polygon> outlines = layerOutlines.get(key);
+        if (outlines == null || outlines.isEmpty()) return false;
 
-        // Collision prevents the player's normal footprint from entering
-        // solid geometry. Expand this detection footprint slightly so standing
-        // directly against/on the collision edge still counts as contact.
-        Polygon playerPolygon = getOvalPolygon(
-                playerX,
-                playerY + PLAYER_OVAL_OFFSET_Y,
-                PLAYER_OVAL_WIDTH + 8f,
-                PLAYER_OVAL_HEIGHT + 8f,
-                PLAYER_OVAL_SEGMENTS);
+        // The player's collision oval bottom is the actual feet position.
+        // Test that single point against only the top-facing edge segments;
+        // do not use the full oval, which also detects side and lower contact.
+        float feetX = playerX;
+        float feetY = playerY + PLAYER_OVAL_OFFSET_Y - PLAYER_OVAL_HEIGHT * 0.5f;
+        final float topEdgeBand = 4.5f;
+        final float horizontalTolerance = 2.5f;
+        final float belowEdgeTolerance = 2.5f;
+        final float aboveEdgeTolerance = 6f;
 
-        for (Polygon triangle : tileTriangles) {
-            if (Intersector.overlapConvexPolygons(playerPolygon, triangle)) {
-                return true;
+        for (Polygon outline : outlines) {
+            float[] vertices = outline.getTransformedVertices();
+            if (vertices == null || vertices.length < 6) continue;
+
+            float highestY = Float.NEGATIVE_INFINITY;
+            for (int i = 1; i < vertices.length; i += 2) {
+                highestY = Math.max(highestY, vertices[i]);
+            }
+
+            int vertexCount = vertices.length / 2;
+            for (int i = 0; i < vertexCount; i++) {
+                int next = (i + 1) % vertexCount;
+                float x1 = vertices[i * 2];
+                float y1 = vertices[i * 2 + 1];
+                float x2 = vertices[next * 2];
+                float y2 = vertices[next * 2 + 1];
+
+                // Ignore side and bottom edges. Only segments near the
+                // polygon's highest boundary can trigger tree transparency.
+                if ((y1 + y2) * 0.5f < highestY - topEdgeBand) continue;
+
+                float minX = Math.min(x1, x2) - horizontalTolerance;
+                float maxX = Math.max(x1, x2) + horizontalTolerance;
+                if (feetX < minX || feetX > maxX) continue;
+
+                float edgeX;
+                float edgeY;
+                float dx = x2 - x1;
+                if (Math.abs(dx) < 0.001f) {
+                    edgeX = x1;
+                    edgeY = Math.max(y1, y2);
+                } else {
+                    float t = MathUtils.clamp((feetX - x1) / dx, 0f, 1f);
+                    edgeX = x1 + dx * t;
+                    edgeY = y1 + (y2 - y1) * t;
+                }
+
+                if (Math.abs(feetX - edgeX) > horizontalTolerance) continue;
+                float verticalOffset = feetY - edgeY;
+                if (verticalOffset >= -belowEdgeTolerance
+                        && verticalOffset <= aboveEdgeTolerance) {
+                    return true;
+                }
             }
         }
         return false;
