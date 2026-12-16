@@ -2176,22 +2176,18 @@ public class FirstScreen implements Screen {
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
         TextureRegion region = tile.getTextureRegion();
-        float alpha = isPlayerBehindTree(tile, x, y)
-                ? TREE_OCCLUDED_ALPHA : 1f;
-        drawTreeRegion(region, x, y, alpha);
+        drawTreeRegion(region, x, y, getTreeOcclusionAlpha(tile, x, y));
     }
 
-    // Fade only when the player's feet point is inside the tree's drawn
-    // image bounds and is behind the tree's depth anchor.
-    private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
+    // Keep trees mostly solid when the player's feet are just entering the
+    // lower edge. Fade progressively more as the player moves farther behind.
+    private float getTreeOcclusionAlpha(TiledMapTile tile, float treeX, float treeY) {
         TextureRegion region = tile.getTextureRegion();
-        if (region == null) return false;
+        if (region == null) return 1f;
 
-        // Use one point at the player's feet: no expanded player or collision bounds.
         float playerFeetX = player.getX();
         float playerFeetY = player.getY() - 10f;
 
-        // Match the exact rectangle passed to batch.draw(region, treeX, treeY).
         boolean feetInsideDrawnObject =
                 playerFeetX >= treeX
                 && playerFeetX <= treeX + region.getRegionWidth()
@@ -2199,7 +2195,17 @@ public class FirstScreen implements Screen {
                 && playerFeetY <= treeY + region.getRegionHeight();
 
         float treeDepthY = treeY + getTileDepthOffset(tile);
-        return feetInsideDrawnObject && playerFeetY > treeDepthY;
+        if (!feetInsideDrawnObject || playerFeetY <= treeDepthY) return 1f;
+
+        // First 60 world units above the depth line use a gentle fade ramp:
+        // 0.82 alpha near the bottom, gradually reaching the normal 0.45.
+        float fadeProgress = MathUtils.clamp(
+                (playerFeetY - treeDepthY) / 60f, 0f, 1f);
+        return MathUtils.lerp(0.82f, TREE_OCCLUDED_ALPHA, fadeProgress);
+    }
+
+    private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
+        return getTreeOcclusionAlpha(tile, treeX, treeY) < 1f;
     }
 
     // Preserve the batch's existing tint while applying temporary transparency.
@@ -2219,6 +2225,7 @@ public class FirstScreen implements Screen {
 
         int[] visibleBounds = getVisibleObjectTileBounds(treeSource);
         int overlappingOccludingCanopies = 0;
+        float combinedTargetAlpha = 0f;
 
         // First count only canopies that genuinely occlude the player's feet.
         for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
@@ -2252,6 +2259,7 @@ public class FirstScreen implements Screen {
 
                 if (overlapsPlayer && isPlayerBehindTree(tile, treeX, treeY)) {
                     overlappingOccludingCanopies++;
+                    combinedTargetAlpha += getTreeOcclusionAlpha(tile, treeX, treeY);
                 }
             }
         }
@@ -2259,9 +2267,11 @@ public class FirstScreen implements Screen {
         // Distribute the desired total opacity across all overlapping canopies.
         // Alpha compositing then stays near TREE_OCCLUDED_ALPHA regardless of
         // how many trees are clustered around the player.
+        float targetCanopyAlpha = overlappingOccludingCanopies == 0 ? 1f
+                : combinedTargetAlpha / overlappingOccludingCanopies;
         float canopyAlpha = overlappingOccludingCanopies == 0 ? 0f
                 : (float) (1.0 - Math.pow(
-                        1.0 - TREE_OCCLUDED_ALPHA,
+                        1.0 - targetCanopyAlpha,
                         1.0 / overlappingOccludingCanopies));
 
         for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
