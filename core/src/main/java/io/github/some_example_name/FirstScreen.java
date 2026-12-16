@@ -141,7 +141,7 @@ public class FirstScreen implements Screen {
             + "        vec2 localPos = v_worldPosition - (u_cutoutRect.xy + halfSize);\n"
             + "        vec2 normalizedPos = localPos / halfSize;\n"
             + "        float ovalDistance = length(normalizedPos);\n"
-            + "        float edgeFade = smoothstep(0.72, 1.0, ovalDistance);\n"
+            + "        float edgeFade = smoothstep(0.70, 1.20, ovalDistance);\n"
             + "        float centerAlpha = 0.42;\n"
             + "        float cutoutAlpha = mix(centerAlpha, 1.0, edgeFade);\n"
             + "        color.a *= cutoutAlpha;\n"
