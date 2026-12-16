@@ -284,12 +284,14 @@ public class FirstScreen implements Screen {
         float bounceHeight;
         float velocityX;
         float verticalVelocity;
+        float magnetDelay;
 
         TreeDrop(float x, float groundY, float velocityX, float verticalVelocity) {
             this.x = x;
             this.groundY = groundY;
             this.velocityX = velocityX;
             this.verticalVelocity = verticalVelocity;
+            this.magnetDelay = MathUtils.random(1.0f, 1.4f);
         }
     }
 
@@ -1812,6 +1814,11 @@ public class FirstScreen implements Screen {
                         drop.verticalVelocity = 0f;
                     }
                 }
+            }
+
+            if (drop.magnetDelay > 0f) {
+                drop.magnetDelay = Math.max(0f, drop.magnetDelay - delta);
+                continue;
             }
 
             if (!canMagnetize) continue;
