@@ -1732,7 +1732,13 @@ public class FirstScreen implements Screen {
             }
 
             if (object instanceof EllipseMapObject) {
-                return ((EllipseMapObject) object).getEllipse();
+                com.badlogic.gdx.math.Ellipse ellipse =
+                        ((EllipseMapObject) object).getEllipse();
+                return new Rectangle(
+                        ellipse.x,
+                        ellipse.y,
+                        ellipse.width,
+                        ellipse.height);
             }
 
             if (object instanceof PointMapObject) {
