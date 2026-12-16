@@ -42,7 +42,7 @@ public class Player {
     private static final float JUMP_DUST_FRAME_DURATION = 0.07f;
 
     private static final float ATTACK_FRAME_DURATION = 0.07f;
-    private static final float ATTACK_LUNGE_DISTANCE = 42f;
+    private static final float ATTACK_LUNGE_DISTANCE = 20f;
     private static final float FIREBOLT_FRAME_DURATION = 0.08f;
     private static final float FIREBOLT_SPEED = 260f;
     private static final float FIREBOLT_RANGE = 220f;
