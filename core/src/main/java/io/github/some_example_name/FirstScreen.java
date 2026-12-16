@@ -2070,13 +2070,6 @@ public class FirstScreen implements Screen {
                     if (isLowestLayerObjectsTile(tile)) {
                         depthY = Float.MAX_VALUE;
                     }
-                    // Unlisted Objects tiles receive only a small depth bias.
-                    // This improves overlap with the character without pushing
-                    // the object unnaturally in front of nearby depth-sorted items.
-                    if (isExcludedObjectsTile(tile)) {
-                        depthY -= 6f;
-                    }
-
                     if (isTreeTile(tile)) {
                         float canopyBottom = getTreeCanopyStartHeight(tile);
                         if (canopyBottom > 0f
@@ -2087,8 +2080,7 @@ public class FirstScreen implements Screen {
                             items.add(new RenderItem(
                                     depthY, tile, tileWorldX, tileWorldY));
                             items.add(new RenderItem(
-                                    tileWorldY + canopyBottom
-                                            - (isExcludedObjectsTile(tile) ? 6f : 0f),
+                                    tileWorldY + canopyBottom,
                                     tile, tileWorldX, tileWorldY, true));
                         } else {
                             items.add(new RenderItem(
@@ -2342,14 +2334,6 @@ public class FirstScreen implements Screen {
         if (tile == null) return false;
         int localTileId = tile.getId() - 6542;
         return localTileId >= 25 && localTileId <= 30;
-    }
-
-    // Objects tiles not in the selected fade list keep normal opacity,
-    // but use a slightly lower depth anchor so more of the player is behind them.
-    private boolean isExcludedObjectsTile(TiledMapTile tile) {
-        if (tile == null) return false;
-        int localTileId = tile.getId() - 6542;
-        return localTileId >= 0 && !isWholeObjectFadeTile(tile);
     }
 
     // Whole-object fading is limited to the requested local IDs in the Objects tileset.
