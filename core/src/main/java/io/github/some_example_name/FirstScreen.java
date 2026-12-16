@@ -35,6 +35,9 @@ import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapObjects;
 import com.badlogic.gdx.maps.objects.PolygonMapObject;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
+import com.badlogic.gdx.maps.objects.EllipseMapObject;
+import com.badlogic.gdx.maps.objects.PointMapObject;
 import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.maps.tiled.TiledMap;
@@ -1715,11 +1718,32 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Use the Tiled trunk polygon as the target, not the whole leafy canopy.
+    // Use the Tiled collision shape as the chopping target, not the whole canopy.
+    // Tiled capsule shapes are loaded as polygon geometry by the current map loader,
+    // so they are covered by the PolygonMapObject branch as well.
     private Rectangle getTreeTrunkBounds(TiledMapTile tile) {
         for (MapObject object : tile.getObjects()) {
             if (object instanceof PolygonMapObject) {
                 return ((PolygonMapObject) object).getPolygon().getBoundingRectangle();
+            }
+
+            if (object instanceof RectangleMapObject) {
+                return ((RectangleMapObject) object).getRectangle();
+            }
+
+            if (object instanceof EllipseMapObject) {
+                return ((EllipseMapObject) object).getEllipse();
+            }
+
+            if (object instanceof PointMapObject) {
+                Vector2 point = ((PointMapObject) object).getPoint();
+                // Give point markers a small usable hit area for the chopping check.
+                float pointRadius = 4f;
+                return new Rectangle(
+                        point.x - pointRadius,
+                        point.y - pointRadius,
+                        pointRadius * 2f,
+                        pointRadius * 2f);
             }
         }
         return null;
