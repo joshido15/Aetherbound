@@ -1945,8 +1945,9 @@ public class FirstScreen implements Screen {
                 (TiledMapTileLayer) map.getLayers().get(layerName);
 
         if (objectLayer != null) {
-            for (int x = 0; x < objectLayer.getWidth(); x++) {
-                for (int y = 0; y < objectLayer.getHeight(); y++) {
+            int[] visibleBounds = getVisibleObjectTileBounds(objectLayer);
+            for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
+                for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
                     TiledMapTileLayer.Cell cell = objectLayer.getCell(x, y);
                     if (cell == null || cell.getTile() == null) continue;
 
@@ -1996,6 +1997,34 @@ public class FirstScreen implements Screen {
         // Tree canopy overlays remain tree-specific; other objects are not
         // faded or split unless their Tiled setup explicitly needs that later.
         renderTreeCanopiesOverlappingActors(objectLayer);
+    }
+
+    // Restrict object rendering to the camera's visible tile area, with
+    // extra vertical padding so tall tree canopies remain visible at screen edges.
+    private int[] getVisibleObjectTileBounds(TiledMapTileLayer layer) {
+        float halfViewWidth = camera.viewportWidth * camera.zoom * 0.5f;
+        float halfViewHeight = camera.viewportHeight * camera.zoom * 0.5f;
+        float horizontalPadding = 64f;
+        float verticalPadding = 240f;
+
+        float minWorldX = camera.position.x - halfViewWidth - horizontalPadding
+                - layer.getRenderOffsetX();
+        float maxWorldX = camera.position.x + halfViewWidth + horizontalPadding
+                - layer.getRenderOffsetX();
+        float minWorldY = camera.position.y - halfViewHeight - verticalPadding
+                + layer.getRenderOffsetY();
+        float maxWorldY = camera.position.y + halfViewHeight + verticalPadding
+                + layer.getRenderOffsetY();
+
+        int minX = Math.max(0, MathUtils.floor(minWorldX / layer.getTileWidth()));
+        int maxX = Math.min(layer.getWidth() - 1,
+                MathUtils.ceil(maxWorldX / layer.getTileWidth()));
+        int minY = Math.max(0,
+                MathUtils.floor(minWorldY / layer.getTileHeight()) - 1);
+        int maxY = Math.min(layer.getHeight() - 1,
+                MathUtils.ceil(maxWorldY / layer.getTileHeight()) - 1);
+
+        return new int[] { minX, maxX, minY, maxY };
     }
 
     // The requested Tiled local IDs 15-33 belong to Exterior_objects.
@@ -2126,8 +2155,9 @@ public class FirstScreen implements Screen {
     private void renderTreeCanopiesOverlappingActors(TiledMapTileLayer treeSource) {
         if (treeSource == null) return;
 
-        for (int x = 0; x < treeSource.getWidth(); x++) {
-            for (int y = 0; y < treeSource.getHeight(); y++) {
+        int[] visibleBounds = getVisibleObjectTileBounds(treeSource);
+        for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
+            for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
                 TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
                 if (cell == null || cell.getTile() == null) continue;
 
