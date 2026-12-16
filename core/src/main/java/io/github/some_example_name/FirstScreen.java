@@ -2411,24 +2411,37 @@ public class FirstScreen implements Screen {
             TextureRegion region, float x, float y, boolean cutoutPlayer) {
         if (region == null) return;
 
-        if (!cutoutPlayer) {
-            batch.draw(region, x, y);
+        if (wholeTreeTransparency) {
+            // Whole-tree mode uses simple player/tree bounds overlap, not the
+            // localized cutout's depth-anchor test. This makes the two modes
+            // independent and fades the entire tree when the player overlaps it.
+            float playerLeft = player.getX() - 24f;
+            float playerRight = player.getX() + 24f;
+            float playerBottom = player.getY() - 32f;
+            float playerTop = player.getY() + 32f;
+            boolean playerOverlapsTree =
+                    playerRight > x
+                    && playerLeft < x + region.getRegionWidth()
+                    && playerTop > y
+                    && playerBottom < y + region.getRegionHeight();
+
+            if (playerOverlapsTree) {
+                Color previousColor = new Color(batch.getColor());
+                batch.setColor(
+                        previousColor.r,
+                        previousColor.g,
+                        previousColor.b,
+                        previousColor.a * 0.45f);
+                batch.draw(region, x, y);
+                batch.setColor(previousColor);
+            } else {
+                batch.draw(region, x, y);
+            }
             return;
         }
 
-        if (wholeTreeTransparency) {
-            // Fade the complete tree section while the player is behind it.
-            // Preserve the batch tint/alpha used by any surrounding renderer.
-            Color previousColor = new Color(batch.getColor());
-            batch.setColor(
-                    previousColor.r,
-                    previousColor.g,
-                    previousColor.b,
-                    previousColor.a * 0.45f);
-            batch.draw(region, x, y);
-            batch.setColor(previousColor);
-        } else if (objectCutoutShader != null) {
-            // Default mode: keep the tree opaque except for the soft
+        if (cutoutPlayer && objectCutoutShader != null) {
+            // Localized mode: keep the tree opaque except for the soft
             // character-shaped transparency window.
             beginPlayerCutout();
             batch.draw(region, x, y);
