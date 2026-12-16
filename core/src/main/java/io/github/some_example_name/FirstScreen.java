@@ -2150,12 +2150,59 @@ public class FirstScreen implements Screen {
         batch.setColor(previousColor);
     }
 
-    // Draw the upper, non-collision canopy over actors only when their
-    // sprite bounds overlap the canopy. The trunk remains depth-sorted normally.
+    // Draw a foreground canopy only when the player is actually behind that
+    // tree. Multiple overlapping canopies share one total opacity budget so
+    // dense groups of trees cannot hide the player.
     private void renderTreeCanopiesOverlappingActors(TiledMapTileLayer treeSource) {
         if (treeSource == null) return;
 
         int[] visibleBounds = getVisibleObjectTileBounds(treeSource);
+        int overlappingOccludingCanopies = 0;
+
+        // First count only canopies that genuinely occlude the player's feet.
+        for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
+            for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
+                TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
+
+                TiledMapTile tile = cell.getTile();
+                if (!isTreeTile(tile)) continue;
+
+                float canopyBottom = getTreeCanopyStartHeight(tile);
+                if (canopyBottom < 0f) continue;
+
+                TextureRegion fullRegion = tile.getTextureRegion();
+                float treeX = x * treeSource.getTileWidth()
+                        + treeSource.getRenderOffsetX() + tile.getOffsetX();
+                float treeY = (y + 1) * treeSource.getTileHeight()
+                        - treeSource.getRenderOffsetY() + tile.getOffsetY();
+                float canopyY = treeY + canopyBottom + 1f;
+                float canopyTop = canopyY + fullRegion.getRegionHeight() - canopyBottom;
+
+                boolean overlapsPlayer = actorOverlapsCanopy(
+                        player.getX() - 24f,
+                        player.getX() + 24f,
+                        player.getY() - 32f,
+                        player.getY() + 32f,
+                        treeX,
+                        treeX + fullRegion.getRegionWidth(),
+                        canopyY,
+                        canopyTop);
+
+                if (overlapsPlayer && isPlayerBehindTree(tile, treeX, treeY)) {
+                    overlappingOccludingCanopies++;
+                }
+            }
+        }
+
+        // Distribute the desired total opacity across all overlapping canopies.
+        // Alpha compositing then stays near TREE_OCCLUDED_ALPHA regardless of
+        // how many trees are clustered around the player.
+        float canopyAlpha = overlappingOccludingCanopies == 0 ? 0f
+                : (float) (1.0 - Math.pow(
+                        1.0 - TREE_OCCLUDED_ALPHA,
+                        1.0 / overlappingOccludingCanopies));
+
         for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
             for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
                 TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
@@ -2170,11 +2217,8 @@ public class FirstScreen implements Screen {
 
                 float treeX = x * treeSource.getTileWidth()
                         + treeSource.getRenderOffsetX() + tile.getOffsetX();
-                // Match the map renderer's Y-up placement for this tile cell.
                 float treeY = (y + 1) * treeSource.getTileHeight()
                         - treeSource.getRenderOffsetY() + tile.getOffsetY();
-                // Raise the foreground canopy overlay by one pixel to align
-                // it with the background tree artwork.
                 float canopyY = treeY + canopyBottom + 1f;
                 float canopyHeight = fullRegion.getRegionHeight() - canopyBottom;
                 float treeRight = treeX + fullRegion.getRegionWidth();
@@ -2183,8 +2227,6 @@ public class FirstScreen implements Screen {
                 TextureRegion canopy = treeCanopyRegions.get(tile);
                 if (canopy == null) {
                     // TextureRegion's source Y is measured from the texture's top.
-                    // The canopy is the upper slice, so crop from source Y = 0;
-                    // its world position remains treeY + canopyBottom.
                     canopy = new TextureRegion(
                             fullRegion,
                             0,
@@ -2194,17 +2236,20 @@ public class FirstScreen implements Screen {
                     treeCanopyRegions.put(tile, canopy);
                 }
 
-                if (actorOverlapsCanopy(
-                        player.getX() - 24f,
-                        player.getX() + 24f,
-                        player.getY() - 32f,
-                        player.getY() + 32f,
-                        treeX, treeRight, canopyY, canopyTop)) {
-                    float alpha = isPlayerBehindTree(tile, treeX, treeY)
-                            ? TREE_OCCLUDED_ALPHA : 1f;
-                    drawTreeRegion(canopy, treeX, canopyY, alpha);
+                // Do not redraw a canopy over the player when the player is
+                // already in front of that tree. This avoids opaque duplicates.
+                if (canopyAlpha > 0f
+                        && actorOverlapsCanopy(
+                                player.getX() - 24f,
+                                player.getX() + 24f,
+                                player.getY() - 32f,
+                                player.getY() + 32f,
+                                treeX, treeRight, canopyY, canopyTop)
+                        && isPlayerBehindTree(tile, treeX, treeY)) {
+                    drawTreeRegion(canopy, treeX, canopyY, canopyAlpha);
                 }
 
+                // Keep the existing foreground-canopy behavior for enemies.
                 for (SlimeEnemy actor : slimes) {
                     if (actorOverlapsCanopy(
                             actor.getX() - 32f,
