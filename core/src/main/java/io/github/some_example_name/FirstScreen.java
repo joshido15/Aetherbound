@@ -2065,11 +2065,11 @@ public class FirstScreen implements Screen {
                     float tileWorldY = (y + 1) * objectLayer.getTileHeight()
                             - objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTileDepthOffset(tile);
-                    // Unlisted Objects tiles get a slightly lower depth line so
-                    // their foreground portion covers more of the character.
-                    // Listed tiles keep their original depth and fade behavior.
+                    // Unlisted Objects tiles receive only a small depth bias.
+                    // This improves overlap with the character without pushing
+                    // the object unnaturally in front of nearby depth-sorted items.
                     if (isExcludedObjectsTile(tile)) {
-                        depthY -= 16f;
+                        depthY -= 6f;
                     }
 
                     if (isTreeTile(tile)) {
@@ -2083,7 +2083,7 @@ public class FirstScreen implements Screen {
                                     depthY, tile, tileWorldX, tileWorldY));
                             items.add(new RenderItem(
                                     tileWorldY + canopyBottom
-                                            - (isExcludedObjectsTile(tile) ? 16f : 0f),
+                                            - (isExcludedObjectsTile(tile) ? 6f : 0f),
                                     tile, tileWorldX, tileWorldY, true));
                         } else {
                             items.add(new RenderItem(
