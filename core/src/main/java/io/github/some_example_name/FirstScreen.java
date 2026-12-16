@@ -1666,7 +1666,18 @@ public class FirstScreen implements Screen {
         batch.draw(region, x, y);
     }
 
-    // TREE CHOPPING TEST: only Objects tileset local ID 35 (global GID 6577).
+    // Choppable Objects tileset local IDs: 0, 1, 3-7, 35-45, and 53-82.
+    // The Objects tileset starts at global GID 6542.
+    private boolean isChoppableObjectTile(TiledMapTile tile) {
+        if (tile == null) return false;
+
+        int localId = tile.getId() - 6542;
+        return localId == 0 || localId == 1
+                || (localId >= 3 && localId <= 7)
+                || (localId >= 35 && localId <= 45)
+                || (localId >= 53 && localId <= 82);
+    }
+
     private void handleTreeChopping() {
         if (!player.isAttacking() || player.isDead()
                 || player.isDashing() || player.isJumping()) return;
@@ -1690,6 +1701,7 @@ public class FirstScreen implements Screen {
         float targetDistance = Float.POSITIVE_INFINITY;
         float targetWorldX = 0f;
         float targetWorldY = 0f;
+        float targetImpactY = 0f;
         TiledMapTile targetTile = null;
 
         for (int x = 0; x < layer.getWidth(); x++) {
@@ -1697,26 +1709,28 @@ public class FirstScreen implements Screen {
                 TiledMapTileLayer.Cell cell = layer.getCell(x, y);
                 if (cell == null || cell.getTile() == null) continue;
                 TiledMapTile tile = cell.getTile();
-                if (tile.getId() != CHOPPABLE_TREE_GID) continue;
+                if (!isChoppableObjectTile(tile)) continue;
 
                 float treeX = x * layer.getTileWidth()
                         + layer.getRenderOffsetX() + tile.getOffsetX();
                 float treeY = (y + 1) * layer.getTileHeight()
                         - layer.getRenderOffsetY() + tile.getOffsetY();
 
-                Rectangle trunkBounds = getTreeTrunkBounds(tile);
-                if (trunkBounds == null) continue;
-                Rectangle worldTrunk = new Rectangle(
-                        treeX + trunkBounds.x,
-                        treeY + trunkBounds.y,
-                        trunkBounds.width,
-                        trunkBounds.height);
+                Rectangle objectBounds = getChoppableObjectBounds(tile);
+                if (objectBounds == null) continue;
+                Rectangle worldObjectBounds = new Rectangle(
+                        treeX + objectBounds.x,
+                        treeY + objectBounds.y,
+                        objectBounds.width,
+                        objectBounds.height);
 
-                if (!treeAttackOverlaps(worldTrunk, directionX, directionY,
+                if (!treeAttackOverlaps(worldObjectBounds, directionX, directionY,
                         attackCenterX, attackCenterY)) continue;
 
-                float dx = worldTrunk.x + worldTrunk.width * 0.5f - attackCenterX;
-                float dy = worldTrunk.y + worldTrunk.height * 0.5f - attackCenterY;
+                float dx = worldObjectBounds.x
+                        + worldObjectBounds.width * 0.5f - attackCenterX;
+                float dy = worldObjectBounds.y
+                        + worldObjectBounds.height * 0.5f - attackCenterY;
                 float distance = dx * dx + dy * dy;
                 if (distance < targetDistance) {
                     targetDistance = distance;
@@ -1724,6 +1738,8 @@ public class FirstScreen implements Screen {
                     targetY = y;
                     targetWorldX = treeX;
                     targetWorldY = treeY;
+                    targetImpactY = treeY + objectBounds.y
+                            + objectBounds.height * 0.5f;
                     targetTile = tile;
                 }
             }
@@ -1738,11 +1754,11 @@ public class FirstScreen implements Screen {
 
         TextureRegion treeRegion = targetTile.getTextureRegion();
         float impactX = targetWorldX + treeRegion.getRegionWidth() * 0.5f;
-        float impactY = targetWorldY + 9f;
-        spawnTreeChips(treeRegion, impactX, impactY);
+        spawnTreeChips(treeRegion, impactX, targetImpactY);
 
-        Gdx.app.log("Tree Chopping", "Tree ID 35 hit " + damage
-                + "/" + TREE_CHOP_HITS);
+        int targetLocalId = targetTile.getId() - 6542;
+        Gdx.app.log("Object Chopping", "Object ID " + targetLocalId
+                + " hit " + damage + "/" + TREE_CHOP_HITS);
 
         if (damage >= TREE_CHOP_HITS) {
             TiledMapTileLayer background =
@@ -1758,34 +1774,29 @@ public class FirstScreen implements Screen {
 
             treeDamage.remove(treeKey);
 
-            float dropCenterX = targetWorldX + treeRegion.getRegionWidth() * 0.5f - 8f;
+            float dropCenterX = targetWorldX
+                    + treeRegion.getRegionWidth() * 0.5f - 8f;
             float dropGroundY = targetWorldY + 3f;
-            int dropCount = MathUtils.random(2, 4);
+            float direction = MathUtils.randomBoolean() ? 1f : -1f;
+            float horizontalSpeed = MathUtils.random(45f, 115f);
+            float upwardSpeed = MathUtils.random(95f, 140f);
 
-            // Scatter 2-4 logs in random horizontal directions, each with
-            // its own upward launch so they spread out before bouncing.
-            for (int i = 0; i < dropCount; i++) {
-                float direction = MathUtils.randomBoolean() ? 1f : -1f;
-                float horizontalSpeed = MathUtils.random(45f, 115f);
-                float spawnOffset = MathUtils.random(-6f, 6f);
-                float upwardSpeed = MathUtils.random(95f, 140f);
+            // Every chopped object drops exactly one collectible log.
+            treeDrops.add(new TreeDrop(
+                    dropCenterX + MathUtils.random(-4f, 4f),
+                    dropGroundY,
+                    direction * horizontalSpeed,
+                    upwardSpeed));
 
-                treeDrops.add(new TreeDrop(
-                        dropCenterX + spawnOffset,
-                        dropGroundY,
-                        direction * horizontalSpeed,
-                        upwardSpeed));
-            }
-
-            Gdx.app.log("Tree Chopping",
-                    "Tree ID 35 chopped down; " + dropCount + " logs dropped.");
+            Gdx.app.log("Object Chopping",
+                    "Object ID " + targetLocalId
+                            + " chopped down; 1 log dropped.");
         }
     }
 
-    // Use the Tiled collision shape as the chopping target, not the whole canopy.
-    // Tiled capsule shapes are loaded as polygon geometry by the current map loader,
-    // so they are covered by the PolygonMapObject branch as well.
-    private Rectangle getTreeTrunkBounds(TiledMapTile tile) {
+    // Prefer each object's Tiled collision shape. For tiles without one, use
+    // a compact lower-center footprint so the player must strike its base.
+    private Rectangle getChoppableObjectBounds(TiledMapTile tile) {
         for (MapObject object : tile.getObjects()) {
             if (object instanceof PolygonMapObject) {
                 return ((PolygonMapObject) object).getPolygon().getBoundingRectangle();
@@ -1816,7 +1827,22 @@ public class FirstScreen implements Screen {
                         pointRadius * 2f);
             }
         }
-        return null;
+
+        TextureRegion region = tile.getTextureRegion();
+        if (region == null) return null;
+
+        float width = region.getRegionWidth();
+        float height = region.getRegionHeight();
+        float hitWidth = Math.max(12f, width * 0.7f);
+        float hitHeight = Math.max(10f, height * 0.3f);
+        hitWidth = Math.min(width, hitWidth);
+        hitHeight = Math.min(height, hitHeight);
+
+        return new Rectangle(
+                (width - hitWidth) * 0.5f,
+                0f,
+                hitWidth,
+                hitHeight);
     }
 
     private boolean treeAttackOverlaps(
