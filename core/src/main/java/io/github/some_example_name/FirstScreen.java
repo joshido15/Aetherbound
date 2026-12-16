@@ -304,6 +304,8 @@ public class FirstScreen implements Screen {
         TiledMapTile objectTile;
         float objectX;
         float objectY;
+        int cellX;
+        int cellY;
 
         RenderItem(float y, SlimeEnemy slime, boolean player) {
             this.y = y;
@@ -311,11 +313,14 @@ public class FirstScreen implements Screen {
             this.player = player;
         }
 
-        RenderItem(float y, TiledMapTile objectTile, float objectX, float objectY) {
+        RenderItem(float y, TiledMapTile objectTile, float objectX, float objectY,
+                   int cellX, int cellY) {
             this.y = y;
             this.objectTile = objectTile;
             this.objectX = objectX;
             this.objectY = objectY;
+            this.cellX = cellX;
+            this.cellY = cellY;
         }
     }
 
@@ -1976,7 +1981,9 @@ public class FirstScreen implements Screen {
                             depthY,
                             tile,
                             tileWorldX,
-                            tileWorldY));
+                            tileWorldY,
+                            x,
+                            y));
                 }
             }
         }
@@ -1990,7 +1997,8 @@ public class FirstScreen implements Screen {
         for (RenderItem item : items) {
             if (item.objectTile != null) {
                 if (isTreeTile(item.objectTile)) {
-                    drawFullTree(item.objectTile, item.objectX, item.objectY);
+                    drawFullTree(item.objectTile, item.objectX, item.objectY,
+                            item.cellX, item.cellY);
                 } else if (isVegetationTile(item.objectTile)) {
                     drawReactiveVegetation(item.objectTile, item.objectX, item.objectY);
                 } else {
@@ -2038,7 +2046,7 @@ public class FirstScreen implements Screen {
                         + treeLayer.getRenderOffsetX() + tile.getOffsetX();
                 float treeY = (y + 1) * treeLayer.getTileHeight()
                         - treeLayer.getRenderOffsetY() + tile.getOffsetY();
-                boolean currentlyOccluding = isPlayerBehindTree(tile, treeX, treeY);
+                boolean currentlyOccluding = isPlayerBehindTree(tile, treeX, treeY, x, y);
 
                 debugRenderer.setColor(currentlyOccluding
                         ? Color.GREEN : Color.ORANGE);
@@ -2174,16 +2182,22 @@ public class FirstScreen implements Screen {
         }
     }
 
-    private void drawFullTree(TiledMapTile tile, float x, float y) {
+    private void drawFullTree(TiledMapTile tile, float x, float y, int cellX, int cellY) {
         TextureRegion region = tile.getTextureRegion();
-        drawTreeRegion(region, x, y, getTreeOcclusionAlpha(tile, x, y));
+        drawTreeRegion(region, x, y, getTreeOcclusionAlpha(tile, x, y, cellX, cellY));
     }
 
     // Keep trees mostly solid when the player's feet are just entering the
     // lower edge. Fade progressively more as the player moves farther behind.
-    private float getTreeOcclusionAlpha(TiledMapTile tile, float treeX, float treeY) {
+    private float getTreeOcclusionAlpha(
+            TiledMapTile tile, float treeX, float treeY, int cellX, int cellY) {
         TextureRegion region = tile.getTextureRegion();
-        if (region == null) return 1f;
+        if (region == null || mapCollision == null
+                || !mapCollision.isPlayerOverlappingTileCollision(
+                        "Background_Objects", cellX, cellY,
+                        player.getX(), player.getY())) {
+            return 1f;
+        }
 
         float playerFeetX = player.getX();
         float playerFeetY = player.getY() - 10f;
@@ -2213,8 +2227,9 @@ public class FirstScreen implements Screen {
                 sideEdgeInfluence);
     }
 
-    private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
-        return getTreeOcclusionAlpha(tile, treeX, treeY) < 1f;
+    private boolean isPlayerBehindTree(
+            TiledMapTile tile, float treeX, float treeY, int cellX, int cellY) {
+        return getTreeOcclusionAlpha(tile, treeX, treeY, cellX, cellY) < 1f;
     }
 
     // Preserve the batch's existing tint while applying temporary transparency.
@@ -2266,9 +2281,9 @@ public class FirstScreen implements Screen {
                         canopyY,
                         canopyTop);
 
-                if (overlapsPlayer && isPlayerBehindTree(tile, treeX, treeY)) {
+                if (overlapsPlayer && isPlayerBehindTree(tile, treeX, treeY, x, y)) {
                     overlappingOccludingCanopies++;
-                    combinedTargetAlpha += getTreeOcclusionAlpha(tile, treeX, treeY);
+                    combinedTargetAlpha += getTreeOcclusionAlpha(tile, treeX, treeY, x, y);
                 }
             }
         }
@@ -2325,7 +2340,7 @@ public class FirstScreen implements Screen {
                                 player.getY() - 32f,
                                 player.getY() + 32f,
                                 treeX, treeRight, canopyY, canopyTop)
-                        && isPlayerBehindTree(tile, treeX, treeY)) {
+                        && isPlayerBehindTree(tile, treeX, treeY, x, y)) {
                     drawTreeRegion(canopy, treeX, canopyY, canopyAlpha);
                 }
 
