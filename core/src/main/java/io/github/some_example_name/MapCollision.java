@@ -620,11 +620,14 @@ public class MapCollision {
         List<Polygon> tileTriangles = layerTriangles.get(key);
         if (tileTriangles == null || tileTriangles.isEmpty()) return false;
 
+        // Collision prevents the player's normal footprint from entering
+        // solid geometry. Expand this detection footprint slightly so standing
+        // directly against/on the collision edge still counts as contact.
         Polygon playerPolygon = getOvalPolygon(
                 playerX,
                 playerY + PLAYER_OVAL_OFFSET_Y,
-                PLAYER_OVAL_WIDTH,
-                PLAYER_OVAL_HEIGHT,
+                PLAYER_OVAL_WIDTH + 8f,
+                PLAYER_OVAL_HEIGHT + 8f,
                 PLAYER_OVAL_SEGMENTS);
 
         for (Polygon triangle : tileTriangles) {
