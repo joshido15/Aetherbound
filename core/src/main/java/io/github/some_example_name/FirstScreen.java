@@ -2347,12 +2347,17 @@ public class FirstScreen implements Screen {
             return;
         }
 
+        // Both halves use this exact integer boundary. Using the fractional
+        // collision height for one half and a cropped pixel height for the
+        // other can expose a thin horizontal gap between the two regions.
+        int splitHeight = MathUtils.clamp(
+                MathUtils.floor(canopyBottom), 1, fullRegion.getRegionHeight() - 1);
+
         TextureRegion base = treeBaseRegions.get(tile);
         if (base == null) {
-            int baseHeight = Math.max(1, MathUtils.floor(canopyBottom));
-            int sourceY = fullRegion.getRegionHeight() - baseHeight;
+            int sourceY = fullRegion.getRegionHeight() - splitHeight;
             base = new TextureRegion(fullRegion, 0, sourceY,
-                    fullRegion.getRegionWidth(), baseHeight);
+                    fullRegion.getRegionWidth(), splitHeight);
             treeBaseRegions.put(tile, base);
         }
         drawTreeRegion(base, x, y, isPlayerBehindTree(tile, x, y));
@@ -2363,15 +2368,19 @@ public class FirstScreen implements Screen {
         float canopyBottom = getTreeCanopyStartHeight(tile);
         if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) return;
 
+        int splitHeight = MathUtils.clamp(
+                MathUtils.floor(canopyBottom), 1, fullRegion.getRegionHeight() - 1);
+
         TextureRegion canopy = treeCanopyRegions.get(tile);
         if (canopy == null) {
-            int canopyHeight = Math.max(1,
-                    fullRegion.getRegionHeight() - MathUtils.floor(canopyBottom));
+            int canopyHeight = fullRegion.getRegionHeight() - splitHeight;
             canopy = new TextureRegion(fullRegion, 0, 0,
                     fullRegion.getRegionWidth(), canopyHeight);
             treeCanopyRegions.put(tile, canopy);
         }
-        drawTreeRegion(canopy, x, y + canopyBottom,
+        // Align the canopy's draw position to the same pixel boundary as the
+        // base so filtering cannot reveal a fractional strip of the background.
+        drawTreeRegion(canopy, x, y + splitHeight,
                 isPlayerBehindTree(tile, x, y));
     }
 
