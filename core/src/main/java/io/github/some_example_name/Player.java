@@ -839,27 +839,89 @@ public class Player {
 
         for (int i = 0; i < steps; i++) {
 
-            // Resolve horizontal movement first.
-            if (Math.abs(stepX) > 0.0001f) {
-                float targetX = x + stepX;
-                if (mapCollision.canMoveToIgnoringElevationShapes(
-                        targetX, y, temporarilyDisabledElevationShapes)) {
-                    x = targetX;
-                } else {
-                    x = findSafePosition(x, y, stepX, true);
-                }
+            boolean hasX = Math.abs(stepX) > 0.0001f;
+            boolean hasY = Math.abs(stepY) > 0.0001f;
+
+            if (!hasX && !hasY) {
+                continue;
             }
 
-            // Resolve vertical movement using the updated horizontal position.
-            if (Math.abs(stepY) > 0.0001f) {
-                float targetY = y + stepY;
-                if (mapCollision.canMoveToIgnoringElevationShapes(
-                        x, targetY, temporarilyDisabledElevationShapes)) {
-                    y = targetY;
-                } else {
-                    y = findSafePosition(x, y, stepY, false);
-                }
+            // First try the full diagonal step. This keeps movement smooth
+            // whenever the player's collision oval can pass the corner.
+            if (hasX && hasY
+                    && mapCollision.canMoveToIgnoringElevationShapes(
+                            x + stepX, y + stepY,
+                            temporarilyDisabledElevationShapes)) {
+                x += stepX;
+                y += stepY;
+                continue;
             }
+
+            // When the diagonal is blocked, test both axes from the current
+            // position. Resolve the clearer axis first, then retry the other
+            // axis from the new position. This lets the player follow angled
+            // and rounded obstacle edges instead of getting pinned at corners.
+            boolean xClear = hasX
+                    && mapCollision.canMoveToIgnoringElevationShapes(
+                            x + stepX, y, temporarilyDisabledElevationShapes);
+            boolean yClear = hasY
+                    && mapCollision.canMoveToIgnoringElevationShapes(
+                            x, y + stepY, temporarilyDisabledElevationShapes);
+
+            boolean xFirst;
+            if (xClear != yClear) {
+                xFirst = xClear;
+            } else {
+                // If both axes are available (or both need a small safe
+                // adjustment), prioritize the larger part of this step.
+                xFirst = Math.abs(stepX) >= Math.abs(stepY);
+            }
+
+            if (xFirst) {
+                if (hasX) moveAxisWithCollision(stepX, true);
+                if (hasY) moveAxisWithCollision(stepY, false);
+            } else {
+                if (hasY) moveAxisWithCollision(stepY, false);
+                if (hasX) moveAxisWithCollision(stepX, true);
+            }
+        }
+    }
+
+    // Moves along one axis and stops just before overlap if that axis is blocked.
+    // Uses the same elevation exceptions as the normal movement check.
+    private void moveAxisWithCollision(float movement, boolean horizontal) {
+        float targetX = horizontal ? x + movement : x;
+        float targetY = horizontal ? y : y + movement;
+
+        if (mapCollision.canMoveToIgnoringElevationShapes(
+                targetX, targetY, temporarilyDisabledElevationShapes)) {
+            if (horizontal) {
+                x = targetX;
+            } else {
+                y = targetY;
+            }
+            return;
+        }
+
+        float low = 0f;
+        float high = 1f;
+        for (int i = 0; i < COLLISION_SEARCH_ITERATIONS; i++) {
+            float mid = (low + high) * 0.5f;
+            float testX = horizontal ? x + movement * mid : x;
+            float testY = horizontal ? y : y + movement * mid;
+
+            if (mapCollision.canMoveToIgnoringElevationShapes(
+                    testX, testY, temporarilyDisabledElevationShapes)) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+
+        if (horizontal) {
+            x += movement * low;
+        } else {
+            y += movement * low;
         }
     }
 
