@@ -1777,20 +1777,24 @@ public class FirstScreen implements Screen {
             float dropCenterX = targetWorldX
                     + treeRegion.getRegionWidth() * 0.5f - 8f;
             float dropGroundY = targetWorldY + 3f;
-            float direction = MathUtils.randomBoolean() ? 1f : -1f;
-            float horizontalSpeed = MathUtils.random(45f, 115f);
-            float upwardSpeed = MathUtils.random(95f, 140f);
+            int dropCount = MathUtils.random(1, 4);
 
-            // Every chopped object drops exactly one collectible log.
-            treeDrops.add(new TreeDrop(
-                    dropCenterX + MathUtils.random(-4f, 4f),
-                    dropGroundY,
-                    direction * horizontalSpeed,
-                    upwardSpeed));
+            // Each chopped object drops a random 1-4 collectible logs.
+            for (int i = 0; i < dropCount; i++) {
+                float direction = MathUtils.randomBoolean() ? 1f : -1f;
+                float horizontalSpeed = MathUtils.random(45f, 115f);
+                float upwardSpeed = MathUtils.random(95f, 140f);
+
+                treeDrops.add(new TreeDrop(
+                        dropCenterX + MathUtils.random(-8f, 8f),
+                        dropGroundY,
+                        direction * horizontalSpeed,
+                        upwardSpeed));
+            }
 
             Gdx.app.log("Object Chopping",
                     "Object ID " + targetLocalId
-                            + " chopped down; 1 log dropped.");
+                            + " chopped down; " + dropCount + " logs dropped.");
         }
     }
 
