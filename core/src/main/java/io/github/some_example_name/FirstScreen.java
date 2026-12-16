@@ -178,6 +178,7 @@ public class FirstScreen implements Screen {
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
     private final Map<TiledMapTile, TextureRegion> treeCanopyRegions = new HashMap<>();
+    private final Map<TiledMapTile, TextureRegion> treeBaseRegions = new HashMap<>();
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
     private final Map<Long, Integer> treeDamage = new HashMap<>();
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
@@ -349,6 +350,7 @@ public class FirstScreen implements Screen {
         TiledMapTile objectTile;
         float objectX;
         float objectY;
+        boolean treeCanopy;
 
         RenderItem(float y, SlimeEnemy slime, boolean player) {
             this.y = y;
@@ -357,10 +359,16 @@ public class FirstScreen implements Screen {
         }
 
         RenderItem(float y, TiledMapTile objectTile, float objectX, float objectY) {
+            this(y, objectTile, objectX, objectY, false);
+        }
+
+        RenderItem(float y, TiledMapTile objectTile, float objectX, float objectY,
+                   boolean treeCanopy) {
             this.y = y;
             this.objectTile = objectTile;
             this.objectX = objectX;
             this.objectY = objectY;
+            this.treeCanopy = treeCanopy;
         }
     }
 
@@ -2045,11 +2053,26 @@ public class FirstScreen implements Screen {
                             - objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTileDepthOffset(tile);
 
-                    items.add(new RenderItem(
-                            depthY,
-                            tile,
-                            tileWorldX,
-                            tileWorldY));
+                    if (isTreeTile(tile)) {
+                        float canopyBottom = getTreeCanopyStartHeight(tile);
+                        if (canopyBottom > 0f
+                                && canopyBottom < tile.getTextureRegion().getRegionHeight()) {
+                            // Split the tree into two independently depth-sorted pieces.
+                            // The trunk keeps its collision depth anchor; the canopy uses
+                            // its own lower edge so only the upper part passes actors.
+                            items.add(new RenderItem(
+                                    depthY, tile, tileWorldX, tileWorldY));
+                            items.add(new RenderItem(
+                                    tileWorldY + canopyBottom,
+                                    tile, tileWorldX, tileWorldY, true));
+                        } else {
+                            items.add(new RenderItem(
+                                    depthY, tile, tileWorldX, tileWorldY));
+                        }
+                    } else {
+                        items.add(new RenderItem(
+                                depthY, tile, tileWorldX, tileWorldY));
+                    }
                 }
             }
         }
@@ -2063,7 +2086,13 @@ public class FirstScreen implements Screen {
         for (RenderItem item : items) {
             if (item.objectTile != null) {
                 if (isTreeTile(item.objectTile)) {
-                    drawFullTree(item.objectTile, item.objectX, item.objectY);
+                    if (item.treeCanopy) {
+                        drawDepthSortedTreeCanopy(
+                                item.objectTile, item.objectX, item.objectY);
+                    } else {
+                        drawDepthSortedTreeBase(
+                                item.objectTile, item.objectX, item.objectY);
+                    }
                 } else {
                     drawObjectWithCutout(
                             item.objectTile,
@@ -2079,9 +2108,8 @@ public class FirstScreen implements Screen {
             }
         }
 
-        // Trees retain their split-canopy treatment. Every placed tile uses
-        // the same player-area cutout when its depth shape says it is occluding.
-        renderTreeCanopiesOverlappingActors(objectLayer);
+        // Tree canopies are already included as independent depth-sorted items.
+        // No final foreground redraw is needed, preventing nearby trees from popping.
     }
 
     // Visualize every object's bounds and the depth test used for the cutout.
@@ -2309,6 +2337,41 @@ public class FirstScreen implements Screen {
     private void drawFullTree(TiledMapTile tile, float x, float y) {
         TextureRegion region = tile.getTextureRegion();
         drawTreeRegion(region, x, y, isPlayerBehindTree(tile, x, y));
+    }
+
+    private void drawDepthSortedTreeBase(TiledMapTile tile, float x, float y) {
+        TextureRegion fullRegion = tile.getTextureRegion();
+        float canopyBottom = getTreeCanopyStartHeight(tile);
+        if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) {
+            batch.draw(fullRegion, x, y);
+            return;
+        }
+
+        TextureRegion base = treeBaseRegions.get(tile);
+        if (base == null) {
+            int baseHeight = Math.max(1, MathUtils.floor(canopyBottom));
+            int sourceY = fullRegion.getRegionHeight() - baseHeight;
+            base = new TextureRegion(fullRegion, 0, sourceY,
+                    fullRegion.getRegionWidth(), baseHeight);
+            treeBaseRegions.put(tile, base);
+        }
+        batch.draw(base, x, y);
+    }
+
+    private void drawDepthSortedTreeCanopy(TiledMapTile tile, float x, float y) {
+        TextureRegion fullRegion = tile.getTextureRegion();
+        float canopyBottom = getTreeCanopyStartHeight(tile);
+        if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) return;
+
+        TextureRegion canopy = treeCanopyRegions.get(tile);
+        if (canopy == null) {
+            int canopyHeight = Math.max(1,
+                    fullRegion.getRegionHeight() - MathUtils.floor(canopyBottom));
+            canopy = new TextureRegion(fullRegion, 0, 0,
+                    fullRegion.getRegionWidth(), canopyHeight);
+            treeCanopyRegions.put(tile, canopy);
+        }
+        batch.draw(canopy, x, y + canopyBottom);
     }
 
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
