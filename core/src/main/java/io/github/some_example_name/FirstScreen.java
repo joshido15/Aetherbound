@@ -1689,7 +1689,7 @@ public class FirstScreen implements Screen {
                 || (localId >= 169 && localId <= 172)
                 || localId == 173 || localId == 174 || localId == 175
                 || localId == 176 || localId == 178 || localId == 179
-                || localId == 180 || localId == 181 || localId == 182;
+                || localId == 177 || localId == 180 || localId == 181 || localId == 182;
     }
 
     // These objects are removed with one hit and do not produce log drops.
@@ -1709,7 +1709,7 @@ public class FirstScreen implements Screen {
             return MathUtils.random(4, 6);
         }
         if ((localId >= 169 && localId <= 172)
-                || localId == 176 || localId == 181 || localId == 182) {
+                || localId == 176 || localId == 177 || localId == 181 || localId == 182) {
             return 1;
         }
         return isOneHitNoDropObject(localId) ? 1 : TREE_CHOP_HITS;
@@ -1725,7 +1725,7 @@ public class FirstScreen implements Screen {
             return MathUtils.random(3, 4);
         }
         if ((localId >= 169 && localId <= 172)
-                || localId == 176 || localId == 181 || localId == 182) {
+                || localId == 176 || localId == 177 || localId == 181 || localId == 182) {
             return MathUtils.random(1, 2);
         }
         return 0;
