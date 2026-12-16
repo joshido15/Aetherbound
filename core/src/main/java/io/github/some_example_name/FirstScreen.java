@@ -186,6 +186,7 @@ public class FirstScreen implements Screen {
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
     private final List<TreeDrop> treeDrops = new ArrayList<>();
     private Texture treeLogTexture;
+    private Texture fa2193DropTexture;
     private int lastTreeChopAttackSequence = -1;
     private int collectedLogs;
 
@@ -334,12 +335,15 @@ public class FirstScreen implements Screen {
         float velocityX;
         float verticalVelocity;
         float magnetDelay;
+        Texture texture;
 
-        TreeDrop(float x, float groundY, float velocityX, float verticalVelocity) {
+        TreeDrop(float x, float groundY, float velocityX, float verticalVelocity,
+                 Texture texture) {
             this.x = x;
             this.groundY = groundY;
             this.velocityX = velocityX;
             this.verticalVelocity = verticalVelocity;
+            this.texture = texture;
             this.magnetDelay = MathUtils.random(1.0f, 1.4f);
         }
     }
@@ -425,6 +429,8 @@ public class FirstScreen implements Screen {
         mapRenderer = new OrthogonalTiledMapRenderer(map, 1f);
         treeLogTexture = new Texture(Gdx.files.internal(
                 "Maps/Map_test/Objects/Icons/16x16/fa109.png"));
+        fa2193DropTexture = new Texture(Gdx.files.internal(
+                "Maps/Map_test/Objects/Icons/16x16/fa2193.png"));
 
         // The two Tiled object layers are matching copies. Hide both from the
         // normal map pass to prevent duplicate draws; the depth-sorted object
@@ -1686,6 +1692,38 @@ public class FirstScreen implements Screen {
                 || (localId >= 90 && localId <= 131);
     }
 
+    private int getRequiredChopHits(int localId) {
+        if (localId == 163 || localId == 164 || localId == 173 || localId == 178) {
+            return MathUtils.random(6, 10);
+        }
+        if (localId == 165 || localId == 166 || localId == 168
+                || localId == 174 || localId == 175
+                || localId == 179 || localId == 180) {
+            return MathUtils.random(4, 6);
+        }
+        if ((localId >= 169 && localId <= 172)
+                || localId == 176 || localId == 181 || localId == 182) {
+            return 1;
+        }
+        return isOneHitNoDropObject(localId) ? 1 : TREE_CHOP_HITS;
+    }
+
+    private int getFa2193DropCount(int localId) {
+        if (localId == 163 || localId == 164 || localId == 173 || localId == 178) {
+            return MathUtils.random(6, 8);
+        }
+        if (localId == 165 || localId == 166 || localId == 168
+                || localId == 174 || localId == 175
+                || localId == 179 || localId == 180) {
+            return MathUtils.random(3, 4);
+        }
+        if ((localId >= 169 && localId <= 172)
+                || localId == 176 || localId == 181 || localId == 182) {
+            return MathUtils.random(1, 2);
+        }
+        return 0;
+    }
+
     private void handleTreeChopping() {
         if (!player.isAttacking() || player.isDead()
                 || player.isDashing() || player.isJumping()) return;
@@ -1765,7 +1803,7 @@ public class FirstScreen implements Screen {
         spawnTreeChips(treeRegion, impactX, targetImpactY);
 
         int targetLocalId = targetTile.getId() - 6542;
-        int requiredHits = isOneHitNoDropObject(targetLocalId) ? 1 : TREE_CHOP_HITS;
+        int requiredHits = getRequiredChopHits(targetLocalId);
         Gdx.app.log("Object Chopping", "Object ID " + targetLocalId
                 + " hit " + damage + "/" + requiredHits);
 
@@ -1783,7 +1821,29 @@ public class FirstScreen implements Screen {
 
             treeDamage.remove(treeKey);
 
-            if (isOneHitNoDropObject(targetLocalId)) {
+            int fa2193DropCount = getFa2193DropCount(targetLocalId);
+            if (fa2193DropCount > 0) {
+                float dropCenterX = targetWorldX
+                        + treeRegion.getRegionWidth() * 0.5f - 8f;
+                float dropGroundY = targetWorldY + 3f;
+
+                for (int i = 0; i < fa2193DropCount; i++) {
+                    float direction = MathUtils.randomBoolean() ? 1f : -1f;
+                    float horizontalSpeed = MathUtils.random(45f, 115f);
+                    float upwardSpeed = MathUtils.random(95f, 140f);
+
+                    treeDrops.add(new TreeDrop(
+                            dropCenterX + MathUtils.random(-8f, 8f),
+                            dropGroundY,
+                            direction * horizontalSpeed,
+                            upwardSpeed,
+                            fa2193DropTexture));
+                }
+
+                Gdx.app.log("Object Chopping",
+                        "Object ID " + targetLocalId + " chopped down; "
+                                + fa2193DropCount + " fa2193 items dropped.");
+            } else if (isOneHitNoDropObject(targetLocalId)) {
                 Gdx.app.log("Object Chopping",
                         "Object ID " + targetLocalId
                                 + " chopped down; no item dropped.");
@@ -1793,7 +1853,6 @@ public class FirstScreen implements Screen {
                 float dropGroundY = targetWorldY + 3f;
                 int dropCount = MathUtils.random(1, 4);
 
-                // Existing choppable objects drop a random 1-4 collectible logs.
                 for (int i = 0; i < dropCount; i++) {
                     float direction = MathUtils.randomBoolean() ? 1f : -1f;
                     float horizontalSpeed = MathUtils.random(45f, 115f);
@@ -1803,7 +1862,8 @@ public class FirstScreen implements Screen {
                             dropCenterX + MathUtils.random(-8f, 8f),
                             dropGroundY,
                             direction * horizontalSpeed,
-                            upwardSpeed));
+                            upwardSpeed,
+                            treeLogTexture));
                 }
 
                 Gdx.app.log("Object Chopping",
@@ -2021,9 +2081,9 @@ public class FirstScreen implements Screen {
             batch.setColor(previous);
         }
 
-        if (treeLogTexture != null) {
-            for (TreeDrop drop : treeDrops) {
-                batch.draw(treeLogTexture, drop.x,
+        for (TreeDrop drop : treeDrops) {
+            if (drop.texture != null) {
+                batch.draw(drop.texture, drop.x,
                         drop.groundY + drop.bounceHeight, 16f, 16f);
             }
         }
@@ -2933,6 +2993,7 @@ public class FirstScreen implements Screen {
         }
         if (pauseFont != null) pauseFont.dispose();
         if (treeLogTexture != null) treeLogTexture.dispose();
+        if (fa2193DropTexture != null) fa2193DropTexture.dispose();
         if (objectCutoutShader != null) objectCutoutShader.dispose();
         treeChipParticles.clear();
         treeDrops.clear();
