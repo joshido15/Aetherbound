@@ -187,6 +187,7 @@ public class FirstScreen implements Screen {
     private final Map<Long, Integer> treeRequiredHits = new HashMap<>();
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
     private final List<TreeDrop> treeDrops = new ArrayList<>();
+    private final Map<Long, Float> bushStepParticleCooldowns = new HashMap<>();
     private Texture treeLogTexture;
     private Texture fa2193DropTexture;
     private int lastTreeChopAttackSequence = -1;
@@ -774,6 +775,7 @@ public class FirstScreen implements Screen {
                         && !player.isJumping()
                         && !player.isDashing()
                         && stepDistanceSquared > 0.04f;
+                updateBushStepParticles(worldDelta);
             }
             vegetationAnimationTime += worldDelta;
             updateTreeChipParticles(worldDelta);
@@ -2322,6 +2324,81 @@ public class FirstScreen implements Screen {
 
     // The requested Tiled local IDs 15-33 belong to Exterior_objects.
     // Their global IDs are 781-799 because that tileset starts at GID 766.
+    // Emit small fragments from the bush's own texture when the player's feet step through it.
+    // Local IDs are intentionally limited to the exact requested bush group.
+    private boolean isStepParticleBush(TiledMapTile tile) {
+        if (tile == null) return false;
+        int localId = tile.getId() - 6542;
+        return localId == 2
+                || (localId >= 8 && localId <= 24)
+                || (localId >= 90 && localId <= 131);
+    }
+
+    private void updateBushStepParticles(float delta) {
+        for (Iterator<Map.Entry<Long, Float>> iterator =
+                bushStepParticleCooldowns.entrySet().iterator(); iterator.hasNext();) {
+            Map.Entry<Long, Float> entry = iterator.next();
+            float remaining = entry.getValue() - delta;
+            if (remaining <= 0f) iterator.remove();
+            else entry.setValue(remaining);
+        }
+
+        if (!playerWalking || player == null || map == null) return;
+        TiledMapTileLayer layer =
+                (TiledMapTileLayer) map.getLayers().get("Background_Objects");
+        if (layer == null) return;
+
+        float feetX = player.getX();
+        float feetY = player.getY() - 10f;
+        int[] bounds = getVisibleObjectTileBounds(layer);
+        for (int cellX = bounds[0]; cellX <= bounds[1]; cellX++) {
+            for (int cellY = bounds[2]; cellY <= bounds[3]; cellY++) {
+                TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+                if (cell == null || !isStepParticleBush(cell.getTile())) continue;
+
+                TiledMapTile tile = cell.getTile();
+                TextureRegion source = tile.getTextureRegion();
+                if (source == null) continue;
+
+                float bushX = cellX * layer.getTileWidth()
+                        + layer.getRenderOffsetX() + tile.getOffsetX();
+                float bushY = (cellY + 1) * layer.getTileHeight()
+                        - layer.getRenderOffsetY() + tile.getOffsetY();
+                if (feetX < bushX || feetX > bushX + source.getRegionWidth()
+                        || feetY < bushY || feetY > bushY + source.getRegionHeight()) {
+                    continue;
+                }
+
+                long key = (((long) cellX) << 32) ^ (cellY & 0xffffffffL);
+                if (bushStepParticleCooldowns.containsKey(key)) continue;
+                spawnBushStepParticles(source, feetX, feetY);
+                bushStepParticleCooldowns.put(key, 0.22f);
+            }
+        }
+    }
+
+    private void spawnBushStepParticles(TextureRegion source, float x, float y) {
+        int sourceWidth = source.getRegionWidth();
+        int sourceHeight = source.getRegionHeight();
+        int particleCount = MathUtils.random(5, 8);
+        for (int i = 0; i < particleCount; i++) {
+            int fragmentWidth = MathUtils.random(2, Math.min(4, sourceWidth));
+            int fragmentHeight = MathUtils.random(2, Math.min(4, sourceHeight));
+            int sourceX = MathUtils.random(0, sourceWidth - fragmentWidth);
+            int sourceY = MathUtils.random(0, sourceHeight - fragmentHeight);
+            TextureRegion fragment = new TextureRegion(
+                    source, sourceX, sourceY, fragmentWidth, fragmentHeight);
+            treeChipParticles.add(new TreeChipParticle(
+                    fragment,
+                    x + MathUtils.random(-5f, 5f),
+                    y + MathUtils.random(-1f, 3f),
+                    MathUtils.random(-45f, 45f),
+                    MathUtils.random(25f, 70f),
+                    MathUtils.random(-260f, 260f),
+                    MathUtils.random(0.24f, 0.42f)));
+        }
+    }
+
     private boolean isVegetationTile(TiledMapTile tile) {
         int tileGid = tile.getId();
         return tileGid >= VEGETATION_FIRST_GID
@@ -3007,6 +3084,7 @@ public class FirstScreen implements Screen {
         if (objectCutoutShader != null) objectCutoutShader.dispose();
         treeChipParticles.clear();
         treeDrops.clear();
+        bushStepParticleCooldowns.clear();
         treeDamage.clear();
         treeRequiredHits.clear();
 
