@@ -103,8 +103,8 @@ public class FirstScreen implements Screen {
     private boolean showCollision = true;
     private boolean showTreeOpacityDebug = false;
     private boolean showWorldCoordinates = false;
-    // F6 switches between the localized player cutout and whole-tree fading.
-    private boolean wholeTreeTransparency = false;
+    // F6 cycles: 0 = localized cutout, 1 = whole-object fade, 2 = transparency off.
+    private int transparencyMode = 0;
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
@@ -524,11 +524,13 @@ public class FirstScreen implements Screen {
                 }
 
                 if (keycode == com.badlogic.gdx.Input.Keys.F6 && !paused && !ultimateTargeting) {
-                    wholeTreeTransparency = !wholeTreeTransparency;
-                    Gdx.app.log("Tree Transparency Mode",
-                            wholeTreeTransparency
-                                    ? "Whole tree fade"
-                                    : "Localized character cutout");
+                    transparencyMode = (transparencyMode + 1) % 3;
+                    String modeName = transparencyMode == 0
+                            ? "Localized character cutout"
+                            : transparencyMode == 1
+                                    ? "Whole-object fade"
+                                    : "Transparency OFF";
+                    Gdx.app.log("Tree Transparency Mode", modeName);
                     return true;
                 }
 
@@ -2333,13 +2335,13 @@ public class FirstScreen implements Screen {
         // The F6 whole-tree mode disables the localized oval cutout
         // across object rendering so the two transparency modes never overlap.
         boolean useLocalizedCutout = cutoutPlayer
-                && !wholeTreeTransparency
+                && transparencyMode == 0
                 && objectCutoutShader != null;
 
         // In whole-object mode, fade any non-tree object that is currently
         // occluding the player's feet. Trees use drawTreeRegion() separately.
         Color previousColor = null;
-        if (wholeTreeTransparency && cutoutPlayer) {
+        if (transparencyMode == 1 && cutoutPlayer) {
             previousColor = new Color(batch.getColor());
             batch.setColor(
                     previousColor.r,
@@ -2432,7 +2434,7 @@ public class FirstScreen implements Screen {
             float fullTreeY, float fullTreeHeight, float depthY) {
         if (region == null) return;
 
-        if (wholeTreeTransparency) {
+        if (transparencyMode == 1) {
             // Whole-tree mode uses simple player/tree bounds overlap, not the
             // localized cutout's depth-anchor test. This makes the two modes
             // independent and fades the entire tree when the player overlaps it.
