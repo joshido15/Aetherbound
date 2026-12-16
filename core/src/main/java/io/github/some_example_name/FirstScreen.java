@@ -100,11 +100,12 @@ public class FirstScreen implements Screen {
     private static final float SLIME_SPAWN_MAX_DISTANCE = 230f;
     private static final float SLIME_MIN_SEPARATION = 64f;
 
-    private boolean showCollision = true;
+    private boolean showCollision = false;
     private boolean showTreeOpacityDebug = false;
     private boolean showWorldCoordinates = false;
     // F6 cycles: 0 = localized cutout, 1 = whole-object fade, 2 = transparency off.
-    private int transparencyMode = 0;
+    // Start with whole-object fade enabled by default.
+    private int transparencyMode = 1;
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
@@ -2509,7 +2510,7 @@ public class FirstScreen implements Screen {
                     previousColor.r,
                     previousColor.g,
                     previousColor.b,
-                    previousColor.a * 0.45f);
+                    0f);
         }
 
         if (useLocalizedCutout) {
@@ -2624,7 +2625,7 @@ public class FirstScreen implements Screen {
                         previousColor.r,
                         previousColor.g,
                         previousColor.b,
-                        previousColor.a * 0.45f);
+                        0f);
                 batch.draw(region, x, y);
                 batch.setColor(previousColor);
             } else {
