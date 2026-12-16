@@ -2466,9 +2466,8 @@ public class FirstScreen implements Screen {
             return;
         }
 
-        if (cutoutPlayer && objectCutoutShader != null) {
-            // Localized mode: keep the tree opaque except for the soft
-            // character-shaped transparency window.
+        if (transparencyMode == 0 && cutoutPlayer && objectCutoutShader != null) {
+            // Localized mode only: modes 1 and 2 must never use the oval shader.
             beginPlayerCutout();
             batch.draw(region, x, y);
             batch.setShader(null);
