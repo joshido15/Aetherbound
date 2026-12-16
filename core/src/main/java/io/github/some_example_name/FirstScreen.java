@@ -1675,12 +1675,13 @@ public class FirstScreen implements Screen {
         }
 
         float phaseOffset = x * 0.13f + y * 0.19f;
-        float phase = vegetationAnimationTime * 7f + phaseOffset;
+        float breezePhase = vegetationAnimationTime * 1.25f + phaseOffset;
+        float phase = vegetationAnimationTime * 2.4f + phaseOffset;
 
-        // Idle breeze is very small; walking creates a much clearer flexible bend.
-        float bendDirection = MathUtils.sin(vegetationAnimationTime * 1.8f
-                + phaseOffset) * 0.035f;
-        float bendAmount = height * 0.035f;
+        // A slow, continuous breeze gently bends every plant even when untouched.
+        // Different position-based phase offsets keep nearby plants from moving in sync.
+        float bendDirection = MathUtils.sin(breezePhase) * 0.85f;
+        float bendAmount = height * 0.16f;
 
         if (playerWalking && proximity > 0f) {
             if (Math.abs(playerStepX) >= Math.abs(playerStepY)) {
