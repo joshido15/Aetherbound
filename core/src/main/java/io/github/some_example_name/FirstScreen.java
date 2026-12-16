@@ -2336,6 +2336,18 @@ public class FirstScreen implements Screen {
                 && !wholeTreeTransparency
                 && objectCutoutShader != null;
 
+        // In whole-object mode, fade any non-tree object that is currently
+        // occluding the player's feet. Trees use drawTreeRegion() separately.
+        Color previousColor = null;
+        if (wholeTreeTransparency && cutoutPlayer) {
+            previousColor = new Color(batch.getColor());
+            batch.setColor(
+                    previousColor.r,
+                    previousColor.g,
+                    previousColor.b,
+                    previousColor.a * 0.45f);
+        }
+
         if (useLocalizedCutout) {
             beginPlayerCutout();
         }
@@ -2348,6 +2360,10 @@ public class FirstScreen implements Screen {
 
         if (useLocalizedCutout) {
             batch.setShader(null);
+        }
+
+        if (previousColor != null) {
+            batch.setColor(previousColor);
         }
     }
 
