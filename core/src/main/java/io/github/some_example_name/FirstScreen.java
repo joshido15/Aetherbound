@@ -2044,56 +2044,39 @@ public class FirstScreen implements Screen {
                     false));
         }
 
-        // The Objects layer is a background map layer. Tiles outside the
-        // whole-object fade list must keep that layer's native Tiled draw order,
-        // rather than being mixed into the player/enemy depth sort.
+        // Read every placed tile from the selected Tiled object layer.
+        // Occluding objects use a localized cutout around the player;
+        // trees retain their split-canopy rendering.
         TiledMapTileLayer objectLayer =
                 (TiledMapTileLayer) map.getLayers().get(layerName);
 
         if (objectLayer != null) {
             int[] visibleBounds = getVisibleObjectTileBounds(objectLayer);
-
-            // Tiled's right-down render order visits rows first, then columns.
-            // Draw excluded tiles in that order before the actor depth pass.
-            for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
-                for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
-                    TiledMapTileLayer.Cell cell = objectLayer.getCell(x, y);
-                    if (cell == null || cell.getTile() == null) continue;
-
-                    TiledMapTile tile = cell.getTile();
-                    if (isWholeObjectFadeTile(tile)) continue;
-
-                    float tileWorldX = x * objectLayer.getTileWidth()
-                            + objectLayer.getRenderOffsetX() + tile.getOffsetX();
-                    float tileWorldY = (y + 1) * objectLayer.getTileHeight()
-                            - objectLayer.getRenderOffsetY() + tile.getOffsetY();
-
-                    // No custom cutout or whole-object fade for excluded IDs.
-                    // Vegetation animation is retained by drawObjectWithCutout.
-                    drawObjectWithCutout(tile, tileWorldX, tileWorldY, false);
-                }
-            }
-
-            // Only tiles explicitly included in the fade list participate in
-            // actor depth sorting and the associated transparency behavior.
             for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
                 for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
                     TiledMapTileLayer.Cell cell = objectLayer.getCell(x, y);
                     if (cell == null || cell.getTile() == null) continue;
 
                     TiledMapTile tile = cell.getTile();
-                    if (!isWholeObjectFadeTile(tile)) continue;
-
                     float tileWorldX = x * objectLayer.getTileWidth()
                             + objectLayer.getRenderOffsetX() + tile.getOffsetX();
+                    // Match OrthogonalTiledMapRenderer: Tiled Y offsets are inverted,
+                    // and each cell's bottom edge is one tile above its row index.
                     float tileWorldY = (y + 1) * objectLayer.getTileHeight()
                             - objectLayer.getRenderOffsetY() + tile.getOffsetY();
                     float depthY = tileWorldY + getTileDepthOffset(tile);
-
+                    // Local Objects IDs 25-30 are background scenery: draw them
+                    // before every actor and other depth-sorted object.
+                    if (isLowestLayerObjectsTile(tile)) {
+                        depthY = Float.MAX_VALUE;
+                    }
                     if (isTreeTile(tile)) {
                         float canopyBottom = getTreeCanopyStartHeight(tile);
                         if (canopyBottom > 0f
                                 && canopyBottom < tile.getTextureRegion().getRegionHeight()) {
+                            // Split the tree into two independently depth-sorted pieces.
+                            // The trunk keeps its collision depth anchor; the canopy uses
+                            // its own lower edge so only the upper part passes actors.
                             items.add(new RenderItem(
                                     depthY, tile, tileWorldX, tileWorldY));
                             items.add(new RenderItem(
@@ -2111,9 +2094,8 @@ public class FirstScreen implements Screen {
             }
         }
 
-        // Larger world Y is farther behind. Only fade-listed objects and
-        // actors are compared here; excluded objects have already followed
-        // their original background-layer draw order.
+        // Larger world Y is farther behind. Each object uses its Tiled
+        // collision-shape base when available, otherwise its tile bottom.
         items.sort(
                 Comparator.comparingDouble(
                         (RenderItem item) -> item.y).reversed());
@@ -2144,6 +2126,7 @@ public class FirstScreen implements Screen {
         }
 
         // Tree canopies are already included as independent depth-sorted items.
+        // No final foreground redraw is needed, preventing nearby trees from popping.
     }
 
     // Visualize every object's bounds and the depth test used for the cutout.
@@ -2344,6 +2327,13 @@ public class FirstScreen implements Screen {
                 48f,
                 64f);
         objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
+    }
+
+    // These local Objects tiles are always drawn at the back of the depth-sorted pass.
+    private boolean isLowestLayerObjectsTile(TiledMapTile tile) {
+        if (tile == null) return false;
+        int localTileId = tile.getId() - 6542;
+        return localTileId >= 25 && localTileId <= 30;
     }
 
     // Whole-object fading is limited to the requested local IDs in the Objects tileset.
