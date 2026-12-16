@@ -2325,6 +2325,47 @@ public class FirstScreen implements Screen {
         objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
     }
 
+    // Whole-object fading is limited to the requested local IDs in the Objects tileset.
+    // Objects starts at global tile ID 6542, so subtract firstgid before checking.
+    private boolean isWholeObjectFadeTile(TiledMapTile tile) {
+        if (tile == null) return false;
+        int localTileId = tile.getId() - 6542;
+        switch (localTileId) {
+            case 1:
+            case 35:
+            case 36:
+            case 37:
+            case 38:
+            case 39:
+            case 40:
+            case 41:
+            case 42:
+            case 43:
+            case 44:
+            case 54:
+            case 56:
+            case 57:
+            case 59:
+            case 64:
+            case 65:
+            case 66:
+            case 74:
+            case 77:
+            case 80:
+            case 81:
+            case 132:
+            case 133:
+            case 134:
+            case 135:
+            case 136:
+            case 142:
+            case 143:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     // Vegetation keeps its animated bending while the same localized cutout
     // is applied to every slice of the sprite.
     private void drawObjectWithCutout(
@@ -2341,7 +2382,8 @@ public class FirstScreen implements Screen {
         // In whole-object mode, fade any non-tree object that is currently
         // occluding the player's feet. Trees use drawTreeRegion() separately.
         Color previousColor = null;
-        if (transparencyMode == 1 && cutoutPlayer) {
+        if (transparencyMode == 1 && cutoutPlayer
+                && isWholeObjectFadeTile(tile)) {
             previousColor = new Color(batch.getColor());
             batch.setColor(
                     previousColor.r,
@@ -2372,6 +2414,7 @@ public class FirstScreen implements Screen {
     private void drawFullTree(TiledMapTile tile, float x, float y) {
         TextureRegion region = tile.getTextureRegion();
         drawTreeRegion(region, x, y, isPlayerBehindTree(tile, x, y),
+                isWholeObjectFadeTile(tile),
                 y, region.getRegionHeight(), y + getTileDepthOffset(tile));
     }
 
@@ -2380,6 +2423,7 @@ public class FirstScreen implements Screen {
         float canopyBottom = getTreeCanopyStartHeight(tile);
         if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) {
             drawTreeRegion(fullRegion, x, y, isPlayerBehindTree(tile, x, y),
+                    isWholeObjectFadeTile(tile),
                     y, fullRegion.getRegionHeight(), y + getTileDepthOffset(tile));
             return;
         }
@@ -2398,6 +2442,7 @@ public class FirstScreen implements Screen {
             treeBaseRegions.put(tile, base);
         }
         drawTreeRegion(base, x, y, isPlayerBehindTree(tile, x, y),
+                isWholeObjectFadeTile(tile),
                 y, fullRegion.getRegionHeight(), y + getTileDepthOffset(tile));
     }
 
@@ -2420,6 +2465,7 @@ public class FirstScreen implements Screen {
         // base so filtering cannot reveal a fractional strip of the background.
         drawTreeRegion(canopy, x, y + splitHeight,
                 isPlayerBehindTree(tile, x, y),
+                isWholeObjectFadeTile(tile),
                 y, fullRegion.getRegionHeight(), y + getTileDepthOffset(tile));
     }
 
@@ -2431,10 +2477,11 @@ public class FirstScreen implements Screen {
     // region when the object is currently covering the character.
     private void drawTreeRegion(
             TextureRegion region, float x, float y, boolean cutoutPlayer,
+            boolean allowWholeObjectFade,
             float fullTreeY, float fullTreeHeight, float depthY) {
         if (region == null) return;
 
-        if (transparencyMode == 1) {
+        if (transparencyMode == 1 && allowWholeObjectFade) {
             // Whole-tree mode uses simple player/tree bounds overlap, not the
             // localized cutout's depth-anchor test. This makes the two modes
             // independent and fades the entire tree when the player overlaps it.
@@ -2525,6 +2572,7 @@ public class FirstScreen implements Screen {
                         treeX, treeRight, canopyY, canopyTop)
                         && isPlayerBehindTree(tile, treeX, treeY)) {
                     drawTreeRegion(canopy, treeX, canopyY, true,
+                            isWholeObjectFadeTile(tile),
                             treeY, fullRegion.getRegionHeight(),
                             treeY + getTileDepthOffset(tile));
                 }
