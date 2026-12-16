@@ -2201,7 +2201,16 @@ public class FirstScreen implements Screen {
         // 0.82 alpha near the bottom, gradually reaching the normal 0.45.
         float fadeProgress = MathUtils.clamp(
                 (playerFeetY - treeDepthY) / 60f, 0f, 1f);
-        return MathUtils.lerp(0.82f, TREE_OCCLUDED_ALPHA, fadeProgress);
+        float depthAlpha = MathUtils.lerp(0.82f, TREE_OCCLUDED_ALPHA, fadeProgress);
+
+        // Keep the tree more solid when the player is near either horizontal
+        // edge. The fade reaches its normal strength farther inside the tree.
+        float distanceFromSide = Math.min(
+                playerFeetX - treeX,
+                treeX + region.getRegionWidth() - playerFeetX);
+        float sideEdgeInfluence = 1f - MathUtils.clamp(distanceFromSide / 22f, 0f, 1f);
+        return MathUtils.lerp(depthAlpha, Math.max(depthAlpha, 0.82f),
+                sideEdgeInfluence);
     }
 
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
