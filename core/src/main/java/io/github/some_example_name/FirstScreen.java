@@ -279,11 +279,14 @@ public class FirstScreen implements Screen {
         float x;
         float groundY;
         float bounceHeight;
-        float verticalVelocity = 105f;
+        float velocityX;
+        float verticalVelocity;
 
-        TreeDrop(float x, float groundY) {
+        TreeDrop(float x, float groundY, float velocityX, float verticalVelocity) {
             this.x = x;
             this.groundY = groundY;
+            this.velocityX = velocityX;
+            this.verticalVelocity = verticalVelocity;
         }
     }
 
@@ -1671,10 +1674,28 @@ public class FirstScreen implements Screen {
             }
 
             treeDamage.remove(treeKey);
-            treeDrops.add(new TreeDrop(
-                    targetWorldX + treeRegion.getRegionWidth() * 0.5f - 8f,
-                    targetWorldY + 3f));
-            Gdx.app.log("Tree Chopping", "Tree ID 35 chopped down; log dropped.");
+
+            float dropCenterX = targetWorldX + treeRegion.getRegionWidth() * 0.5f - 8f;
+            float dropGroundY = targetWorldY + 3f;
+            int dropCount = MathUtils.random(2, 4);
+
+            // Scatter 2-4 logs in random horizontal directions, each with
+            // its own upward launch so they spread out before bouncing.
+            for (int i = 0; i < dropCount; i++) {
+                float direction = MathUtils.randomBoolean() ? 1f : -1f;
+                float horizontalSpeed = MathUtils.random(45f, 115f);
+                float spawnOffset = MathUtils.random(-6f, 6f);
+                float upwardSpeed = MathUtils.random(95f, 140f);
+
+                treeDrops.add(new TreeDrop(
+                        dropCenterX + spawnOffset,
+                        dropGroundY,
+                        direction * horizontalSpeed,
+                        upwardSpeed));
+            }
+
+            Gdx.app.log("Tree Chopping",
+                    "Tree ID 35 chopped down; " + dropCount + " logs dropped.");
         }
     }
 
@@ -1762,6 +1783,9 @@ public class FirstScreen implements Screen {
 
     private void updateTreeDrops(float delta) {
         for (TreeDrop drop : treeDrops) {
+            drop.x += drop.velocityX * delta;
+            drop.velocityX *= Math.max(0f, 1f - 3.5f * delta);
+
             if (drop.bounceHeight <= 0f && drop.verticalVelocity == 0f) continue;
 
             drop.verticalVelocity -= LOG_BOUNCE_GRAVITY * delta;
@@ -1777,22 +1801,28 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Press F near a log to collect it.
+    // Press F near the scattered logs to collect every log within reach.
     private void handleLogPickup() {
         if (!Gdx.input.isKeyJustPressed(Input.Keys.F)
                 || player.isDead() || player.isDashing() || player.isJumping()) return;
 
         float pickupRadiusSquared = LOG_PICKUP_RADIUS * LOG_PICKUP_RADIUS;
+        int pickedUp = 0;
+
         for (Iterator<TreeDrop> iterator = treeDrops.iterator(); iterator.hasNext();) {
             TreeDrop drop = iterator.next();
             float dx = player.getX() - (drop.x + 8f);
-            float dy = player.getY() - (drop.groundY + 8f);
+            float dy = player.getY() - (drop.groundY + drop.bounceHeight + 8f);
             if (dx * dx + dy * dy <= pickupRadiusSquared) {
                 iterator.remove();
                 collectedLogs++;
-                Gdx.app.log("Inventory", "Picked up 1 log. Total logs: " + collectedLogs);
-                return;
+                pickedUp++;
             }
+        }
+
+        if (pickedUp > 0) {
+            Gdx.app.log("Inventory", "Picked up " + pickedUp
+                    + " log(s). Total logs: " + collectedLogs);
         }
     }
 
