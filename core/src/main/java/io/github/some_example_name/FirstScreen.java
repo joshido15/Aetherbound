@@ -31,6 +31,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.MapObjects;
@@ -65,7 +66,6 @@ public class FirstScreen implements Screen {
 
     private static final float TREE_WIDTH = 128f;
     private static final float TREE_HEIGHT = 212f;
-    private static final float TREE_OCCLUDED_ALPHA = 0.45f;
     private static final int CHOPPABLE_TREE_GID = 6577; // Objects tileset local ID 35.
     private static final int TREE_CHOP_HITS = 5;
     private static final float TREE_ATTACK_FORWARD_OFFSET = 7.5f;
@@ -106,6 +106,46 @@ public class FirstScreen implements Screen {
 
     private SpriteBatch batch;
     private ShapeRenderer debugRenderer;
+    private ShaderProgram objectCutoutShader;
+
+    private static final String OBJECT_CUTOUT_VERTEX_SHADER =
+            "attribute vec4 a_position;\n"
+            + "attribute vec4 a_color;\n"
+            + "attribute vec2 a_texCoord0;\n"
+            + "uniform mat4 u_projTrans;\n"
+            + "varying vec4 v_color;\n"
+            + "varying vec2 v_texCoords;\n"
+            + "varying vec2 v_worldPosition;\n"
+            + "void main() {\n"
+            + "    v_color = a_color;\n"
+            + "    v_color.a *= 255.0 / 254.0;\n"
+            + "    v_texCoords = a_texCoord0;\n"
+            + "    v_worldPosition = a_position.xy;\n"
+            + "    gl_Position = u_projTrans * a_position;\n"
+            + "}";
+
+    private static final String OBJECT_CUTOUT_FRAGMENT_SHADER =
+            "#ifdef GL_ES\n"
+            + "precision mediump float;\n"
+            + "#endif\n"
+            + "uniform sampler2D u_texture;\n"
+            + "uniform vec4 u_cutoutRect;\n"
+            + "uniform float u_cutoutEnabled;\n"
+            + "varying vec4 v_color;\n"
+            + "varying vec2 v_texCoords;\n"
+            + "varying vec2 v_worldPosition;\n"
+            + "void main() {\n"
+            + "    if (u_cutoutEnabled > 0.5) {\n"
+            + "        vec2 halfSize = u_cutoutRect.zw * 0.5;\n"
+            + "        vec2 localPos = v_worldPosition - (u_cutoutRect.xy + halfSize);\n"
+            + "        float radius = 8.0;\n"
+            + "        vec2 q = abs(localPos) - (halfSize - vec2(radius));\n"
+            + "        float distanceToRoundedRect = length(max(q, vec2(0.0)))"
+            + " + min(max(q.x, q.y), 0.0) - radius;\n"
+            + "        if (distanceToRoundedRect < 0.0) discard;\n"
+            + "    }\n"
+            + "    gl_FragColor = texture2D(u_texture, v_texCoords) * v_color;\n"
+            + "}";
 
     // Pixel-art status HUD textures.
     private Texture statusGuiTexture;
@@ -326,6 +366,7 @@ public class FirstScreen implements Screen {
     public void show() {
 
         batch = new SpriteBatch();
+        createObjectCutoutShader();
 
         statusGuiTexture = new Texture(Gdx.files.internal("ui/hud/Character Status GUI.png"));
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
@@ -2017,38 +2058,17 @@ public class FirstScreen implements Screen {
                 Comparator.comparingDouble(
                         (RenderItem item) -> item.y).reversed());
 
-        // Keep a shared opacity budget for overlapping non-tree objects.
-        // This prevents dense clusters from becoming opaque again when several
-        // faded sprites overlap the player at once.
-        int overlappingObjects = 0;
-        for (RenderItem item : items) {
-            if (item.objectTile != null
-                    && !isTreeTile(item.objectTile)
-                    && getObjectOcclusionAlpha(
-                            item.objectTile, item.objectX, item.objectY) < 1f) {
-                overlappingObjects++;
-            }
-        }
         for (RenderItem item : items) {
             if (item.objectTile != null) {
                 if (isTreeTile(item.objectTile)) {
                     drawFullTree(item.objectTile, item.objectX, item.objectY);
                 } else {
-                    float targetAlpha = getObjectOcclusionAlpha(
-                            item.objectTile, item.objectX, item.objectY);
-
-                    // Preserve each object's gradual tree-style fade instead
-                    // of forcing every detected object to the same opacity.
-                    // When several objects overlap, distribute that object's
-                    // target opacity across the cluster to avoid excessive stacking.
-                    float alpha = targetAlpha;
-                    if (targetAlpha < 1f && overlappingObjects > 1) {
-                        alpha = 1f - (float) Math.pow(
-                                1f - targetAlpha, 1f / overlappingObjects);
-                    }
-
-                    drawObjectWithAlpha(
-                            item.objectTile, item.objectX, item.objectY, alpha);
+                    drawObjectWithCutout(
+                            item.objectTile,
+                            item.objectX,
+                            item.objectY,
+                            isPlayerBehindObject(
+                                    item.objectTile, item.objectX, item.objectY));
                 }
             } else if (item.player) {
                 player.render(batch);
@@ -2091,9 +2111,8 @@ public class FirstScreen implements Screen {
                         + objectLayer.getRenderOffsetX() + tile.getOffsetX();
                 float objectY = (y + 1) * objectLayer.getTileHeight()
                         - objectLayer.getRenderOffsetY() + tile.getOffsetY();
-                boolean currentlyOccluding = isTreeTile(tile)
-                        ? isPlayerBehindTree(tile, objectX, objectY)
-                        : getObjectOcclusionAlpha(tile, objectX, objectY) < 1f;
+                boolean currentlyOccluding = isPlayerBehindObject(
+                        tile, objectX, objectY);
 
                 debugRenderer.setColor(currentlyOccluding
                         ? Color.GREEN : Color.ORANGE);
@@ -2227,43 +2246,55 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Fade any non-tree tile when the player's feet overlap its sprite
-    // and pass behind its Tiled collision-depth anchor. Tiles without collision
-    // geometry use their bottom edge as the depth anchor.
-    private float getObjectOcclusionAlpha(TiledMapTile tile, float objectX, float objectY) {
+    // An object occludes the player only when the player's feet are inside
+    // its sprite bounds and have crossed behind its Tiled depth anchor.
+    private boolean isPlayerBehindObject(
+            TiledMapTile tile, float objectX, float objectY) {
         TextureRegion region = tile.getTextureRegion();
-        if (region == null) return 1f;
+        if (region == null) return false;
 
         float feetX = player.getX();
         float feetY = player.getY() - 10f;
-        float width = region.getRegionWidth();
-        float height = region.getRegionHeight();
-
         boolean feetInsideObject =
-                feetX >= objectX && feetX <= objectX + width
-                && feetY >= objectY && feetY <= objectY + height;
+                feetX >= objectX && feetX <= objectX + region.getRegionWidth()
+                && feetY >= objectY && feetY <= objectY + region.getRegionHeight();
         float depthY = objectY + getTileDepthOffset(tile);
-        if (!feetInsideObject || feetY <= depthY) return 1f;
-
-        float fadeProgress = MathUtils.clamp((feetY - depthY) / 60f, 0f, 1f);
-        float depthAlpha = MathUtils.lerp(0.82f, TREE_OCCLUDED_ALPHA, fadeProgress);
-        float distanceFromSide = Math.min(
-                feetX - objectX, objectX + width - feetX);
-        float sideEdgeInfluence = 1f - MathUtils.clamp(distanceFromSide / 22f, 0f, 1f);
-        return MathUtils.lerp(depthAlpha, Math.max(depthAlpha, 0.82f),
-                sideEdgeInfluence);
+        return feetInsideObject && feetY > depthY;
     }
 
-    // Apply temporary alpha while preserving the batch's current tint.
-    // Vegetation keeps its animated bending; every other tile keeps its normal draw.
-    private void drawObjectWithAlpha(
-            TiledMapTile tile, float x, float y, float alpha) {
+    private void createObjectCutoutShader() {
+        objectCutoutShader = new ShaderProgram(
+                OBJECT_CUTOUT_VERTEX_SHADER,
+                OBJECT_CUTOUT_FRAGMENT_SHADER);
+        if (!objectCutoutShader.isCompiled()) {
+            Gdx.app.error("Object Cutout Shader",
+                    objectCutoutShader.getLog());
+            objectCutoutShader.dispose();
+            objectCutoutShader = null;
+        }
+    }
+
+    private void beginPlayerCutout() {
+        batch.setShader(objectCutoutShader);
+        objectCutoutShader.setUniformf(
+                "u_cutoutRect",
+                player.getX() - 24f,
+                player.getY() - 32f,
+                48f,
+                64f);
+        objectCutoutShader.setUniformf("u_cutoutEnabled", 1f);
+    }
+
+    // Vegetation keeps its animated bending while the same localized cutout
+    // is applied to every slice of the sprite.
+    private void drawObjectWithCutout(
+            TiledMapTile tile, float x, float y, boolean cutoutPlayer) {
         TextureRegion region = tile.getTextureRegion();
         if (region == null) return;
 
-        Color previousColor = batch.getColor().cpy();
-        batch.setColor(previousColor.r, previousColor.g, previousColor.b,
-                previousColor.a * alpha);
+        if (cutoutPlayer && objectCutoutShader != null) {
+            beginPlayerCutout();
+        }
 
         if (isVegetationTile(tile)) {
             drawReactiveVegetation(tile, x, y);
@@ -2271,59 +2302,33 @@ public class FirstScreen implements Screen {
             batch.draw(region, x, y);
         }
 
-        batch.setColor(previousColor);
+        if (cutoutPlayer && objectCutoutShader != null) {
+            batch.setShader(null);
+        }
     }
 
     private void drawFullTree(TiledMapTile tile, float x, float y) {
         TextureRegion region = tile.getTextureRegion();
-        drawTreeRegion(region, x, y, getTreeOcclusionAlpha(tile, x, y));
-    }
-
-    // Keep trees mostly solid when the player's feet are just entering the
-    // lower edge. Fade progressively more as the player moves farther behind.
-    private float getTreeOcclusionAlpha(TiledMapTile tile, float treeX, float treeY) {
-        TextureRegion region = tile.getTextureRegion();
-        if (region == null) return 1f;
-
-        float playerFeetX = player.getX();
-        float playerFeetY = player.getY() - 10f;
-
-        boolean feetInsideDrawnObject =
-                playerFeetX >= treeX
-                && playerFeetX <= treeX + region.getRegionWidth()
-                && playerFeetY >= treeY
-                && playerFeetY <= treeY + region.getRegionHeight();
-
-        float treeDepthY = treeY + getTileDepthOffset(tile);
-        if (!feetInsideDrawnObject || playerFeetY <= treeDepthY) return 1f;
-
-        // First 60 world units above the depth line use a gentle fade ramp:
-        // 0.82 alpha near the bottom, gradually reaching the normal 0.45.
-        float fadeProgress = MathUtils.clamp(
-                (playerFeetY - treeDepthY) / 60f, 0f, 1f);
-        float depthAlpha = MathUtils.lerp(0.82f, TREE_OCCLUDED_ALPHA, fadeProgress);
-
-        // Keep the tree more solid when the player is near either horizontal
-        // edge. The fade reaches its normal strength farther inside the tree.
-        float distanceFromSide = Math.min(
-                playerFeetX - treeX,
-                treeX + region.getRegionWidth() - playerFeetX);
-        float sideEdgeInfluence = 1f - MathUtils.clamp(distanceFromSide / 22f, 0f, 1f);
-        return MathUtils.lerp(depthAlpha, Math.max(depthAlpha, 0.82f),
-                sideEdgeInfluence);
+        drawTreeRegion(region, x, y, isPlayerBehindTree(tile, x, y));
     }
 
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
-        return getTreeOcclusionAlpha(tile, treeX, treeY) < 1f;
+        return isPlayerBehindObject(tile, treeX, treeY);
     }
 
-    // Preserve the batch's existing tint while applying temporary transparency.
-    private void drawTreeRegion(TextureRegion region, float x, float y, float alpha) {
-        Color previousColor = batch.getColor().cpy();
-        batch.setColor(previousColor.r, previousColor.g, previousColor.b,
-                previousColor.a * alpha);
-        batch.draw(region, x, y);
-        batch.setColor(previousColor);
+    // Draw the sprite normally, but discard only the rounded player-sized
+    // region when the object is currently covering the character.
+    private void drawTreeRegion(
+            TextureRegion region, float x, float y, boolean cutoutPlayer) {
+        if (region == null) return;
+
+        if (cutoutPlayer && objectCutoutShader != null) {
+            beginPlayerCutout();
+            batch.draw(region, x, y);
+            batch.setShader(null);
+        } else {
+            batch.draw(region, x, y);
+        }
     }
 
     // Draw a foreground canopy only when the player is actually behind that
@@ -2333,56 +2338,6 @@ public class FirstScreen implements Screen {
         if (treeSource == null) return;
 
         int[] visibleBounds = getVisibleObjectTileBounds(treeSource);
-        int overlappingOccludingCanopies = 0;
-        float combinedTargetAlpha = 0f;
-
-        // First count only canopies that genuinely occlude the player's feet.
-        for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
-            for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
-                TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
-                if (cell == null || cell.getTile() == null) continue;
-
-                TiledMapTile tile = cell.getTile();
-                if (!isTreeTile(tile)) continue;
-
-                float canopyBottom = getTreeCanopyStartHeight(tile);
-                if (canopyBottom < 0f) continue;
-
-                TextureRegion fullRegion = tile.getTextureRegion();
-                float treeX = x * treeSource.getTileWidth()
-                        + treeSource.getRenderOffsetX() + tile.getOffsetX();
-                float treeY = (y + 1) * treeSource.getTileHeight()
-                        - treeSource.getRenderOffsetY() + tile.getOffsetY();
-                float canopyY = treeY + canopyBottom + 1f;
-                float canopyTop = canopyY + fullRegion.getRegionHeight() - canopyBottom;
-
-                boolean overlapsPlayer = actorOverlapsCanopy(
-                        player.getX() - 24f,
-                        player.getX() + 24f,
-                        player.getY() - 32f,
-                        player.getY() + 32f,
-                        treeX,
-                        treeX + fullRegion.getRegionWidth(),
-                        canopyY,
-                        canopyTop);
-
-                if (overlapsPlayer && isPlayerBehindTree(tile, treeX, treeY)) {
-                    overlappingOccludingCanopies++;
-                    combinedTargetAlpha += getTreeOcclusionAlpha(tile, treeX, treeY);
-                }
-            }
-        }
-
-        // Distribute the desired total opacity across all overlapping canopies.
-        // Alpha compositing then stays near TREE_OCCLUDED_ALPHA regardless of
-        // how many trees are clustered around the player.
-        float targetCanopyAlpha = overlappingOccludingCanopies == 0 ? 1f
-                : combinedTargetAlpha / overlappingOccludingCanopies;
-        float canopyAlpha = overlappingOccludingCanopies == 0 ? 0f
-                : (float) (1.0 - Math.pow(
-                        1.0 - targetCanopyAlpha,
-                        1.0 / overlappingOccludingCanopies));
-
         for (int x = visibleBounds[0]; x <= visibleBounds[1]; x++) {
             for (int y = visibleBounds[2]; y <= visibleBounds[3]; y++) {
                 TiledMapTileLayer.Cell cell = treeSource.getCell(x, y);
@@ -2418,15 +2373,14 @@ public class FirstScreen implements Screen {
 
                 // Do not redraw a canopy over the player when the player is
                 // already in front of that tree. This avoids opaque duplicates.
-                if (canopyAlpha > 0f
-                        && actorOverlapsCanopy(
-                                player.getX() - 24f,
-                                player.getX() + 24f,
-                                player.getY() - 32f,
-                                player.getY() + 32f,
-                                treeX, treeRight, canopyY, canopyTop)
+                if (actorOverlapsCanopy(
+                        player.getX() - 24f,
+                        player.getX() + 24f,
+                        player.getY() - 32f,
+                        player.getY() + 32f,
+                        treeX, treeRight, canopyY, canopyTop)
                         && isPlayerBehindTree(tile, treeX, treeY)) {
-                    drawTreeRegion(canopy, treeX, canopyY, canopyAlpha);
+                    drawTreeRegion(canopy, treeX, canopyY, true);
                 }
 
                 // Keep the existing foreground-canopy behavior for enemies.
@@ -2733,6 +2687,7 @@ public class FirstScreen implements Screen {
         }
         if (pauseFont != null) pauseFont.dispose();
         if (treeLogTexture != null) treeLogTexture.dispose();
+        if (objectCutoutShader != null) objectCutoutShader.dispose();
         treeChipParticles.clear();
         treeDrops.clear();
         treeDamage.clear();
