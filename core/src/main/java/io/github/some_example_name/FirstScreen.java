@@ -2343,7 +2343,7 @@ public class FirstScreen implements Screen {
         TextureRegion fullRegion = tile.getTextureRegion();
         float canopyBottom = getTreeCanopyStartHeight(tile);
         if (canopyBottom <= 0f || canopyBottom >= fullRegion.getRegionHeight()) {
-            batch.draw(fullRegion, x, y);
+            drawTreeRegion(fullRegion, x, y, isPlayerBehindTree(tile, x, y));
             return;
         }
 
@@ -2355,7 +2355,7 @@ public class FirstScreen implements Screen {
                     fullRegion.getRegionWidth(), baseHeight);
             treeBaseRegions.put(tile, base);
         }
-        batch.draw(base, x, y);
+        drawTreeRegion(base, x, y, isPlayerBehindTree(tile, x, y));
     }
 
     private void drawDepthSortedTreeCanopy(TiledMapTile tile, float x, float y) {
@@ -2371,7 +2371,8 @@ public class FirstScreen implements Screen {
                     fullRegion.getRegionWidth(), canopyHeight);
             treeCanopyRegions.put(tile, canopy);
         }
-        batch.draw(canopy, x, y + canopyBottom);
+        drawTreeRegion(canopy, x, y + canopyBottom,
+                isPlayerBehindTree(tile, x, y));
     }
 
     private boolean isPlayerBehindTree(TiledMapTile tile, float treeX, float treeY) {
