@@ -959,6 +959,11 @@ public class FirstScreen implements Screen {
                 currentSlime.debugDrawHurtbox(debugRenderer);
             }
 
+            // Red = farm animal combat hurtboxes.
+            for (FarmAnimal animal : farmAnimals) {
+                animal.debugDrawHurtbox(debugRenderer);
+            }
+
             // Yellow = player's active knife attack hitbox.
             Slime2.debugDrawPlayerAttackHitbox(debugRenderer, player);
 
@@ -1473,8 +1478,27 @@ public class FirstScreen implements Screen {
     }
 
     private void updateFarmAnimals(float delta) {
-        for (FarmAnimal animal : farmAnimals) {
+        Iterator<FarmAnimal> iterator = farmAnimals.iterator();
+
+        while (iterator.hasNext()) {
+            FarmAnimal animal = iterator.next();
+
+            // The player's knife can kill an animal with one successful hit.
+            if (animal.tryHitByPlayer(player)) {
+                cameraShakeTimer = CAMERA_SHAKE_DURATION;
+                if (enemyHitSound != null) {
+                    enemyHitSound.play(enemyVolumeSlider.getValue(),
+                            0.9f, 0f);
+                }
+            }
+
             animal.update(delta);
+
+            // Keep the animal visible briefly, then release its texture.
+            if (animal.isCorpseExpired()) {
+                animal.dispose();
+                iterator.remove();
+            }
         }
     }
 
