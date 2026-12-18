@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 /**
  * A peacefully roaming farm animal.
@@ -27,12 +26,6 @@ public class FarmAnimal {
     private static final float IDLE_FRAME_DURATION = 0.20f;
     private static final float ARRIVAL_DISTANCE = 4f;
     private static final float COLLISION_STEP_DISTANCE = 3f;
-
-    // Same forward-facing knife hitbox used by the slime combat system.
-    private static final float PLAYER_ATTACK_FORWARD_OFFSET = 7.5f;
-    private static final float PLAYER_ATTACK_HALF_LENGTH = 7.5f;
-    private static final float PLAYER_ATTACK_HALF_WIDTH = 10f;
-    private static final float DEATH_FADE_DURATION = 0.45f;
 
     private static final int DOWN = 0;
     private static final int UP = 1;
@@ -60,9 +53,6 @@ public class FarmAnimal {
     private float idleTimer;
     private int direction = DOWN;
     private boolean moving;
-    private boolean dead;
-    private float deathTimer;
-    private int lastHitAttackSequence = -1;
 
     @SuppressWarnings("unchecked")
     public FarmAnimal(String name, String spritePath,
@@ -141,11 +131,6 @@ public class FarmAnimal {
 
     public void update(float delta) {
         if (delta <= 0f) return;
-
-        if (dead) {
-            deathTimer += delta;
-            return;
-        }
 
         stateTime += delta;
 
@@ -241,110 +226,13 @@ public class FarmAnimal {
     }
 
     public void render(SpriteBatch batch) {
-        if (dead && deathTimer >= DEATH_FADE_DURATION) return;
-
         Animation<TextureRegion> animation = moving
                 ? walkAnimations[direction]
                 : idleAnimations[direction];
 
         TextureRegion frame = animation.getKeyFrame(stateTime, true);
-
-        if (dead) {
-            float alpha = 1f - deathTimer / DEATH_FADE_DURATION;
-            batch.setColor(1f, 1f, 1f, MathUtils.clamp(alpha, 0f, 1f));
-        }
-
         batch.draw(frame, x - drawWidth / 2f,
                 y - drawHeight / 2f, drawWidth, drawHeight);
-
-        if (dead) {
-            batch.setColor(1f, 1f, 1f, 1f);
-        }
-    }
-
-    /**
-     * Tests the player's current knife swing against this animal's compact
-     * hurtbox. Each attack sequence can hit this animal only once.
-     *
-     * @return true when this swing successfully kills the animal.
-     */
-    public boolean tryHitByPlayer(Player player) {
-        if (player == null || dead || player.isDead()
-                || !player.isAttacking() || player.isDashing()
-                || player.isJumping()) {
-            return false;
-        }
-
-        int attackSequence = player.getAttackSequence();
-        if (attackSequence == lastHitAttackSequence) return false;
-
-        float directionX = player.getAttackDirectionX();
-        float directionY = player.getAttackDirectionY();
-        float sideX = -directionY;
-        float sideY = directionX;
-
-        float attackCenterX = player.getX()
-                + directionX * PLAYER_ATTACK_FORWARD_OFFSET;
-        float attackCenterY = player.getY()
-                + directionY * PLAYER_ATTACK_FORWARD_OFFSET;
-
-        float dx = x - attackCenterX;
-        float dy = y - attackCenterY;
-
-        // A small hurtbox scaled to each animal's actual sprite dimensions.
-        float hurtHalfWidth = Math.max(5f, drawWidth * 0.30f);
-        float hurtHalfHeight = Math.max(4f, drawHeight * 0.20f);
-
-        float attackRadiusX = PLAYER_ATTACK_HALF_LENGTH * Math.abs(directionX)
-                + PLAYER_ATTACK_HALF_WIDTH * Math.abs(sideX);
-        float attackRadiusY = PLAYER_ATTACK_HALF_LENGTH * Math.abs(directionY)
-                + PLAYER_ATTACK_HALF_WIDTH * Math.abs(sideY);
-
-        if (Math.abs(dx) > hurtHalfWidth + attackRadiusX
-                || Math.abs(dy) > hurtHalfHeight + attackRadiusY) {
-            return false;
-        }
-
-        float forwardDistance = dx * directionX + dy * directionY;
-        float hurtRadiusForward = hurtHalfWidth * Math.abs(directionX)
-                + hurtHalfHeight * Math.abs(directionY);
-        if (Math.abs(forwardDistance)
-                > PLAYER_ATTACK_HALF_LENGTH + hurtRadiusForward) {
-            return false;
-        }
-
-        float sideDistance = dx * sideX + dy * sideY;
-        float hurtRadiusSide = hurtHalfWidth * Math.abs(sideX)
-                + hurtHalfHeight * Math.abs(sideY);
-        if (Math.abs(sideDistance)
-                > PLAYER_ATTACK_HALF_WIDTH + hurtRadiusSide) {
-            return false;
-        }
-
-        lastHitAttackSequence = attackSequence;
-        dead = true;
-        moving = false;
-        deathTimer = 0f;
-        stateTime = 0f;
-        return true;
-    }
-
-    /** Draws this animal's red combat hurtbox while collision debug is enabled. */
-    public void debugDrawHurtbox(ShapeRenderer renderer) {
-        if (dead) return;
-        float halfWidth = Math.max(5f, drawWidth * 0.30f);
-        float halfHeight = Math.max(4f, drawHeight * 0.20f);
-        renderer.setColor(1f, 0.2f, 0.2f, 1f);
-        renderer.rect(x - halfWidth, y - halfHeight,
-                halfWidth * 2f, halfHeight * 2f);
-    }
-
-    public boolean isDead() {
-        return dead;
-    }
-
-    public boolean isCorpseExpired() {
-        return dead && deathTimer >= DEATH_FADE_DURATION;
     }
 
     public String getName() {
