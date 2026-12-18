@@ -12,13 +12,15 @@ import com.badlogic.gdx.math.MathUtils;
  * Sprite-sheet layout (top-to-bottom):
  * rows 0-3 = walk down, up, left, right
  * rows 4-7 = idle down, up, left, right
- * Every cell is 64x64 and each row contains six frames.
+ * Every sheet contains six columns and eight rows. Source frame sizes may
+ * differ between animals; every frame is rendered at 64x64 game units.
  */
 public class FarmAnimal {
 
-    private static final int FRAME_WIDTH = 64;
-    private static final int FRAME_HEIGHT = 64;
+    private static final float DRAW_WIDTH = 64f;
+    private static final float DRAW_HEIGHT = 64f;
     private static final int FRAME_COLUMNS = 6;
+    private static final int TOTAL_ROWS = 8;
     private static final int DIRECTION_ROWS = 4;
 
     private static final float WALK_FRAME_DURATION = 0.14f;
@@ -70,19 +72,25 @@ public class FarmAnimal {
 
         int sheetWidth = texture.getWidth();
         int sheetHeight = texture.getHeight();
-        if (sheetWidth % FRAME_WIDTH != 0
-                || sheetHeight % FRAME_HEIGHT != 0) {
+        // Some sheets are authored at a smaller pixel resolution (for
+        // example, Chick is 96x128: six 16x16 frames across and eight rows).
+        // Derive the source frame size from the required 6x8 grid, then
+        // scale every animal to the same 64x64 size in the game world.
+        if (sheetWidth % FRAME_COLUMNS != 0
+                || sheetHeight % TOTAL_ROWS != 0) {
             texture.dispose();
             throw new IllegalArgumentException(
                     "Invalid animal sprite dimensions for " + name
-                    + ". Expected multiples of 64x64, got "
+                    + ". Expected a 6-column by 8-row sheet, got "
                     + sheetWidth + "x" + sheetHeight);
         }
 
+        int sourceFrameWidth = sheetWidth / FRAME_COLUMNS;
+        int sourceFrameHeight = sheetHeight / TOTAL_ROWS;
         TextureRegion[][] frames = TextureRegion.split(
-                texture, FRAME_WIDTH, FRAME_HEIGHT);
+                texture, sourceFrameWidth, sourceFrameHeight);
 
-        if (frames.length < 8 || frames[0].length < FRAME_COLUMNS) {
+        if (frames.length != TOTAL_ROWS || frames[0].length != FRAME_COLUMNS) {
             texture.dispose();
             throw new IllegalArgumentException(
                     "Animal sprite sheet " + spritePath
@@ -215,8 +223,8 @@ public class FarmAnimal {
                 : idleAnimations[direction];
 
         TextureRegion frame = animation.getKeyFrame(stateTime, true);
-        batch.draw(frame, x - FRAME_WIDTH / 2f,
-                y - FRAME_HEIGHT / 2f, FRAME_WIDTH, FRAME_HEIGHT);
+        batch.draw(frame, x - DRAW_WIDTH / 2f,
+                y - DRAW_HEIGHT / 2f, DRAW_WIDTH, DRAW_HEIGHT);
     }
 
     public String getName() {
