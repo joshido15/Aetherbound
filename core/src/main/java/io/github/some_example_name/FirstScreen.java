@@ -2285,7 +2285,9 @@ public class FirstScreen implements Screen {
         }
 
         for (FarmAnimal animal : farmAnimals) {
-            items.add(new RenderItem(animal.getY(), animal));
+            // Sort using the animal's feet, accounting for its individual size.
+            items.add(new RenderItem(
+                    animal.getY() - animal.getDrawHeight() / 2f, animal));
         }
 
         // Read every placed tile from the selected Tiled object layer.
