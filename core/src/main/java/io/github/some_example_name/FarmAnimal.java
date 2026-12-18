@@ -68,13 +68,15 @@ public class FarmAnimal {
         texture.setFilter(Texture.TextureFilter.Nearest,
                 Texture.TextureFilter.Nearest);
 
-        if (texture.getWidth() % FRAME_WIDTH != 0
-                || texture.getHeight() % FRAME_HEIGHT != 0) {
+        int sheetWidth = texture.getWidth();
+        int sheetHeight = texture.getHeight();
+        if (sheetWidth % FRAME_WIDTH != 0
+                || sheetHeight % FRAME_HEIGHT != 0) {
             texture.dispose();
             throw new IllegalArgumentException(
                     "Invalid animal sprite dimensions for " + name
                     + ". Expected multiples of 64x64, got "
-                    + texture.getWidth() + "x" + texture.getHeight());
+                    + sheetWidth + "x" + sheetHeight);
         }
 
         TextureRegion[][] frames = TextureRegion.split(
