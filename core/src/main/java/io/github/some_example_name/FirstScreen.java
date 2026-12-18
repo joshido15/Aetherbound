@@ -198,6 +198,7 @@ public class FirstScreen implements Screen {
 
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
+    private final List<FarmAnimal> farmAnimals = new ArrayList<>();
     private float slimeSpawnTimer;
     private boolean autoEnemySpawning = false;
     private float respawnTimer;
@@ -358,6 +359,7 @@ public class FirstScreen implements Screen {
 
         float y;
         SlimeEnemy slime;
+        FarmAnimal animal;
         boolean player;
         TiledMapTile objectTile;
         float objectX;
@@ -367,7 +369,15 @@ public class FirstScreen implements Screen {
         RenderItem(float y, SlimeEnemy slime, boolean player) {
             this.y = y;
             this.slime = slime;
+            this.animal = null;
             this.player = player;
+        }
+
+        RenderItem(float y, FarmAnimal animal) {
+            this.y = y - 32f;
+            this.slime = null;
+            this.animal = animal;
+            this.player = false;
         }
 
         RenderItem(float y, TiledMapTile objectTile, float objectX, float objectY) {
@@ -505,6 +515,7 @@ public class FirstScreen implements Screen {
                 "Background_Objects");
 
         player.setMapCollision(mapCollision);
+        spawnFarmAnimals();
 
         // Start with no enemies. Automatic spawning is disabled by default.
 
@@ -800,6 +811,7 @@ public class FirstScreen implements Screen {
                     wasJumping);
 
             updateSlimes(worldDelta);
+            updateFarmAnimals(worldDelta);
 
             // Play each ultimate sound exactly when its animation phase begins.
             if (player.consumeFireUltimateInitialSoundEvent() && fireUltimateInitialSound != null) {
@@ -1407,6 +1419,63 @@ public class FirstScreen implements Screen {
                 nearestEnemy == null ? 0f : nearestEnemy.getX(),
                 nearestEnemy == null ? 0f : nearestEnemy.getY(),
                 nearestEnemy != null);
+    }
+
+    private void spawnFarmAnimals() {
+        String[] animalNames = {
+                "Bull", "Calf", "Chick", "Lamb",
+                "Piglet", "Rooster", "Sheep", "Turkey"
+        };
+        String[] animalFiles = {
+                "Animals/Bull_animation_with_shadow.png",
+                "Animals/Calf_animation_with_shadow.png",
+                "Animals/Chick_animation_with_shadow.png",
+                "Animals/Lamb_animation_with_shadow.png",
+                "Animals/Piglet_animation_with_shadow.png",
+                "Animals/Rooster_animation_with_shadow.png",
+                "Animals/Sheep_animation_with_shadow.png",
+                "Animals/Turkey_animation_with_shadow.png"
+        };
+
+        for (int i = 0; i < animalNames.length; i++) {
+            boolean spawned = false;
+            for (int attempt = 0; attempt < 60; attempt++) {
+                float angle = MathUtils.random(0f, MathUtils.PI2);
+                float distance = MathUtils.random(115f, 285f);
+                float spawnX = player.getX() + MathUtils.cos(angle) * distance;
+                float spawnY = player.getY() + MathUtils.sin(angle) * distance;
+
+                if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) continue;
+
+                boolean tooClose = false;
+                for (FarmAnimal existing : farmAnimals) {
+                    float dx = existing.getX() - spawnX;
+                    float dy = existing.getY() - spawnY;
+                    if (dx * dx + dy * dy < 52f * 52f) {
+                        tooClose = true;
+                        break;
+                    }
+                }
+                if (tooClose) continue;
+
+                farmAnimals.add(new FarmAnimal(
+                        animalNames[i], animalFiles[i],
+                        spawnX, spawnY, mapCollision));
+                spawned = true;
+                break;
+            }
+
+            if (!spawned) {
+                Gdx.app.log("Farm Animals",
+                        "Could not find a clear spawn position for " + animalNames[i]);
+            }
+        }
+    }
+
+    private void updateFarmAnimals(float delta) {
+        for (FarmAnimal animal : farmAnimals) {
+            animal.update(delta);
+        }
     }
 
     private void updateSlimes(float delta) {
@@ -2215,6 +2284,10 @@ public class FirstScreen implements Screen {
                     false));
         }
 
+        for (FarmAnimal animal : farmAnimals) {
+            items.add(new RenderItem(animal.getY(), animal));
+        }
+
         // Read every placed tile from the selected Tiled object layer.
         // Occluding objects use a localized cutout around the player;
         // trees retain their split-canopy rendering.
@@ -2294,6 +2367,8 @@ public class FirstScreen implements Screen {
                 player.render(batch);
             } else if (item.slime != null) {
                 item.slime.render(batch);
+            } else if (item.animal != null) {
+                item.animal.render(batch);
             }
         }
 
@@ -3173,6 +3248,11 @@ public class FirstScreen implements Screen {
         }
 
         slimes.clear();
+
+        for (FarmAnimal animal : farmAnimals) {
+            animal.dispose();
+        }
+        farmAnimals.clear();
 
         if (batch != null)
             batch.dispose();
