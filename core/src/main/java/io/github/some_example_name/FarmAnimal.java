@@ -13,12 +13,11 @@ import com.badlogic.gdx.math.MathUtils;
  * rows 0-3 = walk down, up, left, right
  * rows 4-7 = idle down, up, left, right
  * Every sheet contains six columns and eight rows. Source frame sizes may
- * differ between animals; every frame is rendered at 64x64 game units.
+ * differ between animals; each animal keeps its sheet's native frame size in
+ * world units so larger and smaller species remain proportional.
  */
 public class FarmAnimal {
 
-    private static final float DRAW_WIDTH = 64f;
-    private static final float DRAW_HEIGHT = 64f;
     private static final int FRAME_COLUMNS = 6;
     private static final int TOTAL_ROWS = 8;
     private static final int DIRECTION_ROWS = 4;
@@ -38,6 +37,8 @@ public class FarmAnimal {
     private final Animation<TextureRegion>[] walkAnimations;
     private final Animation<TextureRegion>[] idleAnimations;
     private final MapCollision mapCollision;
+    private final float drawWidth;
+    private final float drawHeight;
 
     private final float homeX;
     private final float homeY;
@@ -87,6 +88,13 @@ public class FarmAnimal {
 
         int sourceFrameWidth = sheetWidth / FRAME_COLUMNS;
         int sourceFrameHeight = sheetHeight / TOTAL_ROWS;
+
+        // Use the frame's native pixel dimensions as its world dimensions.
+        // This keeps 64px, 32px, and 16px animal sheets at different natural
+        // sizes instead of enlarging every species to the same 64x64 box.
+        this.drawWidth = sourceFrameWidth;
+        this.drawHeight = sourceFrameHeight;
+
         TextureRegion[][] frames = TextureRegion.split(
                 texture, sourceFrameWidth, sourceFrameHeight);
 
@@ -223,8 +231,8 @@ public class FarmAnimal {
                 : idleAnimations[direction];
 
         TextureRegion frame = animation.getKeyFrame(stateTime, true);
-        batch.draw(frame, x - DRAW_WIDTH / 2f,
-                y - DRAW_HEIGHT / 2f, DRAW_WIDTH, DRAW_HEIGHT);
+        batch.draw(frame, x - drawWidth / 2f,
+                y - drawHeight / 2f, drawWidth, drawHeight);
     }
 
     public String getName() {
@@ -237,6 +245,10 @@ public class FarmAnimal {
 
     public float getY() {
         return y;
+    }
+
+    public float getDrawHeight() {
+        return drawHeight;
     }
 
     public void dispose() {
