@@ -29,7 +29,7 @@ public class FarmAnimal {
     private static final float COLLISION_STEP_DISTANCE = 3f;
 
     // Same forward-facing knife hitbox used by the slime combat system.
-    private static final float PLAYER_ATTACK_FORWARD_OFFSET = 13f;
+    private static final float PLAYER_ATTACK_FORWARD_OFFSET = 7.5f;
     private static final float PLAYER_ATTACK_HALF_LENGTH = 7.5f;
     private static final float PLAYER_ATTACK_HALF_WIDTH = 10f;
     private static final float DEATH_FADE_DURATION = 0.45f;
