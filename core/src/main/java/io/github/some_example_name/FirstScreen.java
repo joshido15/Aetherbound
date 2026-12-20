@@ -1313,7 +1313,7 @@ public class FirstScreen implements Screen {
                     + "varying vec4 v_color;\n"
                     + "varying vec2 v_texCoords;\n"
                     + "void main(){ vec2 p=v_texCoords-vec2(0.5); "
-                    + "vec2 stepped=floor(p*48.0)/48.0; "
+                    + "vec2 stepped=floor(p*96.0)/96.0; "
                     + "if(dot(stepped,stepped)>0.25) discard; "
                     + "gl_FragColor=texture2D(u_texture,v_texCoords)*v_color; }";
             minimapMaskShader = new ShaderProgram(vertexShader, fragmentShader);
@@ -1370,7 +1370,7 @@ public class FirstScreen implements Screen {
         // Low-opacity, pixel-art style drop shadow behind the circular map.
         debugRenderer.setProjectionMatrix(screenProjection);
         debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        debugRenderer.setColor(0f, 0f, 0f, 0.24f);
+        debugRenderer.setColor(0f, 0f, 0f, 0.12f);
         debugRenderer.circle(
                 mapX + diameter * 0.5f + 3f * uiScale,
                 mapY + diameter * 0.5f - 4f * uiScale,
