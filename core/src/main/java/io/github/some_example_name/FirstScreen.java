@@ -1352,11 +1352,16 @@ public class FirstScreen implements Screen {
         if (foregroundObjects != null) foregroundObjects.setVisible(foregroundWasVisible);
         if (interactableObjects != null) interactableObjects.setVisible(interactablesWereVisible);
 
-        debugRenderer.setProjectionMatrix(minimapCamera.combined);
-        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        debugRenderer.setColor(1f, 0.2f, 0.16f, 1f);
-        debugRenderer.circle(player.getX(), player.getY(), 4f, 16);
-        debugRenderer.end();
+        // Draw the player's current directional character frame at the minimap center.
+        batch.setProjectionMatrix(minimapCamera.combined);
+        batch.setColor(Color.WHITE);
+        batch.begin();
+        batch.draw(player.getCurrentFrame(),
+                player.getX() - 24f,
+                player.getY() - 32f,
+                48f,
+                64f);
+        batch.end();
         minimapFrameBuffer.end();
 
         // Restore the main viewport before drawing the HUD overlay.
