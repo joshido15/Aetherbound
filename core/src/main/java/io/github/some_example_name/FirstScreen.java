@@ -1299,19 +1299,19 @@ public class FirstScreen implements Screen {
             minimapFrameRegion.flip(false, true);
 
             String vertexShader =
-                    "attribute vec4 a_position;\\n"
-                    + "attribute vec4 a_color;\\n"
-                    + "attribute vec2 a_texCoord0;\\n"
-                    + "uniform mat4 u_projTrans;\\n"
-                    + "varying vec4 v_color;\\n"
-                    + "varying vec2 v_texCoords;\\n"
+                    "attribute vec4 a_position;\n"
+                    + "attribute vec4 a_color;\n"
+                    + "attribute vec2 a_texCoord0;\n"
+                    + "uniform mat4 u_projTrans;\n"
+                    + "varying vec4 v_color;\n"
+                    + "varying vec2 v_texCoords;\n"
                     + "void main(){ v_color=a_color; v_texCoords=a_texCoord0; "
                     + "gl_Position=u_projTrans*a_position; }";
             String fragmentShader =
-                    "#ifdef GL_ES\\nprecision mediump float;\\n#endif\\n"
-                    + "uniform sampler2D u_texture;\\n"
-                    + "varying vec4 v_color;\\n"
-                    + "varying vec2 v_texCoords;\\n"
+                    "#ifdef GL_ES\nprecision mediump float;\n#endif\n"
+                    + "uniform sampler2D u_texture;\n"
+                    + "varying vec4 v_color;\n"
+                    + "varying vec2 v_texCoords;\n"
                     + "void main(){ vec2 p=v_texCoords-vec2(0.5); "
                     + "vec2 stepped=floor(p*48.0)/48.0; "
                     + "if(dot(stepped,stepped)>0.25) discard; "
@@ -1382,13 +1382,16 @@ public class FirstScreen implements Screen {
                 diameter * 0.505f, 32);
         debugRenderer.end();
 
-        batch.setProjectionMatrix(screenProjection);
-        batch.setColor(Color.WHITE);
-        if (minimapMaskShader != null) batch.setShader(minimapMaskShader);
-        batch.begin();
-        batch.draw(minimapFrameRegion, mapX, mapY, diameter, diameter);
-        batch.end();
-        batch.setShader(null);
+        // Never draw the square framebuffer without its circular mask.
+        if (minimapMaskShader != null) {
+            batch.setProjectionMatrix(screenProjection);
+            batch.setColor(Color.WHITE);
+            batch.setShader(minimapMaskShader);
+            batch.begin();
+            batch.draw(minimapFrameRegion, mapX, mapY, diameter, diameter);
+            batch.end();
+            batch.setShader(null);
+        }
 
         // A subtle stepped outer ring keeps the pixel-art silhouette readable.
         debugRenderer.begin(ShapeRenderer.ShapeType.Line);
