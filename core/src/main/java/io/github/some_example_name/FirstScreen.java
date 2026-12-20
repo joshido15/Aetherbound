@@ -1375,7 +1375,7 @@ public class FirstScreen implements Screen {
                 mapX + diameter * 0.5f + 3f * uiScale,
                 mapY + diameter * 0.5f - 4f * uiScale,
                 diameter * 0.51f, 32);
-        debugRenderer.setColor(0.04f, 0.06f, 0.07f, 0.58f);
+        debugRenderer.setColor(0.04f, 0.06f, 0.07f, 0.464f);
         debugRenderer.circle(
                 mapX + diameter * 0.5f,
                 mapY + diameter * 0.5f,
