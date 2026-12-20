@@ -178,7 +178,11 @@ public class FirstScreen implements Screen {
     };
 
     private OrthographicCamera camera;
+    private OrthographicCamera minimapCamera;
     private Viewport viewport;
+
+    private static final float MINIMAP_WORLD_WIDTH = 240f;
+    private static final float MINIMAP_WORLD_HEIGHT = 160f;
 
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
@@ -1017,6 +1021,7 @@ public class FirstScreen implements Screen {
 
         renderStatusHud();
         renderInventorySlotPanel();
+        renderMiniMap();
         renderUltimateOverlay();
         renderWorldCoordinateOverlay();
 
@@ -1261,6 +1266,53 @@ public class FirstScreen implements Screen {
                     staminaPixels * scale, 2f * scale);
         }
         batch.end();
+    }
+
+    // Draw a compact, player-centered map in the top-right corner.
+    private void renderMiniMap() {
+        if (player == null || mapRenderer == null || viewport == null) return;
+
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        float uiScale = screenHeight / VIEW_HEIGHT;
+        int mapWidth = Math.round(190f * uiScale);
+        int mapHeight = Math.round(126f * uiScale);
+        int margin = Math.round(12f * uiScale);
+        int mapX = Math.max(0, Gdx.graphics.getWidth() - mapWidth - margin);
+        int mapY = Math.max(0, Gdx.graphics.getHeight() - mapHeight - margin);
+
+        if (minimapCamera == null) {
+            minimapCamera = new OrthographicCamera(
+                    MINIMAP_WORLD_WIDTH, MINIMAP_WORLD_HEIGHT);
+        }
+
+        minimapCamera.position.set(player.getX(), player.getY(), 0f);
+        minimapCamera.update();
+
+        // Render the visible terrain into a small top-right viewport.
+        Gdx.gl.glViewport(mapX, mapY, mapWidth, mapHeight);
+        mapRenderer.setView(minimapCamera);
+        mapRenderer.render();
+
+        // Player marker: a bright dot at the center of the minimap.
+        debugRenderer.setProjectionMatrix(minimapCamera.combined);
+        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        debugRenderer.setColor(1f, 0.2f, 0.16f, 1f);
+        debugRenderer.circle(player.getX(), player.getY(), 4f, 16);
+        debugRenderer.end();
+
+        // Restore the main game viewport and map camera before drawing the HUD.
+        viewport.apply();
+        camera.update();
+        mapRenderer.setView(camera);
+
+        // Thin border around the minimap, drawn in screen coordinates.
+        debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+        debugRenderer.setColor(0.12f, 0.10f, 0.08f, 1f);
+        debugRenderer.rect(mapX, mapY, mapWidth, mapHeight);
+        debugRenderer.end();
     }
 
     // Draw only the inventory slot strip from Action_panel.png, centered near the bottom.
