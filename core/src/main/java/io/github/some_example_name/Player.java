@@ -1331,20 +1331,10 @@ public class Player {
         movementY = 0f;
     }
 
-    // Expose the currently visible player frame so the minimap can use the character as its marker.
-    public TextureRegion getCurrentFrame() {
-        if (dead) {
-            return deathAnimations[deathDirection].getKeyFrame(deathElapsed, false);
-        } else if (attacking) {
-            return attackAnimations[attackDirection].getKeyFrame(attackElapsed, false);
-        } else if (dashing) {
-            return dashAnimations[direction].getKeyFrame(dashElapsed, true);
-        } else if (jumping) {
-            return jumpAnimations[jumpDirection].getKeyFrame(jumpElapsed, false);
-        } else if (moving) {
-            return walkAnimations[direction].getKeyFrame(stateTime, true);
-        }
-        return idleAnimations[direction].getKeyFrame(stateTime, true);
+    // Return a front-facing head crop for the minimap player marker.
+    public TextureRegion getMinimapFaceFrame() {
+        TextureRegion frontFrame = idleAnimations[DOWN].getKeyFrame(stateTime, true);
+        return new TextureRegion(frontFrame, 8, 0, 32, 32);
     }
 
     public void render(SpriteBatch batch) {
