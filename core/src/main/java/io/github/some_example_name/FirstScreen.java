@@ -3329,7 +3329,7 @@ public class FirstScreen implements Screen {
             // Skip the bottom collision/base section to select the upper canopy.
             canopy = new TextureRegion(
                     fullRegion,
-                    0,
+                    0,  
                     (int) baseHeight,
                     fullRegion.getRegionWidth(),
                     (int) canopyHeight);

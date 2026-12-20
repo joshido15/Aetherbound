@@ -3529,7 +3529,7 @@
   <tile id="33">
    <image source="Objects/Sprite-0043.png" width="10" height="8"/>
   </tile>
-  <tile id="34" probability="1500">
+  <tile id="34" probability="300">
    <image source="Objects/Sprite-0044.png" width="16" height="16"/>
   </tile>
   <tile id="35">
