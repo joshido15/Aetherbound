@@ -176,9 +176,12 @@ public class FarmAnimal {
             }
         }
 
-        float distance = moveSpeed * delta;
-        float nextX = x + moveX * distance;
-        float nextY = y + moveY * distance;
+        // Clamp each step to the remaining distance on the chosen axis.
+        // Without this, a frame can overshoot a short target and make the
+        // animal repeatedly reverse direction near its destination.
+        float stepDistance = moveSpeed * delta;
+        float nextX = x + moveX * Math.min(stepDistance, Math.abs(dx));
+        float nextY = y + moveY * Math.min(stepDistance, Math.abs(dy));
 
         // Check short movement increments so an animal cannot step through
         // a narrow wall when a frame has a long delta time.
