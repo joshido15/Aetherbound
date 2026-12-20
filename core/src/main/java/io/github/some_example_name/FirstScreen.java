@@ -101,7 +101,10 @@ public class FirstScreen implements Screen {
     private static final int MAP_SPAWN_ATTEMPTS = 1600;
     private static final float SLIME_SPAWN_MIN_DISTANCE = 150f;
     private static final float SLIME_SPAWN_MAX_DISTANCE = 230f;
-    private static final float MAP_ENEMY_MIN_PLAYER_DISTANCE = 280f;
+    // Keep newly spawned enemies inside the camera's nearby play area so
+    // they are visible instead of producing sounds from far across the map.
+    private static final float MAP_ENEMY_MIN_PLAYER_DISTANCE = 105f;
+    private static final float MAP_ENEMY_MAX_PLAYER_DISTANCE = 190f;
     private static final float MAP_ANIMAL_MIN_PLAYER_DISTANCE = 180f;
     private static final float SLIME_MIN_SEPARATION = 64f;
 
@@ -1687,7 +1690,7 @@ public class FirstScreen implements Screen {
         // across the complete Tiled map instead of clustering around the player.
         for (int i = 0; i < animalNames.length; i++) {
             Vector2 spawnPosition = findRandomMapSpawnPosition(
-                    MAP_ANIMAL_MIN_PLAYER_DISTANCE, 52f, false, true);
+                    MAP_ANIMAL_MIN_PLAYER_DISTANCE, 0f, 52f, false, true);
 
             if (spawnPosition == null) {
                 Gdx.app.log("Farm Animals",
@@ -1707,6 +1710,7 @@ public class FirstScreen implements Screen {
     // footprint, then reject collision and actor-overlap positions.
     private Vector2 findRandomMapSpawnPosition(
             float minimumPlayerDistance,
+            float maximumPlayerDistance,
             float minimumActorSeparation,
             boolean checkEnemies,
             boolean checkAnimals) {
@@ -1740,8 +1744,13 @@ public class FirstScreen implements Screen {
 
             float playerDx = spawnX - player.getX();
             float playerDy = spawnY - player.getY();
-            if (playerDx * playerDx + playerDy * playerDy
-                    < minimumPlayerDistanceSquared) {
+            float playerDistanceSquared =
+                    playerDx * playerDx + playerDy * playerDy;
+            if (playerDistanceSquared < minimumPlayerDistanceSquared) {
+                continue;
+            }
+            if (maximumPlayerDistance > 0f
+                    && playerDistanceSquared > maximumPlayerDistance * maximumPlayerDistance) {
                 continue;
             }
 
@@ -2000,6 +2009,7 @@ public class FirstScreen implements Screen {
     private boolean spawnRandomEnemyOnMap() {
         Vector2 spawnPosition = findRandomMapSpawnPosition(
                 MAP_ENEMY_MIN_PLAYER_DISTANCE,
+                MAP_ENEMY_MAX_PLAYER_DISTANCE,
                 SLIME_MIN_SEPARATION,
                 true,
                 true);
