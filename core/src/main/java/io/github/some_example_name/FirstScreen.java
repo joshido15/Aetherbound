@@ -1243,10 +1243,10 @@ public class FirstScreen implements Screen {
         batch.draw(inventorySlotPanelRegion, panelX, panelY, panelWidth, panelHeight);
 
         // First inventory slot: source coordinates (17, 49) to (30, 62).
-        // The slot is 13x13 pixels inside the cropped inventory strip.
+        // Shift the icon down by 2 source pixels to align it visually in the slot.
         if (collectedLogs > 0 && treeLogTexture != null) {
             float firstSlotX = panelX + (17f - 12f) * scale;
-            float firstSlotY = panelY + (49f - 44f) * scale;
+            float firstSlotY = panelY + (49f - 44f - 2f) * scale;
             float firstSlotSize = 13f * scale;
             batch.draw(treeLogTexture,
                     firstSlotX, firstSlotY,
