@@ -185,8 +185,9 @@ public class FarmAnimal {
 
         // Check short movement increments so an animal cannot step through
         // a narrow wall when a frame has a long delta time.
+        float movedDistance = Math.abs(nextX - x) + Math.abs(nextY - y);
         int steps = Math.max(1,
-                MathUtils.ceil(distance / COLLISION_STEP_DISTANCE));
+                MathUtils.ceil(movedDistance / COLLISION_STEP_DISTANCE));
         boolean blocked = false;
 
         for (int i = 1; i <= steps; i++) {
