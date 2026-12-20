@@ -198,7 +198,43 @@ public class FirstScreen implements Screen {
     private int lastTreeChopAttackSequence = -1;
     private int collectedLogs;
     private static final int MAX_INVENTORY_SLOTS = 10;
-    private final List<Texture> inventoryItems = new ArrayList<>();
+    private static final int MAX_ITEMS_PER_STACK = 64;
+    private final List<InventoryStack> inventoryItems = new ArrayList<>();
+
+    private static class InventoryStack {
+        final Texture texture;
+        int count;
+
+        InventoryStack(Texture texture) {
+            this.texture = texture;
+            this.count = 1;
+        }
+    }
+
+    private boolean canAddInventoryItem(Texture texture) {
+        if (texture == null) return false;
+
+        for (InventoryStack stack : inventoryItems) {
+            if (stack.texture == texture && stack.count < MAX_ITEMS_PER_STACK) {
+                return true;
+            }
+        }
+        return inventoryItems.size() < MAX_INVENTORY_SLOTS;
+    }
+
+    private boolean addInventoryItem(Texture texture) {
+        if (!canAddInventoryItem(texture)) return false;
+
+        for (InventoryStack stack : inventoryItems) {
+            if (stack.texture == texture && stack.count < MAX_ITEMS_PER_STACK) {
+                stack.count++;
+                return true;
+            }
+        }
+
+        inventoryItems.add(new InventoryStack(texture));
+        return true;
+    }
 
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
@@ -1244,15 +1280,30 @@ public class FirstScreen implements Screen {
         batch.setColor(Color.WHITE);
         batch.draw(inventorySlotPanelRegion, panelX, panelY, panelWidth, panelHeight);
 
-        // Ten inventory slots: each slot is 13x13 source pixels, spaced 2 pixels apart.
-        // Slot 1 begins at source X=17; each following slot begins 15 pixels later.
-        float firstSlotX = panelX + (17f - 12f) * scale;
-        float firstSlotY = panelY + (20f - (49f - 44f) - 13f) * scale;
+        // Center each 13x13 item icon inside its 15x15 slot cell.
+        // The one-source-pixel inset corrects the previous bottom-left alignment.
+        float firstSlotX = panelX + (17f - 12f + 1f) * scale;
+        float firstSlotY = panelY + (20f - (49f - 44f) - 13f + 1f) * scale;
         float slotSize = 13f * scale;
+        pauseFont.getData().setScale(Math.max(0.65f, scale * 0.72f));
         for (int i = 0; i < inventoryItems.size() && i < MAX_INVENTORY_SLOTS; i++) {
+            InventoryStack stack = inventoryItems.get(i);
             float slotX = firstSlotX + i * 15f * scale;
-            batch.draw(inventoryItems.get(i), slotX, firstSlotY, slotSize, slotSize);
+            batch.draw(stack.texture, slotX, firstSlotY, slotSize, slotSize);
+
+            if (stack.count > 1) {
+                String countText = Integer.toString(stack.count);
+                GlyphLayout countLayout = new GlyphLayout(pauseFont, countText);
+                float countX = slotX + slotSize - countLayout.width;
+                float countY = firstSlotY + Math.max(countLayout.height, 4f * scale);
+                pauseFont.setColor(Color.BLACK);
+                pauseFont.draw(batch, countText, countX + 1f, countY - 1f);
+                pauseFont.setColor(Color.WHITE);
+                pauseFont.draw(batch, countText, countX, countY);
+            }
         }
+        pauseFont.getData().setScale(1f);
+        pauseFont.setColor(Color.WHITE);
         batch.end();
     }
 
@@ -2213,13 +2264,14 @@ public class FirstScreen implements Screen {
             float distanceSquared = dx * dx + dy * dy;
 
             if (distanceSquared <= pickupRadiusSquared) {
-                // Keep the drop in the world when all ten inventory slots are occupied.
-                if (inventoryItems.size() >= MAX_INVENTORY_SLOTS) {
+                // Stack matching items up to 64 before using another slot.
+                // If every slot is full, leave the drop in the world.
+                if (!canAddInventoryItem(drop.texture)) {
                     continue;
                 }
 
                 iterator.remove();
-                inventoryItems.add(drop.texture);
+                addInventoryItem(drop.texture);
                 if (drop.texture == treeLogTexture) {
                     collectedLogs++;
                 }
