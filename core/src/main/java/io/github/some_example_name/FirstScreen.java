@@ -181,8 +181,9 @@ public class FirstScreen implements Screen {
     private OrthographicCamera minimapCamera;
     private Viewport viewport;
 
-    private static final float MINIMAP_WORLD_WIDTH = 240f;
-    private static final float MINIMAP_WORLD_HEIGHT = 160f;
+    // Larger world dimensions show a wider area (zoomed farther out).
+    private static final float MINIMAP_WORLD_WIDTH = 480f;
+    private static final float MINIMAP_WORLD_HEIGHT = 320f;
 
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
@@ -1289,10 +1290,30 @@ public class FirstScreen implements Screen {
         minimapCamera.position.set(player.getX(), player.getY(), 0f);
         minimapCamera.update();
 
-        // Render the visible terrain into a small top-right viewport.
+        // Render terrain first, then temporarily reveal the object layers for
+        // the minimap. They stay hidden in the normal map pass because the main
+        // game draws them separately for depth sorting.
         Gdx.gl.glViewport(mapX, mapY, mapWidth, mapHeight);
         mapRenderer.setView(minimapCamera);
         mapRenderer.render();
+
+        MapLayer backgroundObjects = map.getLayers().get("Background_Objects");
+        MapLayer foregroundObjects = map.getLayers().get("Foreground_Objects");
+        MapLayer interactableObjects = map.getLayers().get("Interactable_Objects");
+
+        boolean backgroundWasVisible = backgroundObjects != null && backgroundObjects.isVisible();
+        boolean foregroundWasVisible = foregroundObjects != null && foregroundObjects.isVisible();
+        boolean interactablesWereVisible = interactableObjects != null && interactableObjects.isVisible();
+
+        if (backgroundObjects != null) backgroundObjects.setVisible(true);
+        if (foregroundObjects != null) foregroundObjects.setVisible(true);
+        if (interactableObjects != null) interactableObjects.setVisible(true);
+
+        mapRenderer.render();
+
+        if (backgroundObjects != null) backgroundObjects.setVisible(backgroundWasVisible);
+        if (foregroundObjects != null) foregroundObjects.setVisible(foregroundWasVisible);
+        if (interactableObjects != null) interactableObjects.setVisible(interactablesWereVisible);
 
         // Player marker: a bright dot at the center of the minimap.
         debugRenderer.setProjectionMatrix(minimapCamera.combined);
