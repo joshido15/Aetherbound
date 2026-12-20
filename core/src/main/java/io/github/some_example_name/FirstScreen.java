@@ -1233,7 +1233,8 @@ public class FirstScreen implements Screen {
         float panelWidth = 167f * scale;
         float panelHeight = 20f * scale;
         float panelX = (screenWidth - panelWidth) / 2f;
-        float panelY = 18f * scale;
+        // Keep the panel close to the bottom edge while leaving a small safety margin.
+        float panelY = 4f * scale;
 
         batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
                 0f, 0f, screenWidth, screenHeight));
