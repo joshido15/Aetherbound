@@ -1352,15 +1352,15 @@ public class FirstScreen implements Screen {
         if (foregroundObjects != null) foregroundObjects.setVisible(foregroundWasVisible);
         if (interactableObjects != null) interactableObjects.setVisible(interactablesWereVisible);
 
-        // Draw the player's current directional character frame at the minimap center.
+        // Draw a close-up, front-facing crop of the player's face at the minimap center.
         batch.setProjectionMatrix(minimapCamera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
-        batch.draw(player.getCurrentFrame(),
-                player.getX() - 24f,
-                player.getY() - 32f,
-                48f,
-                64f);
+        batch.draw(player.getMinimapFaceFrame(),
+                player.getX() - 14f,
+                player.getY() - 14f,
+                28f,
+                28f);
         batch.end();
         minimapFrameBuffer.end();
 
