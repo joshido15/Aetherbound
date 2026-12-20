@@ -407,10 +407,10 @@ public class FirstScreen implements Screen {
         manaBarTexture = new Texture(Gdx.files.internal("ui/hud/Mana Bar.png"));
         staminaBarTexture = new Texture(Gdx.files.internal("ui/hud/Stamina Bar.png"));
         inventoryPanelTexture = new Texture(Gdx.files.internal("ui/Game UI/Action_panel.png"));
-        // Source rectangle is specified from the PNG's top-left corner: (12, 44) to (177, 64).
+        // Source rectangle is specified from the PNG's top-left corner: (12, 44) to (179, 63).
         // TextureRegion uses a bottom-left Y origin, so convert the source Y coordinate.
         inventorySlotPanelRegion = new TextureRegion(
-                inventoryPanelTexture, 12, inventoryPanelTexture.getHeight() - 44 - 21, 166, 21);
+                inventoryPanelTexture, 12, inventoryPanelTexture.getHeight() - 44 - 19, 167, 19);
         pauseBoardTexture = new Texture(Gdx.files.internal("ui/pause/Pause_Menu-Pause.png"));
         String[] pauseButtonFiles = {
                 "resume", "settings", "inventory", "equipment", "shop", "craft", "quit"
@@ -1230,8 +1230,8 @@ public class FirstScreen implements Screen {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
         float scale = 2f * (screenHeight / VIEW_HEIGHT);
-        float panelWidth = 166f * scale;
-        float panelHeight = 21f * scale;
+        float panelWidth = 167f * scale;
+        float panelHeight = 19f * scale;
         float panelX = (screenWidth - panelWidth) / 2f;
         float panelY = 18f * scale;
 
