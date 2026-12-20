@@ -103,14 +103,16 @@ public class FirstScreen implements Screen {
     private static final float SLIME_SPAWN_MAX_DISTANCE = 230f;
     // Keep newly spawned enemies inside the camera's nearby play area so
     // they are visible instead of producing sounds from far across the map.
-    private static final float MAP_ENEMY_MIN_PLAYER_DISTANCE = 105f;
-    private static final float MAP_ENEMY_MAX_PLAYER_DISTANCE = 190f;
+    // Enemies appear just beyond the camera boundary, then walk into view.
+    private static final float MAP_ENEMY_OFFSCREEN_MARGIN = 55f;
+    private static final float MAP_ENEMY_MAX_SPAWN_DISTANCE = 620f;
     private static final float MAP_ANIMAL_MIN_PLAYER_DISTANCE = 180f;
     private static final float SLIME_MIN_SEPARATION = 64f;
 
     private boolean showCollision = false;
     private boolean showTreeOpacityDebug = false;
     private boolean showWorldCoordinates = false;
+    private boolean showControlGuide = false;
     // F6 cycles: 0 = localized cutout, 1 = whole-object fade, 2 = transparency off.
     // Start with whole-object fade enabled by default.
     private int transparencyMode = 1;
@@ -588,6 +590,11 @@ public class FirstScreen implements Screen {
         InputAdapter targetingInput = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.H && !paused && !ultimateTargeting) {
+                    showControlGuide = !showControlGuide;
+                    return true;
+                }
+
                 if (keycode == com.badlogic.gdx.Input.Keys.F4 && !paused && !ultimateTargeting) {
                     showWorldCoordinates = !showWorldCoordinates;
                     Gdx.app.log("World Coordinates", showWorldCoordinates ? "ON" : "OFF");
@@ -1036,6 +1043,7 @@ public class FirstScreen implements Screen {
         renderMiniMap();
         renderUltimateOverlay();
         renderWorldCoordinateOverlay();
+        renderControlGuide();
 
         if (paused) {
             renderPauseMenu(delta);
@@ -2004,19 +2012,121 @@ public class FirstScreen implements Screen {
                 + " at (" + x + ", " + y + ")");
     }
 
-    // Automatic enemies are distributed across valid land cells on the map,
-    // rather than being restricted to a small radius around the player.
+    // Spawn on valid land just beyond the camera's visible rectangle. The
+    // player therefore never sees an enemy materialize; it can walk into view.
     private boolean spawnRandomEnemyOnMap() {
         Vector2 spawnPosition = findRandomMapSpawnPosition(
-                MAP_ENEMY_MIN_PLAYER_DISTANCE,
-                MAP_ENEMY_MAX_PLAYER_DISTANCE,
-                SLIME_MIN_SEPARATION,
-                true,
-                true);
+                0f, 0f, SLIME_MIN_SEPARATION, true, true);
+        if (spawnPosition != null) {
+            float dx = Math.abs(spawnPosition.x - camera.position.x);
+            float dy = Math.abs(spawnPosition.y - camera.position.y);
+            float halfViewWidth = camera.viewportWidth * camera.zoom * 0.5f;
+            float halfViewHeight = camera.viewportHeight * camera.zoom * 0.5f;
+            boolean insideCameraMargin =
+                    dx <= halfViewWidth + MAP_ENEMY_OFFSCREEN_MARGIN
+                    && dy <= halfViewHeight + MAP_ENEMY_OFFSCREEN_MARGIN;
+            float distanceSquared = dx * dx + dy * dy;
+            if (insideCameraMargin
+                    || distanceSquared > MAP_ENEMY_MAX_SPAWN_DISTANCE
+                            * MAP_ENEMY_MAX_SPAWN_DISTANCE) {
+                spawnPosition = null;
+            }
+        }
+        if (spawnPosition == null) {
+            // Retry with a camera-relative candidate filter so spawns remain
+            // outside the view while staying close enough to approach naturally.
+            spawnPosition = findRandomOffscreenEnemyPosition();
+        }
+        if (spawnPosition == null) return false;
         if (spawnPosition == null) return false;
 
         spawnSlimeAt(spawnPosition.x, spawnPosition.y);
         return true;
+    }
+
+    private Vector2 findRandomOffscreenEnemyPosition() {
+        MapLayer baseLayer = map.getLayers().get("BaseLand");
+        if (!(baseLayer instanceof TiledMapTileLayer)) return null;
+        TiledMapTileLayer land = (TiledMapTileLayer) baseLayer;
+        float halfViewWidth = camera.viewportWidth * camera.zoom * 0.5f;
+        float halfViewHeight = camera.viewportHeight * camera.zoom * 0.5f;
+
+        for (int attempt = 0; attempt < MAP_SPAWN_ATTEMPTS; attempt++) {
+            int cellX = MathUtils.random(0, land.getWidth() - 1);
+            int cellY = MathUtils.random(0, land.getHeight() - 1);
+            TiledMapTileLayer.Cell cell = land.getCell(cellX, cellY);
+            if (cell == null || cell.getTile() == null) continue;
+
+            float x = cellX * land.getTileWidth() + land.getRenderOffsetX()
+                    + land.getTileWidth() * 0.5f;
+            float y = cellY * land.getTileHeight() - land.getRenderOffsetY()
+                    + land.getTileHeight() * 0.5f;
+            float dx = x - camera.position.x;
+            float dy = y - camera.position.y;
+            float distanceSquared = dx * dx + dy * dy;
+            boolean outsideView =
+                    Math.abs(dx) > halfViewWidth + MAP_ENEMY_OFFSCREEN_MARGIN
+                    || Math.abs(dy) > halfViewHeight + MAP_ENEMY_OFFSCREEN_MARGIN;
+            if (!outsideView
+                    || distanceSquared > MAP_ENEMY_MAX_SPAWN_DISTANCE
+                            * MAP_ENEMY_MAX_SPAWN_DISTANCE
+                    || !mapCollision.canMoveSlimeTo(x, y)
+                    || isTooCloseToExistingSlime(x, y)
+                    || isTooCloseToExistingAnimal(x, y, SLIME_MIN_SEPARATION)) {
+                continue;
+            }
+            return new Vector2(x, y);
+        }
+        return null;
+    }
+
+    private void renderControlGuide() {
+        if (!showControlGuide || paused || ultimateTargeting) return;
+
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        float scale = Math.max(0.8f, screenHeight / VIEW_HEIGHT);
+        float panelWidth = 270f * scale;
+        float panelHeight = 218f * scale;
+        float x = screenWidth - panelWidth - 18f * scale;
+        float y = screenHeight - panelHeight - 18f * scale;
+
+        debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        debugRenderer.setColor(0.035f, 0.045f, 0.055f, 0.90f);
+        debugRenderer.rect(x, y, panelWidth, panelHeight);
+        debugRenderer.end();
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        batch.begin();
+        pauseFont.getData().setScale(scale * 0.82f);
+        pauseFont.setColor(0.95f, 0.82f, 0.48f, 1f);
+        pauseFont.draw(batch, "PLAYER CONTROLS", x + 14f * scale,
+                y + panelHeight - 20f * scale);
+        pauseFont.setColor(Color.WHITE);
+        String[] guide = {
+                "W A S D    Move",
+                "Left Click / J    Attack",
+                "E    Firebolt",
+                "Q + Mouse Click    Fire Ultimate",
+                "Space    Jump",
+                "Shift / Right Click    Dash",
+                "Mouse Wheel    Zoom",
+                "Esc    Pause",
+                "H    Hide this guide"
+        };
+        float lineY = y + panelHeight - 46f * scale;
+        for (String line : guide) {
+            pauseFont.draw(batch, line, x + 14f * scale, lineY);
+            lineY -= 18f * scale;
+        }
+        pauseFont.getData().setScale(1f);
+        pauseFont.setColor(Color.WHITE);
+        batch.end();
     }
 
     private boolean isTooCloseToExistingSlime(float x, float y) {
