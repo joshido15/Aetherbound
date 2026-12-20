@@ -2079,10 +2079,26 @@ public class FirstScreen implements Screen {
     }
 
     private void renderControlGuide() {
-        if (!showControlGuide || paused || ultimateTargeting) return;
+        if (paused || ultimateTargeting) return;
 
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
+
+        // Keep a small reminder visible while the full control guide is hidden.
+        if (!showControlGuide) {
+            float hintScale = Math.max(0.8f, screenHeight / VIEW_HEIGHT);
+            batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                    0f, 0f, screenWidth, screenHeight));
+            batch.begin();
+            pauseFont.getData().setScale(hintScale * 0.82f);
+            pauseFont.setColor(0.95f, 0.82f, 0.48f, 1f);
+            pauseFont.draw(batch, "Press H to show controls",
+                    screenWidth - 220f * hintScale, 28f * hintScale);
+            pauseFont.getData().setScale(1f);
+            pauseFont.setColor(Color.WHITE);
+            batch.end();
+            return;
+        }
         float scale = Math.max(0.8f, screenHeight / VIEW_HEIGHT);
         float panelWidth = 270f * scale;
         float panelHeight = 218f * scale;
