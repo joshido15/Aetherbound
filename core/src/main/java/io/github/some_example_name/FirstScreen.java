@@ -432,7 +432,10 @@ public class FirstScreen implements Screen {
         }
 
         RenderItem(float y, FarmAnimal animal) {
-            this.y = y - 32f;
+            // The caller already supplies the animal's feet position.
+            // Do not subtract another fixed 32px: that made animals sort
+            // in front of nearby map objects even when standing behind them.
+            this.y = y;
             this.slime = null;
             this.animal = animal;
             this.player = false;
