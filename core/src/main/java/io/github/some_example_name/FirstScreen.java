@@ -1285,7 +1285,7 @@ public class FirstScreen implements Screen {
         float firstSlotX = panelX + (17f - 12f + 1f) * scale;
         float firstSlotY = panelY + (20f - (49f - 44f) - 13f) * scale;
         float slotSize = 13f * scale;
-        pauseFont.getData().setScale(Math.max(0.65f, scale * 0.72f));
+        pauseFont.getData().setScale(Math.max(0.5f, scale * 0.55f));
         for (int i = 0; i < inventoryItems.size() && i < MAX_INVENTORY_SLOTS; i++) {
             InventoryStack stack = inventoryItems.get(i);
             float slotX = firstSlotX + i * 15f * scale;
