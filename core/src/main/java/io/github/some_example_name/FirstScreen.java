@@ -98,8 +98,11 @@ public class FirstScreen implements Screen {
     private static final float SLIME_SPAWN_INTERVAL = 6f;
     private static final int MAX_ALIVE_SLIMES = 8;
     private static final int SLIME_SPAWN_ATTEMPTS = 24;
+    private static final int MAP_SPAWN_ATTEMPTS = 1600;
     private static final float SLIME_SPAWN_MIN_DISTANCE = 150f;
     private static final float SLIME_SPAWN_MAX_DISTANCE = 230f;
+    private static final float MAP_ENEMY_MIN_PLAYER_DISTANCE = 280f;
+    private static final float MAP_ANIMAL_MIN_PLAYER_DISTANCE = 180f;
     private static final float SLIME_MIN_SEPARATION = 64f;
 
     private boolean showCollision = false;
@@ -250,7 +253,7 @@ public class FirstScreen implements Screen {
     private final List<SlimeEnemy> slimes = new ArrayList<>();
     private final List<FarmAnimal> farmAnimals = new ArrayList<>();
     private float slimeSpawnTimer;
-    private boolean autoEnemySpawning = false;
+    private boolean autoEnemySpawning = true;
     private float respawnTimer;
 
     // Targeting and cinematic state for the Q-key ultimate.
@@ -1680,39 +1683,97 @@ public class FirstScreen implements Screen {
                 "Animals/Turkey_animation_with_shadow.png"
         };
 
+        // Place the initial animal population at separate random land positions
+        // across the complete Tiled map instead of clustering around the player.
         for (int i = 0; i < animalNames.length; i++) {
-            boolean spawned = false;
-            for (int attempt = 0; attempt < 60; attempt++) {
-                float angle = MathUtils.random(0f, MathUtils.PI2);
-                float distance = MathUtils.random(115f, 285f);
-                float spawnX = player.getX() + MathUtils.cos(angle) * distance;
-                float spawnY = player.getY() + MathUtils.sin(angle) * distance;
+            Vector2 spawnPosition = findRandomMapSpawnPosition(
+                    MAP_ANIMAL_MIN_PLAYER_DISTANCE, 52f, false, true);
 
-                if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) continue;
+            if (spawnPosition == null) {
+                Gdx.app.log("Farm Animals",
+                        "Could not find a clear map position for " + animalNames[i]);
+                continue;
+            }
 
-                boolean tooClose = false;
-                for (FarmAnimal existing : farmAnimals) {
-                    float dx = existing.getX() - spawnX;
-                    float dy = existing.getY() - spawnY;
-                    if (dx * dx + dy * dy < 52f * 52f) {
+            farmAnimals.add(new FarmAnimal(
+                    animalNames[i], animalFiles[i],
+                    spawnPosition.x, spawnPosition.y, mapCollision));
+            Gdx.app.log("Farm Animals", "Spawned " + animalNames[i]
+                    + " at (" + spawnPosition.x + ", " + spawnPosition.y + ")");
+        }
+    }
+
+    // Sample occupied BaseLand cells so spawns stay inside the actual map
+    // footprint, then reject collision and actor-overlap positions.
+    private Vector2 findRandomMapSpawnPosition(
+            float minimumPlayerDistance,
+            float minimumActorSeparation,
+            boolean checkEnemies,
+            boolean checkAnimals) {
+
+        MapLayer baseLayer = map.getLayers().get("BaseLand");
+        if (!(baseLayer instanceof TiledMapTileLayer)) {
+            Gdx.app.error("Map Spawning", "BaseLand tile layer was not found.");
+            return null;
+        }
+
+        TiledMapTileLayer land = (TiledMapTileLayer) baseLayer;
+        float minimumPlayerDistanceSquared =
+                minimumPlayerDistance * minimumPlayerDistance;
+        float minimumActorSeparationSquared =
+                minimumActorSeparation * minimumActorSeparation;
+
+        for (int attempt = 0; attempt < MAP_SPAWN_ATTEMPTS; attempt++) {
+            int cellX = MathUtils.random(0, land.getWidth() - 1);
+            int cellY = MathUtils.random(0, land.getHeight() - 1);
+            TiledMapTileLayer.Cell cell = land.getCell(cellX, cellY);
+            if (cell == null || cell.getTile() == null) continue;
+
+            float spawnX = cellX * land.getTileWidth()
+                    + land.getRenderOffsetX() + land.getTileWidth() * 0.5f
+                    + MathUtils.random(-land.getTileWidth() * 0.2f,
+                            land.getTileWidth() * 0.2f);
+            float spawnY = cellY * land.getTileHeight()
+                    - land.getRenderOffsetY() + land.getTileHeight() * 0.5f
+                    + MathUtils.random(-land.getTileHeight() * 0.2f,
+                            land.getTileHeight() * 0.2f);
+
+            float playerDx = spawnX - player.getX();
+            float playerDy = spawnY - player.getY();
+            if (playerDx * playerDx + playerDy * playerDy
+                    < minimumPlayerDistanceSquared) {
+                continue;
+            }
+
+            if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) continue;
+
+            boolean tooClose = false;
+            if (checkEnemies) {
+                for (SlimeEnemy enemy : slimes) {
+                    float dx = enemy.getX() - spawnX;
+                    float dy = enemy.getY() - spawnY;
+                    if (dx * dx + dy * dy < minimumActorSeparationSquared) {
                         tooClose = true;
                         break;
                     }
                 }
-                if (tooClose) continue;
-
-                farmAnimals.add(new FarmAnimal(
-                        animalNames[i], animalFiles[i],
-                        spawnX, spawnY, mapCollision));
-                spawned = true;
-                break;
             }
 
-            if (!spawned) {
-                Gdx.app.log("Farm Animals",
-                        "Could not find a clear spawn position for " + animalNames[i]);
+            if (!tooClose && checkAnimals) {
+                for (FarmAnimal animal : farmAnimals) {
+                    float dx = animal.getX() - spawnX;
+                    float dy = animal.getY() - spawnY;
+                    if (dx * dx + dy * dy < minimumActorSeparationSquared) {
+                        tooClose = true;
+                        break;
+                    }
+                }
             }
+
+            if (!tooClose) return new Vector2(spawnX, spawnY);
         }
+
+        return null;
     }
 
     private void updateFarmAnimals(float delta) {
@@ -1730,10 +1791,10 @@ public class FirstScreen implements Screen {
             if (slimeSpawnTimer >= SLIME_SPAWN_INTERVAL
                     && countLivingSlimes() < MAX_ALIVE_SLIMES) {
 
-                if (spawnSlimeNearPlayer()) {
+                if (spawnRandomEnemyOnMap()) {
                     slimeSpawnTimer = 0f;
                 } else {
-                    // Retry soon if all attempted locations were blocked.
+                    // Retry soon if sampled map locations were blocked or occupied.
                     slimeSpawnTimer = SLIME_SPAWN_INTERVAL - 2f;
                 }
             }
@@ -1892,9 +1953,8 @@ public class FirstScreen implements Screen {
     }
 
     private void spawnSlimeAt(float x, float y) {
-
-        // Automatic spawns continue to choose randomly from the three slime variants.
-        spawnEnemyAt(x, y, MathUtils.random(2));
+        // Randomly select among Slime, Orc, and Plant variants.
+        spawnEnemyAt(x, y, MathUtils.random(8));
     }
 
     // Beta-test keyboard spawners: 1-3 Slimes, 4-6 Orcs, 7-9 Plants.
@@ -1935,36 +1995,18 @@ public class FirstScreen implements Screen {
                 + " at (" + x + ", " + y + ")");
     }
 
-    // Spawn around the player's current area, but not directly beside them.
-    // Candidate points are checked against map collision and existing slimes.
-    private boolean spawnSlimeNearPlayer() {
+    // Automatic enemies are distributed across valid land cells on the map,
+    // rather than being restricted to a small radius around the player.
+    private boolean spawnRandomEnemyOnMap() {
+        Vector2 spawnPosition = findRandomMapSpawnPosition(
+                MAP_ENEMY_MIN_PLAYER_DISTANCE,
+                SLIME_MIN_SEPARATION,
+                true,
+                true);
+        if (spawnPosition == null) return false;
 
-        for (int attempt = 0; attempt < SLIME_SPAWN_ATTEMPTS; attempt++) {
-
-            float angle = MathUtils.random(0f, MathUtils.PI2);
-            float distance = MathUtils.random(
-                    SLIME_SPAWN_MIN_DISTANCE,
-                    SLIME_SPAWN_MAX_DISTANCE);
-
-            float spawnX = player.getX()
-                    + (float) Math.cos(angle) * distance;
-
-            float spawnY = player.getY()
-                    + (float) Math.sin(angle) * distance;
-
-            if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) {
-                continue;
-            }
-
-            if (isTooCloseToExistingSlime(spawnX, spawnY)) {
-                continue;
-            }
-
-            spawnSlimeAt(spawnX, spawnY);
-            return true;
-        }
-
-        return false;
+        spawnSlimeAt(spawnPosition.x, spawnPosition.y);
+        return true;
     }
 
     private boolean isTooCloseToExistingSlime(float x, float y) {
