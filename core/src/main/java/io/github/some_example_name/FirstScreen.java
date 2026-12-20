@@ -157,6 +157,8 @@ public class FirstScreen implements Screen {
     private Texture hpBarTexture;
     private Texture manaBarTexture;
     private Texture staminaBarTexture;
+    private Texture inventoryPanelTexture;
+    private TextureRegion inventorySlotPanelRegion;
     private Texture pauseBoardTexture;
     private final Texture[] pauseButtonTextures = new Texture[7];
     private BitmapFont pauseFont;
@@ -404,6 +406,11 @@ public class FirstScreen implements Screen {
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
         manaBarTexture = new Texture(Gdx.files.internal("ui/hud/Mana Bar.png"));
         staminaBarTexture = new Texture(Gdx.files.internal("ui/hud/Stamina Bar.png"));
+        inventoryPanelTexture = new Texture(Gdx.files.internal("ui/Game UI/Action_panel.png"));
+        // Source rectangle is specified from the PNG's top-left corner: (12, 44) to (177, 64).
+        // TextureRegion uses a bottom-left Y origin, so convert the source Y coordinate.
+        inventorySlotPanelRegion = new TextureRegion(
+                inventoryPanelTexture, 12, inventoryPanelTexture.getHeight() - 44 - 21, 166, 21);
         pauseBoardTexture = new Texture(Gdx.files.internal("ui/pause/Pause_Menu-Pause.png"));
         String[] pauseButtonFiles = {
                 "resume", "settings", "inventory", "equipment", "shop", "craft", "quit"
@@ -971,6 +978,7 @@ public class FirstScreen implements Screen {
         }
 
         renderStatusHud();
+        renderInventorySlotPanel();
         renderUltimateOverlay();
         renderWorldCoordinateOverlay();
 
@@ -1214,6 +1222,24 @@ public class FirstScreen implements Screen {
                     screenHeight - top - 18f * scale - 2f * scale,
                     staminaPixels * scale, 2f * scale);
         }
+        batch.end();
+    }
+
+    // Draw only the inventory slot strip from Action_panel.png, centered near the bottom.
+    private void renderInventorySlotPanel() {
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        float scale = 2f * (screenHeight / VIEW_HEIGHT);
+        float panelWidth = 166f * scale;
+        float panelHeight = 21f * scale;
+        float panelX = (screenWidth - panelWidth) / 2f;
+        float panelY = 18f * scale;
+
+        batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        batch.begin();
+        batch.setColor(Color.WHITE);
+        batch.draw(inventorySlotPanelRegion, panelX, panelY, panelWidth, panelHeight);
         batch.end();
     }
 
@@ -3232,6 +3258,7 @@ public class FirstScreen implements Screen {
         if (hpBarTexture != null) hpBarTexture.dispose();
         if (manaBarTexture != null) manaBarTexture.dispose();
         if (staminaBarTexture != null) staminaBarTexture.dispose();
+        if (inventoryPanelTexture != null) inventoryPanelTexture.dispose();
 
         slimeWasAttacking.clear();
         slimeMoveSoundTimers.clear();
