@@ -1246,7 +1246,7 @@ public class FirstScreen implements Screen {
         // Shift the icon down by 2 source pixels to align it visually in the slot.
         if (collectedLogs > 0 && treeLogTexture != null) {
             float firstSlotX = panelX + (17f - 12f) * scale;
-            float firstSlotY = panelY + (49f - 44f - 10f) * scale;
+            float firstSlotY = panelY + (49f - 44f - 16f) * scale;
             float firstSlotSize = 13f * scale;
             batch.draw(treeLogTexture,
                     firstSlotX, firstSlotY,
