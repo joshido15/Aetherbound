@@ -31,6 +31,8 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
@@ -179,6 +181,9 @@ public class FirstScreen implements Screen {
 
     private OrthographicCamera camera;
     private OrthographicCamera minimapCamera;
+    private FrameBuffer minimapFrameBuffer;
+    private ShaderProgram minimapMaskShader;
+    private TextureRegion minimapFrameRegion;
     private Viewport viewport;
 
     // Wider world dimensions show a much larger area (zoomed farther out).
@@ -1269,70 +1274,129 @@ public class FirstScreen implements Screen {
         batch.end();
     }
 
-    // Draw a compact, player-centered map in the top-right corner.
+    // Draw a circular, player-centered minimap with a pixel-stepped edge and soft shadow.
     private void renderMiniMap() {
         if (player == null || mapRenderer == null || viewport == null) return;
 
+        final int bufferSize = 256;
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
         float uiScale = screenHeight / VIEW_HEIGHT;
-        int mapWidth = Math.round(190f * uiScale);
-        int mapHeight = Math.round(126f * uiScale);
-        int margin = Math.round(12f * uiScale);
-        int mapX = Math.max(0, Gdx.graphics.getWidth() - mapWidth - margin);
-        int mapY = Math.max(0, Gdx.graphics.getHeight() - mapHeight - margin);
+        float diameter = 174f * uiScale;
+        float margin = 14f * uiScale;
+        float mapX = screenWidth - diameter - margin;
+        float mapY = screenHeight - diameter - margin;
 
         if (minimapCamera == null) {
             minimapCamera = new OrthographicCamera(
-                    MINIMAP_WORLD_WIDTH, MINIMAP_WORLD_HEIGHT);
+                    MINIMAP_WORLD_WIDTH, MINIMAP_WORLD_WIDTH);
+        }
+        if (minimapFrameBuffer == null) {
+            minimapFrameBuffer = new FrameBuffer(
+                    Pixmap.Format.RGBA8888, bufferSize, bufferSize, false);
+            minimapFrameRegion = new TextureRegion(
+                    minimapFrameBuffer.getColorBufferTexture());
+            minimapFrameRegion.flip(false, true);
+
+            String vertexShader =
+                    "attribute vec4 a_position;\\n"
+                    + "attribute vec4 a_color;\\n"
+                    + "attribute vec2 a_texCoord0;\\n"
+                    + "uniform mat4 u_projTrans;\\n"
+                    + "varying vec4 v_color;\\n"
+                    + "varying vec2 v_texCoords;\\n"
+                    + "void main(){ v_color=a_color; v_texCoords=a_texCoord0; "
+                    + "gl_Position=u_projTrans*a_position; }";
+            String fragmentShader =
+                    "#ifdef GL_ES\\nprecision mediump float;\\n#endif\\n"
+                    + "uniform sampler2D u_texture;\\n"
+                    + "varying vec4 v_color;\\n"
+                    + "varying vec2 v_texCoords;\\n"
+                    + "void main(){ vec2 p=v_texCoords-vec2(0.5); "
+                    + "vec2 stepped=floor(p*48.0)/48.0; "
+                    + "if(dot(stepped,stepped)>0.25) discard; "
+                    + "gl_FragColor=texture2D(u_texture,v_texCoords)*v_color; }";
+            minimapMaskShader = new ShaderProgram(vertexShader, fragmentShader);
+            if (!minimapMaskShader.isCompiled()) {
+                Gdx.app.error("Minimap", "Circular mask shader failed: "
+                        + minimapMaskShader.getLog());
+                minimapMaskShader.dispose();
+                minimapMaskShader = null;
+            }
         }
 
+        minimapCamera.viewportWidth = MINIMAP_WORLD_WIDTH;
+        minimapCamera.viewportHeight = MINIMAP_WORLD_WIDTH;
         minimapCamera.position.set(player.getX(), player.getY(), 0f);
         minimapCamera.update();
 
-        // Render terrain first, then temporarily reveal the object layers for
-        // the minimap. They stay hidden in the normal map pass because the main
-        // game draws them separately for depth sorting.
-        Gdx.gl.glViewport(mapX, mapY, mapWidth, mapHeight);
+        // Render the map into a square texture so the shader can clip it to a circle.
+        minimapFrameBuffer.begin();
+        Gdx.gl.glViewport(0, 0, bufferSize, bufferSize);
+        Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
+        Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT);
         mapRenderer.setView(minimapCamera);
         mapRenderer.render();
 
         MapLayer backgroundObjects = map.getLayers().get("Background_Objects");
         MapLayer foregroundObjects = map.getLayers().get("Foreground_Objects");
         MapLayer interactableObjects = map.getLayers().get("Interactable_Objects");
-
         boolean backgroundWasVisible = backgroundObjects != null && backgroundObjects.isVisible();
         boolean foregroundWasVisible = foregroundObjects != null && foregroundObjects.isVisible();
         boolean interactablesWereVisible = interactableObjects != null && interactableObjects.isVisible();
-
         if (backgroundObjects != null) backgroundObjects.setVisible(true);
         if (foregroundObjects != null) foregroundObjects.setVisible(true);
         if (interactableObjects != null) interactableObjects.setVisible(true);
-
         mapRenderer.render();
-
         if (backgroundObjects != null) backgroundObjects.setVisible(backgroundWasVisible);
         if (foregroundObjects != null) foregroundObjects.setVisible(foregroundWasVisible);
         if (interactableObjects != null) interactableObjects.setVisible(interactablesWereVisible);
 
-        // Player marker: a bright dot at the center of the minimap.
         debugRenderer.setProjectionMatrix(minimapCamera.combined);
         debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
         debugRenderer.setColor(1f, 0.2f, 0.16f, 1f);
         debugRenderer.circle(player.getX(), player.getY(), 4f, 16);
         debugRenderer.end();
+        minimapFrameBuffer.end();
 
-        // Restore the main game viewport and map camera before drawing the HUD.
+        // Restore the main viewport before drawing the HUD overlay.
         viewport.apply();
         camera.update();
         mapRenderer.setView(camera);
 
-        // Thin border around the minimap, drawn in screen coordinates.
-        debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
-                0f, 0f, screenWidth, screenHeight));
+        Matrix4 screenProjection = new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight);
+
+        // Low-opacity, pixel-art style drop shadow behind the circular map.
+        debugRenderer.setProjectionMatrix(screenProjection);
+        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        debugRenderer.setColor(0f, 0f, 0f, 0.24f);
+        debugRenderer.circle(
+                mapX + diameter * 0.5f + 3f * uiScale,
+                mapY + diameter * 0.5f - 4f * uiScale,
+                diameter * 0.51f, 32);
+        debugRenderer.setColor(0.04f, 0.06f, 0.07f, 0.58f);
+        debugRenderer.circle(
+                mapX + diameter * 0.5f,
+                mapY + diameter * 0.5f,
+                diameter * 0.505f, 32);
+        debugRenderer.end();
+
+        batch.setProjectionMatrix(screenProjection);
+        batch.setColor(Color.WHITE);
+        if (minimapMaskShader != null) batch.setShader(minimapMaskShader);
+        batch.begin();
+        batch.draw(minimapFrameRegion, mapX, mapY, diameter, diameter);
+        batch.end();
+        batch.setShader(null);
+
+        // A subtle stepped outer ring keeps the pixel-art silhouette readable.
         debugRenderer.begin(ShapeRenderer.ShapeType.Line);
-        debugRenderer.setColor(0.12f, 0.10f, 0.08f, 1f);
-        debugRenderer.rect(mapX, mapY, mapWidth, mapHeight);
+        debugRenderer.setColor(0.08f, 0.07f, 0.06f, 0.82f);
+        debugRenderer.circle(
+                mapX + diameter * 0.5f,
+                mapY + diameter * 0.5f,
+                diameter * 0.505f, 32);
         debugRenderer.end();
     }
 
@@ -3432,6 +3496,9 @@ public class FirstScreen implements Screen {
 
         if (batch != null)
             batch.dispose();
+
+        if (minimapFrameBuffer != null) minimapFrameBuffer.dispose();
+        if (minimapMaskShader != null) minimapMaskShader.dispose();
 
         if (debugRenderer != null)
             debugRenderer.dispose();
