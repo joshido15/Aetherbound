@@ -1283,7 +1283,7 @@ public class FirstScreen implements Screen {
         // Center each 13x13 item icon inside its 15x15 slot cell.
         // The one-source-pixel inset corrects the previous bottom-left alignment.
         float firstSlotX = panelX + (17f - 12f + 1f) * scale;
-        float firstSlotY = panelY + (20f - (49f - 44f) - 13f + 1f) * scale;
+        float firstSlotY = panelY + (20f - (49f - 44f) - 13f) * scale;
         float slotSize = 13f * scale;
         pauseFont.getData().setScale(Math.max(0.65f, scale * 0.72f));
         for (int i = 0; i < inventoryItems.size() && i < MAX_INVENTORY_SLOTS; i++) {
