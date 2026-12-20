@@ -2038,7 +2038,6 @@ public class FirstScreen implements Screen {
             spawnPosition = findRandomOffscreenEnemyPosition();
         }
         if (spawnPosition == null) return false;
-        if (spawnPosition == null) return false;
 
         spawnSlimeAt(spawnPosition.x, spawnPosition.y);
         return true;
@@ -2071,8 +2070,7 @@ public class FirstScreen implements Screen {
                     || distanceSquared > MAP_ENEMY_MAX_SPAWN_DISTANCE
                             * MAP_ENEMY_MAX_SPAWN_DISTANCE
                     || !mapCollision.canMoveSlimeTo(x, y)
-                    || isTooCloseToExistingSlime(x, y)
-                    || isTooCloseToExistingAnimal(x, y, SLIME_MIN_SEPARATION)) {
+                    || isTooCloseToExistingSlime(x, y)) {
                 continue;
             }
             return new Vector2(x, y);
