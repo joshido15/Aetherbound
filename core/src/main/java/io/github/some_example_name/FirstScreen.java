@@ -1370,7 +1370,7 @@ public class FirstScreen implements Screen {
         // Low-opacity, pixel-art style drop shadow behind the circular map.
         debugRenderer.setProjectionMatrix(screenProjection);
         debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        debugRenderer.setColor(0f, 0f, 0f, 0.12f);
+        debugRenderer.setColor(0f, 0f, 0f, 0.096f);
         debugRenderer.circle(
                 mapX + diameter * 0.5f + 3f * uiScale,
                 mapY + diameter * 0.5f - 4f * uiScale,
