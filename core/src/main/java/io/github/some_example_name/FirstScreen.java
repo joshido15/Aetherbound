@@ -181,9 +181,9 @@ public class FirstScreen implements Screen {
     private OrthographicCamera minimapCamera;
     private Viewport viewport;
 
-    // Larger world dimensions show a wider area (zoomed farther out).
-    private static final float MINIMAP_WORLD_WIDTH = 480f;
-    private static final float MINIMAP_WORLD_HEIGHT = 320f;
+    // Wider world dimensions show a much larger area (zoomed farther out).
+    private static final float MINIMAP_WORLD_WIDTH = 960f;
+    private static final float MINIMAP_WORLD_HEIGHT = 640f;
 
     private TiledMap map;
     private OrthogonalTiledMapRenderer mapRenderer;
