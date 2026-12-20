@@ -197,6 +197,8 @@ public class FirstScreen implements Screen {
     private Texture fa2193DropTexture;
     private int lastTreeChopAttackSequence = -1;
     private int collectedLogs;
+    private static final int MAX_INVENTORY_SLOTS = 10;
+    private final List<Texture> inventoryItems = new ArrayList<>();
 
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
@@ -1242,15 +1244,14 @@ public class FirstScreen implements Screen {
         batch.setColor(Color.WHITE);
         batch.draw(inventorySlotPanelRegion, panelX, panelY, panelWidth, panelHeight);
 
-        // First inventory slot: source coordinates (17, 49) to (30, 62).
-        // Shift the icon down by 2 source pixels to align it visually in the slot.
-        if (collectedLogs > 0 && treeLogTexture != null) {
-            float firstSlotX = panelX + (17f - 12f) * scale;
-            float firstSlotY = panelY + (20f - (49f - 44f) - 13f) * scale;
-            float firstSlotSize = 13f * scale;
-            batch.draw(treeLogTexture,
-                    firstSlotX, firstSlotY,
-                    firstSlotSize, firstSlotSize);
+        // Ten inventory slots: each slot is 13x13 source pixels, spaced 2 pixels apart.
+        // Slot 1 begins at source X=17; each following slot begins 15 pixels later.
+        float firstSlotX = panelX + (17f - 12f) * scale;
+        float firstSlotY = panelY + (20f - (49f - 44f) - 13f) * scale;
+        float slotSize = 13f * scale;
+        for (int i = 0; i < inventoryItems.size() && i < MAX_INVENTORY_SLOTS; i++) {
+            float slotX = firstSlotX + i * 15f * scale;
+            batch.draw(inventoryItems.get(i), slotX, firstSlotY, slotSize, slotSize);
         }
         batch.end();
     }
@@ -2212,8 +2213,16 @@ public class FirstScreen implements Screen {
             float distanceSquared = dx * dx + dy * dy;
 
             if (distanceSquared <= pickupRadiusSquared) {
+                // Keep the drop in the world when all ten inventory slots are occupied.
+                if (inventoryItems.size() >= MAX_INVENTORY_SLOTS) {
+                    continue;
+                }
+
                 iterator.remove();
-                collectedLogs++;
+                inventoryItems.add(drop.texture);
+                if (drop.texture == treeLogTexture) {
+                    collectedLogs++;
+                }
                 pickedUp++;
                 continue;
             }
@@ -2236,7 +2245,8 @@ public class FirstScreen implements Screen {
 
         if (pickedUp > 0) {
             Gdx.app.log("Inventory", "Automatically collected " + pickedUp
-                    + " log(s). Total logs: " + collectedLogs);
+                    + " item(s). Inventory slots used: " + inventoryItems.size()
+                    + "/" + MAX_INVENTORY_SLOTS + ". Total logs: " + collectedLogs);
         }
     }
 
