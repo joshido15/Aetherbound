@@ -1367,6 +1367,11 @@ public class FirstScreen implements Screen {
         Matrix4 screenProjection = new Matrix4().setToOrtho2D(
                 0f, 0f, screenWidth, screenHeight);
 
+        // Enable alpha blending so the minimap shadows render with their actual opacity.
+        boolean blendingWasEnabled = Gdx.gl.glIsEnabled(GL20.GL_BLEND);
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
         // Low-opacity, pixel-art style drop shadow behind the circular map.
         debugRenderer.setProjectionMatrix(screenProjection);
         debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -1381,6 +1386,9 @@ public class FirstScreen implements Screen {
                 mapY + diameter * 0.5f,
                 diameter * 0.505f, 32);
         debugRenderer.end();
+        if (!blendingWasEnabled) {
+            Gdx.gl.glDisable(GL20.GL_BLEND);
+        }
 
         // Never draw the square framebuffer without its circular mask.
         if (minimapMaskShader != null) {
