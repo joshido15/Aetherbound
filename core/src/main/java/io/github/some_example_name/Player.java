@@ -1331,10 +1331,12 @@ public class Player {
         movementY = 0f;
     }
 
-    // Return a front-facing head crop for the minimap player marker.
+    // Return the upper half of the front-facing idle frame for the minimap marker.
+    // TextureRegion subregion Y coordinates start at the frame's bottom edge,
+    // so Y=32 selects the head rather than the lower body/feet.
     public TextureRegion getMinimapFaceFrame() {
         TextureRegion frontFrame = idleAnimations[DOWN].getKeyFrame(stateTime, true);
-        return new TextureRegion(frontFrame, 8, 0, 32, 32);
+        return new TextureRegion(frontFrame, 8, 32, 32, 32);
     }
 
     public void render(SpriteBatch batch) {
