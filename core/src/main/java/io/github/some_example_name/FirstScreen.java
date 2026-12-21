@@ -1434,7 +1434,7 @@ public class FirstScreen implements Screen {
         drawMinimapObjectSymbols(interactableObjects);
         // Fixed landmark marker: centered at the requested world coordinates.
         // Non-tree minimap icons are displayed at 3x their 64x64 source size.
-        final float minimapIconSize = 192f;
+        final float minimapIconSize = 128f;
         if (minimapLandmarkIconTexture != null) {
             final float homeBaseX = 2009.98f;
             final float homeBaseY = -3339.54f;
@@ -1470,7 +1470,7 @@ public class FirstScreen implements Screen {
 
         // Draw a small directional arrow at the player's minimap position.
         // The source icon points up; rotate it to match the player's facing.
-        final float minimapArrowSize = 192f;
+        final float minimapArrowSize = 128f;
         batch.setProjectionMatrix(minimapCamera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
