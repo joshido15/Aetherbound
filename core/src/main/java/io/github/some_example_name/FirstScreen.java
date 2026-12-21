@@ -1077,9 +1077,11 @@ public class FirstScreen implements Screen {
         renderStatusHud();
         renderInventorySlotPanel();
         renderMiniMap();
-        renderUltimateOverlay();
-        renderWorldCoordinateOverlay();
-        renderControlGuide();
+        if (!showFullScreenMap) {
+            renderUltimateOverlay();
+            renderWorldCoordinateOverlay();
+            renderControlGuide();
+        }
 
         if (paused) {
             renderPauseMenu(delta);
@@ -2248,7 +2250,7 @@ public class FirstScreen implements Screen {
     }
 
     private void renderControlGuide() {
-        if (paused || ultimateTargeting) return;
+        if (paused || ultimateTargeting || showFullScreenMap) return;
 
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
@@ -2270,7 +2272,7 @@ public class FirstScreen implements Screen {
         }
         float scale = Math.max(0.8f, screenHeight / VIEW_HEIGHT);
         float panelWidth = 270f * scale;
-        float panelHeight = 218f * scale;
+        float panelHeight = 236f * scale;
         float x = screenWidth - panelWidth - 18f * scale;
         float y = screenHeight - panelHeight - 18f * scale;
 
@@ -2299,6 +2301,7 @@ public class FirstScreen implements Screen {
                 "Space    Jump",
                 "Shift / Right Click    Dash",
                 "Mouse Wheel    Zoom",
+                "M    Expand / close map",
                 "Esc    Pause",
                 "H    Hide this guide"
         };
