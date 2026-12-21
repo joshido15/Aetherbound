@@ -1305,31 +1305,52 @@ public class FirstScreen implements Screen {
                 if (cell == null || cell.getTile() == null) continue;
 
                 TiledMapTile tile = cell.getTile();
-                // Match the world-space transform used by the game's object renderer.
-                // InfiniteTmxMapLoader centers chunk coordinates through layer offsets,
-                // and Tiled object tiles can add their own per-tile offsets.
+                TextureRegion region = tile.getTextureRegion();
+                if (region == null) continue;
+
+                // Use the same cell origin as the world renderer. Object tiles
+                // can be much larger than their 16x16 placement cell, so use
+                // the texture-region dimensions when centering their symbols.
                 float tileWorldX = cellX * tileWidth
                         + layer.getRenderOffsetX() + tile.getOffsetX();
                 float tileWorldY = (cellY + 1) * tileHeight
                         - layer.getRenderOffsetY() + tile.getOffsetY();
-                float centerX = tileWorldX + tileWidth * 0.5f;
-                float centerY = tileWorldY - tileHeight * 0.5f;
+                float objectWidth = region.getRegionWidth();
+                float objectHeight = region.getRegionHeight();
+                float centerX = tileWorldX + objectWidth * 0.5f;
+                float centerY = tileWorldY + objectHeight * 0.58f;
 
                 if (isTreeTile(tile)) {
                     float crownRadius = MathUtils.clamp(
-                            Math.min(tileWidth, tileHeight) * 0.34f, 13f, 25f);
+                            Math.min(objectWidth, objectHeight) * 0.25f,
+                            13f, 25f);
+                    float trunkWidth = MathUtils.clamp(
+                            objectWidth * 0.09f, 4f, 7f);
+                    float trunkHeight = MathUtils.clamp(
+                            objectHeight * 0.25f, 10f, 20f);
+
+                    debugRenderer.setColor(0.34f, 0.23f, 0.13f, 1f);
+                    debugRenderer.rect(
+                            centerX - trunkWidth * 0.5f,
+                            tileWorldY + objectHeight * 0.08f,
+                            trunkWidth,
+                            trunkHeight);
+
                     debugRenderer.setColor(0.17f, 0.38f, 0.21f, 0.98f);
-                    debugRenderer.rect(centerX - 2.5f, y + tileHeight * 0.12f,
-                            5f, tileHeight * 0.40f);
-                    debugRenderer.circle(centerX, centerY + tileHeight * 0.12f,
-                            crownRadius);
-                    debugRenderer.circle(centerX - crownRadius * 0.55f,
-                            centerY + tileHeight * 0.02f, crownRadius * 0.72f);
-                    debugRenderer.circle(centerX + crownRadius * 0.55f,
-                            centerY + tileHeight * 0.02f, crownRadius * 0.72f);
+                    debugRenderer.circle(
+                            centerX, centerY, crownRadius);
+                    debugRenderer.circle(
+                            centerX - crownRadius * 0.48f,
+                            centerY - crownRadius * 0.12f,
+                            crownRadius * 0.68f);
+                    debugRenderer.circle(
+                            centerX + crownRadius * 0.48f,
+                            centerY - crownRadius * 0.12f,
+                            crownRadius * 0.68f);
                 } else {
                     float markerRadius = MathUtils.clamp(
-                            Math.min(tileWidth, tileHeight) * 0.13f, 4f, 8f);
+                            Math.min(objectWidth, objectHeight) * 0.09f,
+                            4f, 8f);
                     debugRenderer.setColor(0.58f, 0.45f, 0.27f, 0.92f);
                     debugRenderer.circle(centerX, centerY, markerRadius);
                 }
