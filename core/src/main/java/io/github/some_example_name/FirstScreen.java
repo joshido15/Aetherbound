@@ -1291,6 +1291,44 @@ public class FirstScreen implements Screen {
         batch.end();
     }
 
+    // Convert placed Tiled objects into clean, readable minimap symbols.
+    private void drawMinimapObjectSymbols(MapLayer layer) {
+        if (layer == null || !layer.isVisible() && layer.getObjects().getCount() == 0) return;
+
+        for (MapObject object : layer.getObjects()) {
+            if (!(object instanceof TiledMapTileMapObject)) continue;
+
+            TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
+            TiledMapTile tile = tileObject.getTile();
+            if (tile == null || tile.getTextureRegion() == null) continue;
+
+            float x = tileObject.getX();
+            float y = tileObject.getY();
+            float width = tile.getTextureRegion().getRegionWidth() * Math.abs(tileObject.getScaleX());
+            float height = tile.getTextureRegion().getRegionHeight() * Math.abs(tileObject.getScaleY());
+
+            if (isTree(tileObject)) {
+                float crownWidth = MathUtils.clamp(width * 0.34f, 22f, 38f);
+                float crownHeight = MathUtils.clamp(height * 0.20f, 18f, 30f);
+                float centerX = x + width * 0.5f;
+                float crownY = y + height * 0.58f;
+
+                debugRenderer.setColor(0.20f, 0.39f, 0.23f, 0.96f);
+                debugRenderer.rect(centerX - 3f, y + height * 0.18f, 6f,
+                        Math.max(9f, height * 0.40f));
+                debugRenderer.circle(centerX, crownY, crownWidth * 0.42f);
+                debugRenderer.circle(centerX - crownWidth * 0.25f,
+                        crownY - crownHeight * 0.12f, crownWidth * 0.31f);
+                debugRenderer.circle(centerX + crownWidth * 0.25f,
+                        crownY - crownHeight * 0.12f, crownWidth * 0.31f);
+            } else {
+                float markerSize = MathUtils.clamp(Math.min(width, height) * 0.12f, 5f, 10f);
+                debugRenderer.setColor(0.53f, 0.43f, 0.27f, 0.90f);
+                debugRenderer.circle(x + width * 0.5f, y + height * 0.5f, markerSize);
+            }
+        }
+    }
+
     // Draw a circular, player-centered minimap with a pixel-stepped edge and soft shadow.
     private void renderMiniMap() {
         if (player == null || mapRenderer == null || viewport == null) return;
@@ -1331,20 +1369,7 @@ public class FirstScreen implements Screen {
                     + "varying vec2 v_texCoords;\n"
                     + "void main(){ vec2 p=v_texCoords-vec2(0.5); "
                     + "if(dot(p,p)>0.25) discard; "
-                    + "vec2 t=vec2(1.5/256.0); "
-                    + "vec4 color=texture2D(u_texture,v_texCoords)*4.0; "
-                    + "color+=texture2D(u_texture,v_texCoords+vec2(t.x,0.0))*2.0; "
-                    + "color+=texture2D(u_texture,v_texCoords-vec2(t.x,0.0))*2.0; "
-                    + "color+=texture2D(u_texture,v_texCoords+vec2(0.0,t.y))*2.0; "
-                    + "color+=texture2D(u_texture,v_texCoords-vec2(0.0,t.y))*2.0; "
-                    + "color+=texture2D(u_texture,v_texCoords+t); "
-                    + "color+=texture2D(u_texture,v_texCoords-t); "
-                    + "color+=texture2D(u_texture,v_texCoords+vec2(t.x,-t.y)); "
-                    + "color+=texture2D(u_texture,v_texCoords+vec2(-t.x,t.y)); "
-                    + "color/=16.0; "
-                    + "vec3 parchment=vec3(0.82,0.75,0.60); "
-                    + "vec3 mapColor=mix(color.rgb,parchment,0.14); "
-                    + "gl_FragColor=vec4(mapColor,color.a)*v_color; }";
+                    + "gl_FragColor=texture2D(u_texture,v_texCoords)*v_color; }";
             minimapMaskShader = new ShaderProgram(vertexShader, fragmentShader);
             if (!minimapMaskShader.isCompiled()) {
                 Gdx.app.error("Minimap", "Circular mask shader failed: "
@@ -1359,13 +1384,13 @@ public class FirstScreen implements Screen {
         minimapCamera.position.set(player.getX(), player.getY(), 0f);
         minimapCamera.update();
 
-        // Render the map into a square texture so the shader can clip it to a circle.
+        // Render terrain normally, but replace detailed object sprites with
+        // small illustrated symbols so the minimap reads like a drawn map.
         minimapFrameBuffer.begin();
         Gdx.gl.glViewport(0, 0, bufferSize, bufferSize);
         Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
         Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT);
         mapRenderer.setView(minimapCamera);
-        mapRenderer.render();
 
         MapLayer backgroundObjects = map.getLayers().get("Background_Objects");
         MapLayer foregroundObjects = map.getLayers().get("Foreground_Objects");
@@ -1373,10 +1398,22 @@ public class FirstScreen implements Screen {
         boolean backgroundWasVisible = backgroundObjects != null && backgroundObjects.isVisible();
         boolean foregroundWasVisible = foregroundObjects != null && foregroundObjects.isVisible();
         boolean interactablesWereVisible = interactableObjects != null && interactableObjects.isVisible();
-        if (backgroundObjects != null) backgroundObjects.setVisible(true);
-        if (foregroundObjects != null) foregroundObjects.setVisible(true);
-        if (interactableObjects != null) interactableObjects.setVisible(true);
+
+        if (backgroundObjects != null) backgroundObjects.setVisible(false);
+        if (foregroundObjects != null) foregroundObjects.setVisible(false);
+        if (interactableObjects != null) interactableObjects.setVisible(false);
         mapRenderer.render();
+
+        // Draw object-layer contents as simple map symbols: clustered green
+        // circles for trees, small green marks for vegetation, and warm
+        // neutral markers for other placed objects.
+        debugRenderer.setProjectionMatrix(minimapCamera.combined);
+        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        drawMinimapObjectSymbols(backgroundObjects);
+        drawMinimapObjectSymbols(foregroundObjects);
+        drawMinimapObjectSymbols(interactableObjects);
+        debugRenderer.end();
+
         if (backgroundObjects != null) backgroundObjects.setVisible(backgroundWasVisible);
         if (foregroundObjects != null) foregroundObjects.setVisible(foregroundWasVisible);
         if (interactableObjects != null) interactableObjects.setVisible(interactablesWereVisible);
