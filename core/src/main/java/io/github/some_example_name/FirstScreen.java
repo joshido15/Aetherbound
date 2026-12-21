@@ -114,6 +114,11 @@ public class FirstScreen implements Screen {
     private boolean showWorldCoordinates = false;
     private boolean showControlGuide = false;
     private boolean showFullScreenMap = false;
+    private boolean waypointHoverActive = false;
+    private float hoveredWaypointX;
+    private float hoveredWaypointY;
+    private int waypointHoverScreenX;
+    private int waypointHoverScreenY;
     private boolean minimapDragging = false;
     private float minimapLastDragX;
     private float minimapLastDragY;
@@ -746,6 +751,16 @@ public class FirstScreen implements Screen {
         InputAdapter cameraInput = new InputAdapter() {
 
             @Override
+            public boolean mouseMoved(int screenX, int screenY) {
+                if (!showFullScreenMap) {
+                    waypointHoverActive = false;
+                    return false;
+                }
+                updateWaypointHover(screenX, screenY);
+                return waypointHoverActive;
+            }
+
+            @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 if (button != com.badlogic.gdx.Input.Buttons.LEFT || paused || ultimateTargeting) {
                     return false;
@@ -754,6 +769,22 @@ public class FirstScreen implements Screen {
                 float screenWidth = Gdx.graphics.getWidth();
                 float screenHeight = Gdx.graphics.getHeight();
                 if (showFullScreenMap) {
+                    updateWaypointHover(screenX, screenY);
+                    if (waypointHoverActive) {
+                        player.setPosition(hoveredWaypointX, hoveredWaypointY);
+                        cameraFollowX = hoveredWaypointX;
+                        cameraFollowY = hoveredWaypointY;
+                        minimapPanX = hoveredWaypointX;
+                        minimapPanY = hoveredWaypointY;
+                        minimapPanInitialized = true;
+                        showFullScreenMap = false;
+                        minimapDragging = false;
+                        waypointHoverActive = false;
+                        Gdx.app.log("Teleport", "Player teleported to waypoint at "
+                                + hoveredWaypointX + ", " + hoveredWaypointY);
+                        return true;
+                    }
+                    waypointHoverActive = false;
                     minimapDragging = true;
                     minimapLastDragX = screenX;
                     minimapLastDragY = screenHeight - screenY;
@@ -1458,6 +1489,51 @@ public class FirstScreen implements Screen {
         }
     }
 
+    // Find the fc41 waypoint under the pointer on the expanded map.
+    private void updateWaypointHover(int screenX, int screenY) {
+        waypointHoverActive = false;
+        if (!showFullScreenMap || minimapCamera == null || map == null) return;
+
+        MapLayer mapLayer = map.getLayers().get("Interactable_Objects");
+        if (!(mapLayer instanceof TiledMapTileLayer)) return;
+        TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
+
+        float screenWidth = Math.max(1f, Gdx.graphics.getWidth());
+        float screenHeight = Math.max(1f, Gdx.graphics.getHeight());
+        float worldX = minimapCamera.position.x - minimapCamera.viewportWidth * 0.5f
+                + screenX * minimapCamera.viewportWidth / screenWidth;
+        float worldY = minimapCamera.position.y - minimapCamera.viewportHeight * 0.5f
+                + (screenHeight - screenY) * minimapCamera.viewportHeight / screenHeight;
+
+        for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
+            for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
+                TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+                if (cell == null || cell.getTile() == null) continue;
+
+                TiledMapTile tile = cell.getTile();
+                TextureRegion region = tile.getTextureRegion();
+                if (region == null) continue;
+
+                float tileWorldX = cellX * layer.getTileWidth()
+                        + layer.getRenderOffsetX() + tile.getOffsetX();
+                float tileWorldY = (cellY + 1) * layer.getTileHeight()
+                        - layer.getRenderOffsetY() + tile.getOffsetY();
+                float centerX = tileWorldX + region.getRegionWidth() * 0.5f;
+                float centerY = tileWorldY + region.getRegionHeight() * 0.5f;
+
+                if (Math.abs(worldX - centerX) <= 34f
+                        && Math.abs(worldY - centerY) <= 34f) {
+                    waypointHoverActive = true;
+                    hoveredWaypointX = centerX;
+                    hoveredWaypointY = centerY;
+                    waypointHoverScreenX = screenX;
+                    waypointHoverScreenY = screenY;
+                    return;
+                }
+            }
+        }
+    }
+
     // Draw fc41 waypoint symbols at every occupied cell in the Tiled interactable layer.
     private void drawWaypointMinimapIcons(MapLayer mapLayer) {
         if (!(mapLayer instanceof TiledMapTileLayer)
@@ -1682,6 +1758,30 @@ public class FirstScreen implements Screen {
             batch.setShader(null);
         }
         batch.end();
+
+        if (showFullScreenMap && waypointHoverActive) {
+            debugRenderer.setProjectionMatrix(minimapCamera.combined);
+            debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+            debugRenderer.setColor(0.25f, 1f, 0.85f, 1f);
+            debugRenderer.rect(
+                    hoveredWaypointX - 34f,
+                    hoveredWaypointY - 34f,
+                    68f, 68f);
+            debugRenderer.end();
+
+            float uiScale = Gdx.graphics.getHeight() / VIEW_HEIGHT;
+            pauseFont.getData().setScale(0.85f * uiScale);
+            pauseFont.setColor(0.25f, 1f, 0.85f, 1f);
+            batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                    0f, 0f, screenWidth, screenHeight));
+            batch.begin();
+            pauseFont.draw(batch, "TELEPORT",
+                    waypointHoverScreenX + 18f * uiScale,
+                    screenHeight - waypointHoverScreenY - 10f * uiScale);
+            batch.end();
+            pauseFont.getData().setScale(1f);
+            pauseFont.setColor(Color.WHITE);
+        }
 
         if (!blendingWasEnabled) {
             Gdx.gl.glDisable(GL20.GL_BLEND);
