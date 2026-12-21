@@ -672,7 +672,6 @@ public class FirstScreen implements Screen {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 if (paused || ultimateTargeting || button != Input.Buttons.LEFT) return false;
-                float screenHeight = Gdx.graphics.getHeight();
                 if (screenX >= 12 && screenX <= 158
                         && screenY >= 12 && screenY <= 48) {
                     copyPlayerWorldPosition();
