@@ -632,6 +632,9 @@ public class FirstScreen implements Screen {
                             : "Full-screen map OFF");
                     return true;
                 }
+                // While the map is open, block gameplay keys so no actions can
+                // be queued; only M and Esc are accepted to close the map.
+                if (showFullScreenMap) return true;
 
                 if (keycode == com.badlogic.gdx.Input.Keys.H && !paused && !ultimateTargeting) {
                     showControlGuide = !showControlGuide;
@@ -942,7 +945,7 @@ public class FirstScreen implements Screen {
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        if (!paused) {
+        if (!paused && !showFullScreenMap) {
             playerStepX = 0f;
             playerStepY = 0f;
             playerWalking = false;
@@ -1172,7 +1175,7 @@ public class FirstScreen implements Screen {
         }
 
         // Keep the background music quieter while the pause menu is open.
-        float pauseMusicMultiplier = paused ? 0.2f : 1f;
+        float pauseMusicMultiplier = (paused || showFullScreenMap) ? 0.2f : 1f;
         backgroundMusic.setVolume(musicVolumeSlider.getValue() * pauseMusicMultiplier);
         updateActiveSoundVolumes();
     }
