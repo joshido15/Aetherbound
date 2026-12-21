@@ -1433,8 +1433,8 @@ public class FirstScreen implements Screen {
         drawMinimapObjectSymbols(foregroundObjects);
         drawMinimapObjectSymbols(interactableObjects);
         // Fixed landmark marker: centered at the requested world coordinates.
-        // HomeBase landmark, using the shared 64x64 minimap icon size.
-        final float minimapIconSize = 64f;
+        // Non-tree minimap icons are displayed at 3x their 64x64 source size.
+        final float minimapIconSize = 192f;
         if (minimapLandmarkIconTexture != null) {
             final float homeBaseX = 2009.98f;
             final float homeBaseY = -3339.54f;
@@ -1442,11 +1442,6 @@ public class FirstScreen implements Screen {
                     homeBaseX - minimapIconSize * 0.5f,
                     homeBaseY - minimapIconSize * 0.5f,
                     minimapIconSize, minimapIconSize);
-            pauseFont.setColor(Color.WHITE);
-            pauseFont.getData().setScale(2f);
-            pauseFont.draw(batch, "HomeBase",
-                    homeBaseX - 38f, homeBaseY + 49f);
-            pauseFont.getData().setScale(1f);
         }
 
         // Goblin Camp survey markers: each recorded position gets an fc40 icon.
@@ -1466,11 +1461,6 @@ public class FirstScreen implements Screen {
                         position[1] - minimapIconSize * 0.5f,
                         minimapIconSize, minimapIconSize);
             }
-            // Label the surveyed area near the average of its recorded points.
-            pauseFont.setColor(Color.WHITE);
-            pauseFont.getData().setScale(2f);
-            pauseFont.draw(batch, "Goblin Camp", 1132f, -2555f);
-            pauseFont.getData().setScale(1f);
         }
         batch.end();
 
@@ -1480,7 +1470,7 @@ public class FirstScreen implements Screen {
 
         // Draw a small directional arrow at the player's minimap position.
         // The source icon points up; rotate it to match the player's facing.
-        final float minimapArrowSize = 64f;
+        final float minimapArrowSize = 192f;
         batch.setProjectionMatrix(minimapCamera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
