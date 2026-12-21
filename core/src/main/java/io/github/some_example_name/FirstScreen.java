@@ -194,6 +194,7 @@ public class FirstScreen implements Screen {
     private TextureRegion minimapFrameRegion;
     private Texture minimapTreeIconTexture;
     private Texture minimapLandmarkIconTexture;
+    private Texture minimapGoblinCampIconTexture;
     private Viewport viewport;
 
     // Wider world dimensions show a much larger area (zoomed farther out).
@@ -466,6 +467,8 @@ public class FirstScreen implements Screen {
                 Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc46.png"));
         minimapLandmarkIconTexture = new Texture(
                 Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc35.png"));
+        minimapGoblinCampIconTexture = new Texture(
+                Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc40.png"));
 
         statusGuiTexture = new Texture(Gdx.files.internal("ui/hud/Character Status GUI.png"));
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
@@ -1319,7 +1322,7 @@ public class FirstScreen implements Screen {
         TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
         float tileWidth = layer.getTileWidth();
         float tileHeight = layer.getTileHeight();
-        final float iconSize = 64f;
+        final float iconSize = 64f; // Default minimap object icon size.
 
         for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
             for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
@@ -1430,14 +1433,44 @@ public class FirstScreen implements Screen {
         drawMinimapObjectSymbols(foregroundObjects);
         drawMinimapObjectSymbols(interactableObjects);
         // Fixed landmark marker: centered at the requested world coordinates.
+        // HomeBase landmark, using the shared 64x64 minimap icon size.
+        final float minimapIconSize = 64f;
         if (minimapLandmarkIconTexture != null) {
-            final float landmarkX = 2009.98f;
-            final float landmarkY = -3339.54f;
-            final float landmarkSize = 128f;
+            final float homeBaseX = 2009.98f;
+            final float homeBaseY = -3339.54f;
             batch.draw(minimapLandmarkIconTexture,
-                    landmarkX - landmarkSize * 0.5f,
-                    landmarkY - landmarkSize * 0.5f,
-                    landmarkSize, landmarkSize);
+                    homeBaseX - minimapIconSize * 0.5f,
+                    homeBaseY - minimapIconSize * 0.5f,
+                    minimapIconSize, minimapIconSize);
+            pauseFont.setColor(Color.WHITE);
+            pauseFont.getData().setScale(2f);
+            pauseFont.draw(batch, "HomeBase",
+                    homeBaseX - 38f, homeBaseY + 49f);
+            pauseFont.getData().setScale(1f);
+        }
+
+        // Goblin Camp survey markers: each recorded position gets an fc40 icon.
+        final float[][] goblinCampPositions = {
+                {966.49f, -3054.29f},
+                {1178.93f, -4033.83f},
+                {340.55f, -2497.82f},
+                {-107.81f, -2129.65f},
+                {1445.92f, -2033.94f},
+                {2007.49f, -1777.79f},
+                {2388.64f, -2801.68f}
+        };
+        if (minimapGoblinCampIconTexture != null) {
+            for (float[] position : goblinCampPositions) {
+                batch.draw(minimapGoblinCampIconTexture,
+                        position[0] - minimapIconSize * 0.5f,
+                        position[1] - minimapIconSize * 0.5f,
+                        minimapIconSize, minimapIconSize);
+            }
+            // Label the surveyed area near the average of its recorded points.
+            pauseFont.setColor(Color.WHITE);
+            pauseFont.getData().setScale(2f);
+            pauseFont.draw(batch, "Goblin Camp", 1132f, -2555f);
+            pauseFont.getData().setScale(1f);
         }
         batch.end();
 
@@ -1447,7 +1480,7 @@ public class FirstScreen implements Screen {
 
         // Draw a small directional arrow at the player's minimap position.
         // The source icon points up; rotate it to match the player's facing.
-        final float minimapArrowSize = 96f;
+        final float minimapArrowSize = 64f;
         batch.setProjectionMatrix(minimapCamera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
@@ -3779,6 +3812,7 @@ public class FirstScreen implements Screen {
         if (minimapMaskShader != null) minimapMaskShader.dispose();
         if (minimapTreeIconTexture != null) minimapTreeIconTexture.dispose();
         if (minimapLandmarkIconTexture != null) minimapLandmarkIconTexture.dispose();
+        if (minimapGoblinCampIconTexture != null) minimapGoblinCampIconTexture.dispose();
 
         if (debugRenderer != null)
             debugRenderer.dispose();
