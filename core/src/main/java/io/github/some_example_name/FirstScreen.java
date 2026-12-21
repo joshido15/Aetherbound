@@ -192,6 +192,7 @@ public class FirstScreen implements Screen {
     private FrameBuffer minimapFrameBuffer;
     private ShaderProgram minimapMaskShader;
     private TextureRegion minimapFrameRegion;
+    private Texture minimapTreeIconTexture;
     private Viewport viewport;
 
     // Wider world dimensions show a much larger area (zoomed farther out).
@@ -460,6 +461,8 @@ public class FirstScreen implements Screen {
 
         batch = new SpriteBatch();
         createObjectCutoutShader();
+        minimapTreeIconTexture = new Texture(
+                Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc46.png"));
 
         statusGuiTexture = new Texture(Gdx.files.internal("ui/hud/Character Status GUI.png"));
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
@@ -1291,13 +1294,15 @@ public class FirstScreen implements Screen {
         batch.end();
     }
 
-    // Convert tile-layer cells into clean, readable minimap symbols.
+    // Draw the provided tree icon for every tree tile on the minimap.
     private void drawMinimapObjectSymbols(MapLayer mapLayer) {
-        if (!(mapLayer instanceof TiledMapTileLayer)) return;
+        if (!(mapLayer instanceof TiledMapTileLayer)
+                || minimapTreeIconTexture == null) return;
 
         TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
         float tileWidth = layer.getTileWidth();
         float tileHeight = layer.getTileHeight();
+        final float iconSize = 64f;
 
         for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
             for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
@@ -1305,49 +1310,22 @@ public class FirstScreen implements Screen {
                 if (cell == null || cell.getTile() == null) continue;
 
                 TiledMapTile tile = cell.getTile();
+                if (!isTreeTile(tile)) continue;
+
                 TextureRegion region = tile.getTextureRegion();
                 if (region == null) continue;
 
-                // Use the same cell origin as the world renderer. Object tiles
-                // can be much larger than their 16x16 placement cell, so use
-                // the texture-region dimensions when centering their symbols.
                 float tileWorldX = cellX * tileWidth
                         + layer.getRenderOffsetX() + tile.getOffsetX();
                 float tileWorldY = (cellY + 1) * tileHeight
                         - layer.getRenderOffsetY() + tile.getOffsetY();
-                float objectWidth = region.getRegionWidth();
-                float objectHeight = region.getRegionHeight();
-                float centerX = tileWorldX + objectWidth * 0.5f;
-                float centerY = tileWorldY + objectHeight * 0.58f;
+                float centerX = tileWorldX + region.getRegionWidth() * 0.5f;
+                float centerY = tileWorldY + region.getRegionHeight() * 0.58f;
 
-                if (isTreeTile(tile)) {
-                    float crownRadius = MathUtils.clamp(
-                            Math.min(objectWidth, objectHeight) * 0.25f,
-                            13f, 25f);
-                    float trunkWidth = MathUtils.clamp(
-                            objectWidth * 0.09f, 4f, 7f);
-                    float trunkHeight = MathUtils.clamp(
-                            objectHeight * 0.25f, 10f, 20f);
-
-                    debugRenderer.setColor(0.34f, 0.23f, 0.13f, 1f);
-                    debugRenderer.rect(
-                            centerX - trunkWidth * 0.5f,
-                            tileWorldY + objectHeight * 0.08f,
-                            trunkWidth,
-                            trunkHeight);
-
-                    debugRenderer.setColor(0.17f, 0.38f, 0.21f, 0.98f);
-                    debugRenderer.circle(
-                            centerX, centerY, crownRadius);
-                    debugRenderer.circle(
-                            centerX - crownRadius * 0.48f,
-                            centerY - crownRadius * 0.12f,
-                            crownRadius * 0.68f);
-                    debugRenderer.circle(
-                            centerX + crownRadius * 0.48f,
-                            centerY - crownRadius * 0.12f,
-                            crownRadius * 0.68f);
-                }
+                batch.draw(minimapTreeIconTexture,
+                        centerX - iconSize * 0.5f,
+                        centerY - iconSize * 0.5f,
+                        iconSize, iconSize);
             }
         }
     }
@@ -1427,15 +1405,14 @@ public class FirstScreen implements Screen {
         if (interactableObjects != null) interactableObjects.setVisible(false);
         mapRenderer.render();
 
-        // Draw object-layer contents as simple map symbols: clustered green
-        // circles for trees, small green marks for vegetation, and warm
-        // neutral markers for other placed objects.
-        debugRenderer.setProjectionMatrix(minimapCamera.combined);
-        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        // Draw the provided fc46.png icon for tree objects only.
+        batch.setProjectionMatrix(minimapCamera.combined);
+        batch.setColor(Color.WHITE);
+        batch.begin();
         drawMinimapObjectSymbols(backgroundObjects);
         drawMinimapObjectSymbols(foregroundObjects);
         drawMinimapObjectSymbols(interactableObjects);
-        debugRenderer.end();
+        batch.end();
 
         if (backgroundObjects != null) backgroundObjects.setVisible(backgroundWasVisible);
         if (foregroundObjects != null) foregroundObjects.setVisible(foregroundWasVisible);
@@ -3773,6 +3750,7 @@ public class FirstScreen implements Screen {
 
         if (minimapFrameBuffer != null) minimapFrameBuffer.dispose();
         if (minimapMaskShader != null) minimapMaskShader.dispose();
+        if (minimapTreeIconTexture != null) minimapTreeIconTexture.dispose();
 
         if (debugRenderer != null)
             debugRenderer.dispose();
