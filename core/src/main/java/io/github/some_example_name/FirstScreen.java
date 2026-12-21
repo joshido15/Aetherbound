@@ -193,6 +193,7 @@ public class FirstScreen implements Screen {
     private ShaderProgram minimapMaskShader;
     private TextureRegion minimapFrameRegion;
     private Texture minimapTreeIconTexture;
+    private Texture minimapLandmarkIconTexture;
     private Viewport viewport;
 
     // Wider world dimensions show a much larger area (zoomed farther out).
@@ -463,6 +464,8 @@ public class FirstScreen implements Screen {
         createObjectCutoutShader();
         minimapTreeIconTexture = new Texture(
                 Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc46.png"));
+        minimapLandmarkIconTexture = new Texture(
+                Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc35.png"));
 
         statusGuiTexture = new Texture(Gdx.files.internal("ui/hud/Character Status GUI.png"));
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
@@ -1426,6 +1429,16 @@ public class FirstScreen implements Screen {
         drawMinimapObjectSymbols(backgroundObjects);
         drawMinimapObjectSymbols(foregroundObjects);
         drawMinimapObjectSymbols(interactableObjects);
+        // Fixed landmark marker: centered at the requested world coordinates.
+        if (minimapLandmarkIconTexture != null) {
+            final float landmarkX = 2009.98f;
+            final float landmarkY = -3339.54f;
+            final float landmarkSize = 128f;
+            batch.draw(minimapLandmarkIconTexture,
+                    landmarkX - landmarkSize * 0.5f,
+                    landmarkY - landmarkSize * 0.5f,
+                    landmarkSize, landmarkSize);
+        }
         batch.end();
 
         if (backgroundObjects != null) backgroundObjects.setVisible(backgroundWasVisible);
@@ -3765,6 +3778,7 @@ public class FirstScreen implements Screen {
         if (minimapFrameBuffer != null) minimapFrameBuffer.dispose();
         if (minimapMaskShader != null) minimapMaskShader.dispose();
         if (minimapTreeIconTexture != null) minimapTreeIconTexture.dispose();
+        if (minimapLandmarkIconTexture != null) minimapLandmarkIconTexture.dispose();
 
         if (debugRenderer != null)
             debugRenderer.dispose();
