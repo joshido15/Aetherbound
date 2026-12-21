@@ -195,6 +195,7 @@ public class FirstScreen implements Screen {
     private Texture minimapTreeIconTexture;
     private Texture minimapLandmarkIconTexture;
     private Texture minimapGoblinCampIconTexture;
+    private Texture minimapWaypointIconTexture;
     private Viewport viewport;
 
     // Wider world dimensions show a much larger area (zoomed farther out).
@@ -469,6 +470,8 @@ public class FirstScreen implements Screen {
                 Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc35.png"));
         minimapGoblinCampIconTexture = new Texture(
                 Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc40.png"));
+        minimapWaypointIconTexture = new Texture(
+                Gdx.files.internal("Maps/Map_test/Objects/Icons/64x64/fc41.png"));
 
         statusGuiTexture = new Texture(Gdx.files.internal("ui/hud/Character Status GUI.png"));
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
@@ -1351,6 +1354,40 @@ public class FirstScreen implements Screen {
         }
     }
 
+    // Draw fc41 waypoint symbols at every occupied cell in the Tiled interactable layer.
+    private void drawWaypointMinimapIcons(MapLayer mapLayer) {
+        if (!(mapLayer instanceof TiledMapTileLayer)
+                || minimapWaypointIconTexture == null) return;
+
+        TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
+        float tileWidth = layer.getTileWidth();
+        float tileHeight = layer.getTileHeight();
+        final float iconSize = 128f;
+
+        for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
+            for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
+                TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+                if (cell == null || cell.getTile() == null) continue;
+
+                TiledMapTile tile = cell.getTile();
+                TextureRegion region = tile.getTextureRegion();
+                if (region == null) continue;
+
+                float tileWorldX = cellX * tileWidth
+                        + layer.getRenderOffsetX() + tile.getOffsetX();
+                float tileWorldY = (cellY + 1) * tileHeight
+                        - layer.getRenderOffsetY() + tile.getOffsetY();
+                float centerX = tileWorldX + region.getRegionWidth() * 0.5f;
+                float centerY = tileWorldY + region.getRegionHeight() * 0.5f;
+
+                batch.draw(minimapWaypointIconTexture,
+                        centerX - iconSize * 0.5f,
+                        centerY - iconSize * 0.5f,
+                        iconSize, iconSize);
+            }
+        }
+    }
+
     // Draw a circular, player-centered minimap with a pixel-stepped edge and soft shadow.
     private void renderMiniMap() {
         if (player == null || mapRenderer == null || viewport == null) return;
@@ -1433,6 +1470,7 @@ public class FirstScreen implements Screen {
         drawMinimapObjectSymbols(backgroundObjects);
         drawMinimapObjectSymbols(foregroundObjects);
         drawMinimapObjectSymbols(interactableObjects);
+        drawWaypointMinimapIcons(interactableObjects);
         // Fixed landmark marker: centered at the requested world coordinates.
         // Non-tree minimap icons are displayed at 3x their 64x64 source size.
         final float minimapIconSize = 128f;
@@ -3804,6 +3842,7 @@ public class FirstScreen implements Screen {
         if (minimapTreeIconTexture != null) minimapTreeIconTexture.dispose();
         if (minimapLandmarkIconTexture != null) minimapLandmarkIconTexture.dispose();
         if (minimapGoblinCampIconTexture != null) minimapGoblinCampIconTexture.dispose();
+        if (minimapWaypointIconTexture != null) minimapWaypointIconTexture.dispose();
 
         if (debugRenderer != null)
             debugRenderer.dispose();
