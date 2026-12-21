@@ -394,7 +394,7 @@ public class Player {
         // Use the exact head crop from the dedicated idle-down sprite.
         // The minimap arrow asset points upward by default.
         Texture minimapArrowTexture = loadTexture(
-                "Maps/Map_test/Objects/Icons/16x16/fa675.png");
+                "Maps/Map_test/Objects/Icons/64x64/fc675.png");
         minimapArrowFrame = new TextureRegion(minimapArrowTexture);
     }
 
