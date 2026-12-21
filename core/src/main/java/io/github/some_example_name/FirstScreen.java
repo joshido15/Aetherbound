@@ -1263,6 +1263,10 @@ public class FirstScreen implements Screen {
 
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
+        boolean blendingWasEnabled = Gdx.gl.glIsEnabled(GL20.GL_BLEND);
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
         debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
                 0f, 0f, screenWidth, screenHeight));
         debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -1285,6 +1289,10 @@ public class FirstScreen implements Screen {
             batch.end();
             pauseFont.getData().setScale(1f);
             pauseFont.setColor(Color.WHITE);
+        }
+
+        if (!blendingWasEnabled) {
+            Gdx.gl.glDisable(GL20.GL_BLEND);
         }
     }
 
