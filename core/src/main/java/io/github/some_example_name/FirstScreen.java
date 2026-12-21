@@ -1466,7 +1466,7 @@ public class FirstScreen implements Screen {
         TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
         float tileWidth = layer.getTileWidth();
         float tileHeight = layer.getTileHeight();
-        final float iconSize = 128f;
+        final float iconSize = showFullScreenMap ? 64f : 128f;
 
         for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
             for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
@@ -1602,8 +1602,8 @@ public class FirstScreen implements Screen {
         drawMinimapObjectSymbols(interactableObjects);
         drawWaypointMinimapIcons(interactableObjects);
         // Fixed landmark marker: centered at the requested world coordinates.
-        // Non-tree minimap icons are displayed at 3x their 64x64 source size.
-        final float minimapIconSize = 128f;
+        // Object icons use 1x size on the expanded map and 2x on the corner minimap.
+        final float minimapIconSize = showFullScreenMap ? 64f : 128f;
         if (minimapLandmarkIconTexture != null) {
             final float homeBaseX = 2009.98f;
             final float homeBaseY = -3339.54f;
