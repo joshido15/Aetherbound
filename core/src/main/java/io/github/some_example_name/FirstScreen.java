@@ -1291,40 +1291,43 @@ public class FirstScreen implements Screen {
         batch.end();
     }
 
-    // Convert placed Tiled objects into clean, readable minimap symbols.
-    private void drawMinimapObjectSymbols(MapLayer layer) {
-        if (layer == null || !layer.isVisible() && layer.getObjects().getCount() == 0) return;
+    // Convert tile-layer cells into clean, readable minimap symbols.
+    private void drawMinimapObjectSymbols(MapLayer mapLayer) {
+        if (!(mapLayer instanceof TiledMapTileLayer)) return;
 
-        for (MapObject object : layer.getObjects()) {
-            if (!(object instanceof TiledMapTileMapObject)) continue;
+        TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
+        float tileWidth = layer.getTileWidth();
+        float tileHeight = layer.getTileHeight();
 
-            TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
-            TiledMapTile tile = tileObject.getTile();
-            if (tile == null || tile.getTextureRegion() == null) continue;
+        for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
+            for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
+                TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+                if (cell == null || cell.getTile() == null) continue;
 
-            float x = tileObject.getX();
-            float y = tileObject.getY();
-            float width = tile.getTextureRegion().getRegionWidth() * Math.abs(tileObject.getScaleX());
-            float height = tile.getTextureRegion().getRegionHeight() * Math.abs(tileObject.getScaleY());
+                TiledMapTile tile = cell.getTile();
+                float x = cellX * tileWidth;
+                float y = cellY * tileHeight;
+                float centerX = x + tileWidth * 0.5f;
+                float centerY = y + tileHeight * 0.5f;
 
-            if (isTree(tileObject)) {
-                float crownWidth = MathUtils.clamp(width * 0.34f, 22f, 38f);
-                float crownHeight = MathUtils.clamp(height * 0.20f, 18f, 30f);
-                float centerX = x + width * 0.5f;
-                float crownY = y + height * 0.58f;
-
-                debugRenderer.setColor(0.20f, 0.39f, 0.23f, 0.96f);
-                debugRenderer.rect(centerX - 3f, y + height * 0.18f, 6f,
-                        Math.max(9f, height * 0.40f));
-                debugRenderer.circle(centerX, crownY, crownWidth * 0.42f);
-                debugRenderer.circle(centerX - crownWidth * 0.25f,
-                        crownY - crownHeight * 0.12f, crownWidth * 0.31f);
-                debugRenderer.circle(centerX + crownWidth * 0.25f,
-                        crownY - crownHeight * 0.12f, crownWidth * 0.31f);
-            } else {
-                float markerSize = MathUtils.clamp(Math.min(width, height) * 0.12f, 5f, 10f);
-                debugRenderer.setColor(0.53f, 0.43f, 0.27f, 0.90f);
-                debugRenderer.circle(x + width * 0.5f, y + height * 0.5f, markerSize);
+                if (isTreeTile(tile)) {
+                    float crownRadius = MathUtils.clamp(
+                            Math.min(tileWidth, tileHeight) * 0.34f, 13f, 25f);
+                    debugRenderer.setColor(0.17f, 0.38f, 0.21f, 0.98f);
+                    debugRenderer.rect(centerX - 2.5f, y + tileHeight * 0.12f,
+                            5f, tileHeight * 0.40f);
+                    debugRenderer.circle(centerX, centerY + tileHeight * 0.12f,
+                            crownRadius);
+                    debugRenderer.circle(centerX - crownRadius * 0.55f,
+                            centerY + tileHeight * 0.02f, crownRadius * 0.72f);
+                    debugRenderer.circle(centerX + crownRadius * 0.55f,
+                            centerY + tileHeight * 0.02f, crownRadius * 0.72f);
+                } else {
+                    float markerRadius = MathUtils.clamp(
+                            Math.min(tileWidth, tileHeight) * 0.13f, 4f, 8f);
+                    debugRenderer.setColor(0.58f, 0.45f, 0.27f, 0.92f);
+                    debugRenderer.circle(centerX, centerY, markerRadius);
+                }
             }
         }
     }
