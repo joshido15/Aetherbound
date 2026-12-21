@@ -670,17 +670,6 @@ public class FirstScreen implements Screen {
             }
 
             @Override
-            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
-                if (paused || ultimateTargeting || button != Input.Buttons.LEFT) return false;
-                if (screenX >= 12 && screenX <= 158
-                        && screenY >= 12 && screenY <= 48) {
-                    copyPlayerWorldPosition();
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
             public boolean mouseMoved(int screenX, int screenY) {
                 if (!ultimateTargeting) return false;
                 Vector2 point = viewport.unproject(new Vector2(screenX, screenY));
@@ -712,6 +701,19 @@ public class FirstScreen implements Screen {
                 ultimateBaseCameraX = cameraFollowX;
                 ultimateBaseCameraY = cameraFollowY;
                 return true;
+            }
+        };
+
+        InputAdapter copyPositionInput = new InputAdapter() {
+            @Override
+            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                if (paused || ultimateTargeting || button != Input.Buttons.LEFT) return false;
+                if (screenX >= 12 && screenX <= 158
+                        && screenY >= 12 && screenY <= 48) {
+                    copyPlayerWorldPosition();
+                    return true;
+                }
+                return false;
             }
         };
 
@@ -834,7 +836,7 @@ public class FirstScreen implements Screen {
         };
 
         Gdx.input.setInputProcessor(
-                new InputMultiplexer(pauseInput, targetingInput, audioStage, cameraInput));
+                new InputMultiplexer(pauseInput, copyPositionInput, targetingInput, audioStage, cameraInput));
     }
 
     @Override
