@@ -113,6 +113,7 @@ public class FirstScreen implements Screen {
     private boolean showTreeOpacityDebug = false;
     private boolean showWorldCoordinates = false;
     private boolean showControlGuide = false;
+    private boolean showFullScreenMap = false;
     // F6 cycles: 0 = localized cutout, 1 = whole-object fade, 2 = transparency off.
     // Start with whole-object fade enabled by default.
     private int transparencyMode = 1;
@@ -606,6 +607,20 @@ public class FirstScreen implements Screen {
         InputAdapter targetingInput = new InputAdapter() {
             @Override
             public boolean keyDown(int keycode) {
+                if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE && showFullScreenMap) {
+                    showFullScreenMap = false;
+                    Gdx.app.log("Minimap", "Full-screen map closed");
+                    return true;
+                }
+
+                if (keycode == com.badlogic.gdx.Input.Keys.M && !paused && !ultimateTargeting) {
+                    showFullScreenMap = !showFullScreenMap;
+                    Gdx.app.log("Minimap", showFullScreenMap
+                            ? "Full-screen map ON (press M or ESC to close)"
+                            : "Full-screen map OFF");
+                    return true;
+                }
+
                 if (keycode == com.badlogic.gdx.Input.Keys.H && !paused && !ultimateTargeting) {
                     showControlGuide = !showControlGuide;
                     return true;
@@ -1392,9 +1407,13 @@ public class FirstScreen implements Screen {
     private void renderMiniMap() {
         if (player == null || mapRenderer == null || viewport == null) return;
 
-        final int bufferSize = 256;
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
+        float screenAspect = screenWidth / Math.max(1f, screenHeight);
+        final int bufferWidth = showFullScreenMap ? 1024 : 512;
+        final int bufferHeight = showFullScreenMap
+                ? Math.max(1, Math.round(bufferWidth / Math.max(0.1f, screenAspect)))
+                : bufferWidth;
         float uiScale = screenHeight / VIEW_HEIGHT;
         float diameter = 174f * uiScale;
         float margin = 14f * uiScale;
@@ -1405,13 +1424,18 @@ public class FirstScreen implements Screen {
             minimapCamera = new OrthographicCamera(
                     MINIMAP_WORLD_WIDTH, MINIMAP_WORLD_WIDTH);
         }
-        if (minimapFrameBuffer == null) {
+        if (minimapFrameBuffer == null
+                || minimapFrameBuffer.getWidth() != bufferWidth
+                || minimapFrameBuffer.getHeight() != bufferHeight) {
+            if (minimapFrameBuffer != null) minimapFrameBuffer.dispose();
             minimapFrameBuffer = new FrameBuffer(
-                    Pixmap.Format.RGBA8888, bufferSize, bufferSize, false);
+                    Pixmap.Format.RGBA8888, bufferWidth, bufferHeight, false);
             minimapFrameRegion = new TextureRegion(
                     minimapFrameBuffer.getColorBufferTexture());
             minimapFrameRegion.flip(false, true);
+        }
 
+        if (minimapMaskShader == null) {
             String vertexShader =
                     "attribute vec4 a_position;\n"
                     + "attribute vec4 a_color;\n"
@@ -1438,15 +1462,21 @@ public class FirstScreen implements Screen {
             }
         }
 
-        minimapCamera.viewportWidth = MINIMAP_WORLD_WIDTH;
-        minimapCamera.viewportHeight = MINIMAP_WORLD_WIDTH;
+        // The expanded map keeps the same world proportions and reveals a much
+        // wider area around the player; the corner minimap remains square.
+        minimapCamera.viewportWidth = showFullScreenMap
+                ? MINIMAP_WORLD_WIDTH * 2.5f
+                : MINIMAP_WORLD_WIDTH;
+        minimapCamera.viewportHeight = showFullScreenMap
+                ? minimapCamera.viewportWidth / Math.max(0.1f, screenAspect)
+                : MINIMAP_WORLD_WIDTH;
         minimapCamera.position.set(player.getX(), player.getY(), 0f);
         minimapCamera.update();
 
         // Render terrain normally, but replace detailed object sprites with
         // small illustrated symbols so the minimap reads like a drawn map.
         minimapFrameBuffer.begin();
-        Gdx.gl.glViewport(0, 0, bufferSize, bufferSize);
+        Gdx.gl.glViewport(0, 0, bufferWidth, bufferHeight);
         Gdx.gl.glClearColor(0f, 0f, 0f, 0f);
         Gdx.gl.glClear(com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT);
         mapRenderer.setView(minimapCamera);
@@ -1539,43 +1569,34 @@ public class FirstScreen implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
-        // Low-opacity, pixel-art style drop shadow behind the circular map.
-        debugRenderer.setProjectionMatrix(screenProjection);
-        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        debugRenderer.setColor(0f, 0f, 0f, 0.096f);
-        debugRenderer.circle(
-                mapX + diameter * 0.5f + 3f * uiScale,
-                mapY + diameter * 0.5f - 4f * uiScale,
-                diameter * 0.51f, 32);
-        debugRenderer.setColor(0.04f, 0.06f, 0.07f, 0.464f);
-        debugRenderer.circle(
-                mapX + diameter * 0.5f,
-                mapY + diameter * 0.5f,
-                diameter * 0.505f, 32);
-        debugRenderer.end();
+        batch.setProjectionMatrix(screenProjection);
+        batch.setColor(Color.WHITE);
+        batch.begin();
+        if (showFullScreenMap) {
+            // Full-screen rectangular map: no circular crop or minimap frame.
+            batch.draw(minimapFrameRegion, 0f, 0f, screenWidth, screenHeight);
+        } else if (minimapMaskShader != null) {
+            // Keep the original circular corner minimap appearance.
+            batch.setShader(minimapMaskShader);
+            batch.draw(minimapFrameRegion, mapX, mapY, diameter, diameter);
+            batch.setShader(null);
+        }
+        batch.end();
+
         if (!blendingWasEnabled) {
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
-        // Never draw the square framebuffer without its circular mask.
-        if (minimapMaskShader != null) {
-            batch.setProjectionMatrix(screenProjection);
-            batch.setColor(Color.WHITE);
-            batch.setShader(minimapMaskShader);
-            batch.begin();
-            batch.draw(minimapFrameRegion, mapX, mapY, diameter, diameter);
-            batch.end();
-            batch.setShader(null);
+        if (!showFullScreenMap) {
+            // A subtle stepped outer ring keeps the pixel-art silhouette readable.
+            debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+            debugRenderer.setColor(0.08f, 0.07f, 0.06f, 0.82f);
+            debugRenderer.circle(
+                    mapX + diameter * 0.5f,
+                    mapY + diameter * 0.5f,
+                    diameter * 0.505f, 32);
+            debugRenderer.end();
         }
-
-        // A subtle stepped outer ring keeps the pixel-art silhouette readable.
-        debugRenderer.begin(ShapeRenderer.ShapeType.Line);
-        debugRenderer.setColor(0.08f, 0.07f, 0.06f, 0.82f);
-        debugRenderer.circle(
-                mapX + diameter * 0.5f,
-                mapY + diameter * 0.5f,
-                diameter * 0.505f, 32);
-        debugRenderer.end();
     }
 
     // Draw only the inventory slot strip from Action_panel.png, centered near the bottom.
