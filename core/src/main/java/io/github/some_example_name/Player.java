@@ -392,13 +392,11 @@ public class Player {
         normalShadow = loadTexture("Sprites/Player/Shadow.png");
 
         // Use the exact head crop from the dedicated idle-down sprite.
-        // Crop the head from the dedicated idle-down sprite using image-editor
-        // coordinates: X=19..30 and Y=0..20 (origin at the top-left).
-        // TextureRegion uses bottom-left Y coordinates, so convert the top 20px
-        // of this 64px-high image to Y=44 with a height of 20px.
+        // Crop the head using the supplied bottom-left texture coordinates:
+        // top-left corner (19, 31), bottom-right corner (30, 21).
         Texture minimapHeadTexture = loadTexture(
                 "Sprites/Player/Idle/New folder/idle_down.png");
-        minimapFaceFrame = new TextureRegion(minimapHeadTexture, 19, 44, 11, 20);
+        minimapFaceFrame = new TextureRegion(minimapHeadTexture, 19, 21, 11, 10);
     }
 
     private Animation<TextureRegion> loadAnimation(String path, float frameDuration) {
