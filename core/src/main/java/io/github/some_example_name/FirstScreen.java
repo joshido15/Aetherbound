@@ -1330,13 +1330,21 @@ public class FirstScreen implements Screen {
                     + "varying vec4 v_color;\n"
                     + "varying vec2 v_texCoords;\n"
                     + "void main(){ vec2 p=v_texCoords-vec2(0.5); "
-                    + "vec2 stepped=floor(p*96.0)/96.0; "
-                    + "if(dot(stepped,stepped)>0.25) discard; "
-                    + "vec2 pixelUv=(floor(v_texCoords*48.0)+0.5)/48.0; "
-                    + "vec4 sampled=texture2D(u_texture,pixelUv); "
-                    + "vec3 simplified=floor(sampled.rgb*5.0+0.5)/5.0; "
-                    + "vec3 blended=mix(sampled.rgb,simplified,0.65); "
-                    + "gl_FragColor=vec4(blended,sampled.a)*v_color; }";
+                    + "if(dot(p,p)>0.25) discard; "
+                    + "vec2 t=vec2(1.5/256.0); "
+                    + "vec4 color=texture2D(u_texture,v_texCoords)*4.0; "
+                    + "color+=texture2D(u_texture,v_texCoords+vec2(t.x,0.0))*2.0; "
+                    + "color+=texture2D(u_texture,v_texCoords-vec2(t.x,0.0))*2.0; "
+                    + "color+=texture2D(u_texture,v_texCoords+vec2(0.0,t.y))*2.0; "
+                    + "color+=texture2D(u_texture,v_texCoords-vec2(0.0,t.y))*2.0; "
+                    + "color+=texture2D(u_texture,v_texCoords+t); "
+                    + "color+=texture2D(u_texture,v_texCoords-t); "
+                    + "color+=texture2D(u_texture,v_texCoords+vec2(t.x,-t.y)); "
+                    + "color+=texture2D(u_texture,v_texCoords+vec2(-t.x,t.y)); "
+                    + "color/=16.0; "
+                    + "vec3 parchment=vec3(0.82,0.75,0.60); "
+                    + "vec3 mapColor=mix(color.rgb,parchment,0.14); "
+                    + "gl_FragColor=vec4(mapColor,color.a)*v_color; }";
             minimapMaskShader = new ShaderProgram(vertexShader, fragmentShader);
             if (!minimapMaskShader.isCompiled()) {
                 Gdx.app.error("Minimap", "Circular mask shader failed: "
