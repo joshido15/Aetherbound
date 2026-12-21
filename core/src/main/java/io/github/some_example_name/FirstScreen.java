@@ -112,7 +112,6 @@ public class FirstScreen implements Screen {
     private boolean showCollision = false;
     private boolean showTreeOpacityDebug = false;
     private boolean showWorldCoordinates = false;
-    private float playerPositionCopiedTimer;
     private boolean showControlGuide = false;
     // F6 cycles: 0 = localized cutout, 1 = whole-object fade, 2 = transparency off.
     // Start with whole-object fade enabled by default.
@@ -704,19 +703,6 @@ public class FirstScreen implements Screen {
             }
         };
 
-        InputAdapter copyPositionInput = new InputAdapter() {
-            @Override
-            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
-                if (paused || ultimateTargeting || button != Input.Buttons.LEFT) return false;
-                if (screenX >= 12 && screenX <= 158
-                        && screenY >= 12 && screenY <= 48) {
-                    copyPlayerWorldPosition();
-                    return true;
-                }
-                return false;
-            }
-        };
-
         InputAdapter cameraInput = new InputAdapter() {
 
             @Override
@@ -836,7 +822,7 @@ public class FirstScreen implements Screen {
         };
 
         Gdx.input.setInputProcessor(
-                new InputMultiplexer(pauseInput, copyPositionInput, targetingInput, audioStage, cameraInput));
+                new InputMultiplexer(pauseInput, targetingInput, audioStage, cameraInput));
     }
 
     @Override
@@ -1068,7 +1054,6 @@ public class FirstScreen implements Screen {
         renderMiniMap();
         renderUltimateOverlay();
         renderWorldCoordinateOverlay();
-        renderPlayerPositionCopyButton(delta);
         renderControlGuide();
 
         if (paused) {
@@ -1086,39 +1071,8 @@ public class FirstScreen implements Screen {
         String position = String.format(java.util.Locale.US,
                 "Player X: %.2f, Y: %.2f", player.getX(), player.getY());
         Gdx.app.getClipboard().setContents(position);
-        playerPositionCopiedTimer = 1.8f;
         Gdx.app.log("Player Position", "Copied: " + position);
         playUiSound(uiConfirmSound);
-    }
-
-    private void renderPlayerPositionCopyButton(float delta) {
-        if (paused) return;
-        if (playerPositionCopiedTimer > 0f) {
-            playerPositionCopiedTimer = Math.max(0f, playerPositionCopiedTimer - delta);
-        }
-
-        float screenWidth = Gdx.graphics.getWidth();
-        float screenHeight = Gdx.graphics.getHeight();
-        float buttonX = 12f;
-        float buttonY = screenHeight - 48f;
-        float buttonWidth = 146f;
-        float buttonHeight = 32f;
-
-        debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
-                0f, 0f, screenWidth, screenHeight));
-        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        debugRenderer.setColor(0.10f, 0.16f, 0.20f, 0.92f);
-        debugRenderer.rect(buttonX, buttonY, buttonWidth, buttonHeight);
-        debugRenderer.end();
-
-        batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
-                0f, 0f, screenWidth, screenHeight));
-        batch.begin();
-        pauseFont.setColor(Color.WHITE);
-        pauseFont.draw(batch,
-                playerPositionCopiedTimer > 0f ? "POSITION COPIED!" : "COPY PLAYER POSITION",
-                buttonX + 8f, buttonY + 21f);
-        batch.end();
     }
 
     private void renderWorldCoordinateOverlay() {
