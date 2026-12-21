@@ -1769,7 +1769,6 @@ public class FirstScreen implements Screen {
                     68f, 68f);
             debugRenderer.end();
 
-            float uiScale = Gdx.graphics.getHeight() / VIEW_HEIGHT;
             pauseFont.getData().setScale(0.85f * uiScale);
             pauseFont.setColor(0.25f, 1f, 0.85f, 1f);
             batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
