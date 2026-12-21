@@ -612,8 +612,10 @@ public class FirstScreen implements Screen {
 
         player.setMapCollision(mapCollision);
         spawnFarmAnimals();
+        spawnGoblinCampGuards();
 
-        // Start with no enemies. Automatic spawning is disabled by default.
+        // Goblin Camp guards are placed at startup; automatic roaming spawns
+        // remain controlled separately by the existing beta-test toggle.
 
         // Temporary audio controls.
         createAudioControls();
@@ -2129,6 +2131,47 @@ public class FirstScreen implements Screen {
                 nearestEnemy == null ? 0f : nearestEnemy.getX(),
                 nearestEnemy == null ? 0f : nearestEnemy.getY(),
                 nearestEnemy != null);
+    }
+
+    // Each marked Goblin Camp has a persistent group of Orc guards.
+    // OrcEnemy uses its normal roaming/chasing AI around each guard's home point.
+    private void spawnGoblinCampGuards() {
+        final float[][] camps = {
+                {966.49f, -3054.29f},
+                {1178.93f, -4033.83f},
+                {340.55f, -2497.82f},
+                {-107.81f, -2129.65f},
+                {1445.92f, -2033.94f},
+                {2007.49f, -1777.79f},
+                {2388.64f, -2801.68f}
+        };
+        final int guardsPerCamp = 3;
+        final float campRadius = 115f;
+
+        for (int campIndex = 0; campIndex < camps.length; campIndex++) {
+            float campX = camps[campIndex][0];
+            float campY = camps[campIndex][1];
+            int spawned = 0;
+
+            for (int attempt = 0; attempt < 40 && spawned < guardsPerCamp; attempt++) {
+                float angle = MathUtils.random(0f, MathUtils.PI2);
+                float distance = MathUtils.random(28f, campRadius);
+                float spawnX = campX + (float) Math.cos(angle) * distance;
+                float spawnY = campY + (float) Math.sin(angle) * distance;
+
+                if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)
+                        || isTooCloseToExistingSlime(spawnX, spawnY)) {
+                    continue;
+                }
+
+                int orcType = 3 + MathUtils.random(0, 2);
+                spawnEnemyAt(spawnX, spawnY, orcType);
+                spawned++;
+            }
+
+            Gdx.app.log("Goblin Camps", "Camp " + (campIndex + 1)
+                    + " spawned " + spawned + " of " + guardsPerCamp + " guards.");
+        }
     }
 
     private void spawnFarmAnimals() {
