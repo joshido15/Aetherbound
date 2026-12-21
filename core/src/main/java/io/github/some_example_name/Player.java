@@ -103,7 +103,7 @@ public class Player {
     private final Map<String, Texture> loadedTextures = new HashMap<>();
 
     private Texture normalShadow;
-    private TextureRegion minimapFaceFrame;
+    private TextureRegion minimapArrowFrame;
 
     private MapCollision mapCollision;
 
@@ -392,11 +392,10 @@ public class Player {
         normalShadow = loadTexture("Sprites/Player/Shadow.png");
 
         // Use the exact head crop from the dedicated idle-down sprite.
-        // Crop the head using the supplied bottom-left texture coordinates:
-        // top-left corner (19, 31), bottom-right corner (30, 21).
-        Texture minimapHeadTexture = loadTexture(
-                "Sprites/Player/Idle/New folder/idle_down.png");
-        minimapFaceFrame = new TextureRegion(minimapHeadTexture, 19, 21, 11, 10);
+        // The minimap arrow asset points upward by default.
+        Texture minimapArrowTexture = loadTexture(
+                "Maps/Map_test/Objects/Icons/16x16/fa675.png");
+        minimapArrowFrame = new TextureRegion(minimapArrowTexture);
     }
 
     private Animation<TextureRegion> loadAnimation(String path, float frameDuration) {
@@ -1339,9 +1338,15 @@ public class Player {
         movementY = 0f;
     }
 
-    // Return the dedicated enlarged minimap head crop.
-    public TextureRegion getMinimapFaceFrame() {
-        return minimapFaceFrame;
+    // Return the minimap arrow, which is rotated to match the player's facing.
+    public TextureRegion getMinimapArrowFrame() {
+        return minimapArrowFrame;
+    }
+
+    // The arrow asset points up at 0 degrees; rotate it to the current facing.
+    public float getMinimapArrowAngle() {
+        float[] facing = getDirectionVector(direction);
+        return (float) Math.toDegrees(Math.atan2(facing[1], facing[0])) - 90f;
     }
 
     public void render(SpriteBatch batch) {
