@@ -1347,12 +1347,6 @@ public class FirstScreen implements Screen {
                             centerX + crownRadius * 0.48f,
                             centerY - crownRadius * 0.12f,
                             crownRadius * 0.68f);
-                } else {
-                    float markerRadius = MathUtils.clamp(
-                            Math.min(objectWidth, objectHeight) * 0.09f,
-                            4f, 8f);
-                    debugRenderer.setColor(0.58f, 0.45f, 0.27f, 0.92f);
-                    debugRenderer.circle(centerX, centerY, markerRadius);
                 }
             }
         }
