@@ -462,7 +462,7 @@ public class FirstScreen implements Screen {
         batch = new SpriteBatch();
         createObjectCutoutShader();
         minimapTreeIconTexture = new Texture(
-                Gdx.files.internal("Maps/Map_test/Objects/Icons/16x16/fa46.png"));
+                Gdx.files.internal("Maps/Map_test/Objects/Icons/32x32/fb46.png"));
 
         statusGuiTexture = new Texture(Gdx.files.internal("ui/hud/Character Status GUI.png"));
         hpBarTexture = new Texture(Gdx.files.internal("ui/hud/HP bar.png"));
@@ -1302,7 +1302,7 @@ public class FirstScreen implements Screen {
         TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
         float tileWidth = layer.getTileWidth();
         float tileHeight = layer.getTileHeight();
-        final float iconSize = 16f;
+        final float iconSize = 32f;
 
         for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
             for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
