@@ -103,6 +103,7 @@ public class Player {
     private final Map<String, Texture> loadedTextures = new HashMap<>();
 
     private Texture normalShadow;
+    private TextureRegion minimapFaceFrame;
 
     private MapCollision mapCollision;
 
@@ -389,6 +390,14 @@ public class Player {
 
     private void loadEffects() {
         normalShadow = loadTexture("Sprites/Player/Shadow.png");
+
+        // Use the exact head crop from the dedicated idle-down sprite.
+        // The source image uses top-left coordinates (19, 21) to (30, 31).
+        // TextureRegion uses bottom-left Y coordinates, so convert Y=21..31
+        // in the 64px-high image to Y=33 with a 10px height.
+        Texture minimapHeadTexture = loadTexture(
+                "Sprites/Player/Idle/New folder/idle_down.png");
+        minimapFaceFrame = new TextureRegion(minimapHeadTexture, 19, 33, 11, 10);
     }
 
     private Animation<TextureRegion> loadAnimation(String path, float frameDuration) {
@@ -1331,12 +1340,9 @@ public class Player {
         movementY = 0f;
     }
 
-    // Return the upper half of the front-facing idle frame for the minimap marker.
-    // TextureRegion subregion Y coordinates start at the frame's bottom edge,
-    // so Y=32 selects the head rather than the lower body/feet.
+    // Return the dedicated enlarged minimap head crop.
     public TextureRegion getMinimapFaceFrame() {
-        TextureRegion frontFrame = idleAnimations[DOWN].getKeyFrame(stateTime, true);
-        return new TextureRegion(frontFrame, 8, 32, 32, 32);
+        return minimapFaceFrame;
     }
 
     public void render(SpriteBatch batch) {
