@@ -1369,17 +1369,22 @@ public class FirstScreen implements Screen {
         if (foregroundObjects != null) foregroundObjects.setVisible(foregroundWasVisible);
         if (interactableObjects != null) interactableObjects.setVisible(interactablesWereVisible);
 
-        // Draw an enlarged, bobblehead-style face marker at the minimap center.
-        // Keep the marker centered on the player's world position.
-        final float minimapHeadSize = 64f;
+        // Draw a small directional arrow at the player's minimap position.
+        // The source icon points up; rotate it to match the player's facing.
+        final float minimapArrowSize = 24f;
         batch.setProjectionMatrix(minimapCamera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
-        batch.draw(player.getMinimapFaceFrame(),
-                player.getX() - minimapHeadSize * 0.5f,
-                player.getY() - minimapHeadSize * 0.5f,
-                minimapHeadSize,
-                minimapHeadSize);
+        batch.draw(player.getMinimapArrowFrame(),
+                player.getX() - minimapArrowSize * 0.5f,
+                player.getY() - minimapArrowSize * 0.5f,
+                minimapArrowSize * 0.5f,
+                minimapArrowSize * 0.5f,
+                minimapArrowSize,
+                minimapArrowSize,
+                1f,
+                1f,
+                player.getMinimapArrowAngle());
         batch.end();
         minimapFrameBuffer.end();
 
