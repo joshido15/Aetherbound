@@ -119,6 +119,11 @@ public class FirstScreen implements Screen {
     private float hoveredWaypointY;
     private int waypointHoverScreenX;
     private int waypointHoverScreenY;
+    private boolean teleportTransitionActive = false;
+    private boolean teleportApplied = false;
+    private float teleportTransitionTime = 0f;
+    private float teleportTargetX;
+    private float teleportTargetY;
     private boolean minimapDragging = false;
     private float minimapLastDragX;
     private float minimapLastDragY;
@@ -771,17 +776,14 @@ public class FirstScreen implements Screen {
                 if (showFullScreenMap) {
                     updateWaypointHover(screenX, screenY);
                     if (waypointHoverActive) {
-                        player.setPosition(hoveredWaypointX, hoveredWaypointY);
-                        cameraFollowX = hoveredWaypointX;
-                        cameraFollowY = hoveredWaypointY;
-                        minimapPanX = hoveredWaypointX;
-                        minimapPanY = hoveredWaypointY;
-                        minimapPanInitialized = true;
+                        teleportTargetX = hoveredWaypointX;
+                        teleportTargetY = hoveredWaypointY;
+                        teleportTransitionTime = 0f;
+                        teleportApplied = false;
+                        teleportTransitionActive = true;
                         showFullScreenMap = false;
                         minimapDragging = false;
                         waypointHoverActive = false;
-                        Gdx.app.log("Teleport", "Player teleported to waypoint at "
-                                + hoveredWaypointX + ", " + hoveredWaypointY);
                         return true;
                     }
                     waypointHoverActive = false;
@@ -971,12 +973,14 @@ public class FirstScreen implements Screen {
     @Override
     public void render(float delta) {
 
+        updateTeleportTransition(delta);
+
         // Clear the previous frame before drawing the map and actors.
         // Without this, old pixels remain and create severe visual trails.
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
-        if (!paused && !showFullScreenMap) {
+        if (!paused && !showFullScreenMap && !teleportTransitionActive) {
             playerStepX = 0f;
             playerStepY = 0f;
             playerWalking = false;
@@ -1209,6 +1213,79 @@ public class FirstScreen implements Screen {
         float pauseMusicMultiplier = (paused || showFullScreenMap) ? 0.2f : 1f;
         backgroundMusic.setVolume(musicVolumeSlider.getValue() * pauseMusicMultiplier);
         updateActiveSoundVolumes();
+        renderTeleportTransition();
+    }
+
+    private void updateTeleportTransition(float delta) {
+        if (!teleportTransitionActive) return;
+
+        teleportTransitionTime += delta;
+        // Move the player only once the screen has faded fully to black.
+        if (!teleportApplied && teleportTransitionTime >= 0.45f) {
+            player.setPosition(teleportTargetX, teleportTargetY);
+            cameraFollowX = teleportTargetX;
+            cameraFollowY = teleportTargetY;
+            minimapPanX = teleportTargetX;
+            minimapPanY = teleportTargetY;
+            minimapPanInitialized = true;
+            camera.position.set(teleportTargetX, teleportTargetY, 0f);
+            camera.update();
+            teleportApplied = true;
+            Gdx.app.log("Teleport", "Player arrived at waypoint: "
+                    + teleportTargetX + ", " + teleportTargetY);
+        }
+
+        if (teleportTransitionTime >= 1.25f) {
+            teleportTransitionActive = false;
+            teleportApplied = false;
+        }
+    }
+
+    private void renderTeleportTransition() {
+        if (!teleportTransitionActive) return;
+
+        final float fadeOutDuration = 0.45f;
+        final float holdDuration = 0.15f;
+        final float fadeInDuration = 0.65f;
+        float alpha;
+        if (teleportTransitionTime < fadeOutDuration) {
+            float progress = MathUtils.clamp(teleportTransitionTime / fadeOutDuration, 0f, 1f);
+            alpha = progress * progress * (3f - 2f * progress);
+        } else if (teleportTransitionTime < fadeOutDuration + holdDuration) {
+            alpha = 1f;
+        } else {
+            float progress = MathUtils.clamp(
+                    (teleportTransitionTime - fadeOutDuration - holdDuration) / fadeInDuration,
+                    0f, 1f);
+            float smoothProgress = progress * progress * (3f - 2f * progress);
+            alpha = 1f - smoothProgress;
+        }
+
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        debugRenderer.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                0f, 0f, screenWidth, screenHeight));
+        debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        debugRenderer.setColor(0.015f, 0.02f, 0.035f, alpha);
+        debugRenderer.rect(0f, 0f, screenWidth, screenHeight);
+        debugRenderer.end();
+
+        if (alpha > 0.2f) {
+            float uiScale = screenHeight / VIEW_HEIGHT;
+            pauseFont.getData().setScale(1.05f * uiScale);
+            pauseFont.setColor(0.82f, 0.9f, 1f, alpha);
+            batch.setProjectionMatrix(new Matrix4().setToOrtho2D(
+                    0f, 0f, screenWidth, screenHeight));
+            batch.begin();
+            String message = teleportApplied ? "ARRIVING..." : "TRAVELING...";
+            GlyphLayout layout = new GlyphLayout(pauseFont, message);
+            pauseFont.draw(batch, layout,
+                    (screenWidth - layout.width) * 0.5f,
+                    screenHeight * 0.5f - 28f * uiScale);
+            batch.end();
+            pauseFont.getData().setScale(1f);
+            pauseFont.setColor(Color.WHITE);
+        }
     }
 
     private void copyPlayerWorldPosition() {
