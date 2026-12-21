@@ -1371,7 +1371,7 @@ public class FirstScreen implements Screen {
 
         // Draw an enlarged, bobblehead-style face marker at the minimap center.
         // Keep the marker centered on the player's world position.
-        final float minimapHeadSize = 46f;
+        final float minimapHeadSize = 64f;
         batch.setProjectionMatrix(minimapCamera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
