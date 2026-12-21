@@ -587,7 +587,8 @@ public class FirstScreen implements Screen {
                 "2ndLayer_Land",
                 "3rdLayer_Land",
                 "4rthLayer_Land",
-                "Background_Objects");
+                "Background_Objects",
+                "Interactable_Objects");
 
         player.setMapCollision(mapCollision);
         spawnFarmAnimals();
