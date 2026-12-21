@@ -114,6 +114,12 @@ public class FirstScreen implements Screen {
     private boolean showWorldCoordinates = false;
     private boolean showControlGuide = false;
     private boolean showFullScreenMap = false;
+    private boolean minimapDragging = false;
+    private float minimapLastDragX;
+    private float minimapLastDragY;
+    private float minimapPanX;
+    private float minimapPanY;
+    private boolean minimapPanInitialized = false;
     // F6 cycles: 0 = localized cutout, 1 = whole-object fade, 2 = transparency off.
     // Start with whole-object fade enabled by default.
     private int transparencyMode = 1;
@@ -615,8 +621,14 @@ public class FirstScreen implements Screen {
 
                 if (keycode == com.badlogic.gdx.Input.Keys.M && !paused && !ultimateTargeting) {
                     showFullScreenMap = !showFullScreenMap;
+                    minimapDragging = false;
+                    if (showFullScreenMap) {
+                        minimapPanX = player.getX();
+                        minimapPanY = player.getY();
+                        minimapPanInitialized = true;
+                    }
                     Gdx.app.log("Minimap", showFullScreenMap
-                            ? "Full-screen map ON (press M or ESC to close)"
+                            ? "Full-screen map ON (drag to explore; press M or ESC to close)"
                             : "Full-screen map OFF");
                     return true;
                 }
@@ -731,6 +743,72 @@ public class FirstScreen implements Screen {
         InputAdapter cameraInput = new InputAdapter() {
 
             @Override
+            public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                if (button != com.badlogic.gdx.Input.Buttons.LEFT || paused || ultimateTargeting) {
+                    return false;
+                }
+
+                float screenWidth = Gdx.graphics.getWidth();
+                float screenHeight = Gdx.graphics.getHeight();
+                if (showFullScreenMap) {
+                    minimapDragging = true;
+                    minimapLastDragX = screenX;
+                    minimapLastDragY = screenHeight - screenY;
+                    return true;
+                }
+
+                float uiScale = screenHeight / VIEW_HEIGHT;
+                float diameter = 174f * uiScale;
+                float margin = 14f * uiScale;
+                float mapX = screenWidth - diameter - margin;
+                float mapY = screenHeight - diameter - margin;
+                float clickX = screenX;
+                float clickY = screenHeight - screenY;
+                float centerX = mapX + diameter * 0.5f;
+                float centerY = mapY + diameter * 0.5f;
+                float dx = clickX - centerX;
+                float dy = clickY - centerY;
+                if (dx * dx + dy * dy <= diameter * diameter * 0.25f) {
+                    showFullScreenMap = true;
+                    minimapPanX = player.getX();
+                    minimapPanY = player.getY();
+                    minimapPanInitialized = true;
+                    Gdx.app.log("Minimap", "Full-screen map opened by clicking minimap");
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public boolean touchDragged(int screenX, int screenY, int pointer) {
+                if (!showFullScreenMap || !minimapDragging) return false;
+
+                float screenWidth = Math.max(1f, Gdx.graphics.getWidth());
+                float screenHeight = Math.max(1f, Gdx.graphics.getHeight());
+                float aspect = screenWidth / screenHeight;
+                float mapWorldWidth = MINIMAP_WORLD_WIDTH * 2.5f;
+                float mapWorldHeight = mapWorldWidth / Math.max(0.1f, aspect);
+                float currentX = screenX;
+                float currentY = screenHeight - screenY;
+                float deltaX = currentX - minimapLastDragX;
+                float deltaY = currentY - minimapLastDragY;
+
+                // Move the map with the pointer (grab-and-drag navigation).
+                minimapPanX -= deltaX * mapWorldWidth / screenWidth;
+                minimapPanY -= deltaY * mapWorldHeight / screenHeight;
+                minimapLastDragX = currentX;
+                minimapLastDragY = currentY;
+                return true;
+            }
+
+            @Override
+            public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+                if (!minimapDragging) return false;
+                minimapDragging = false;
+                return true;
+            }
+
+            @Override
             public boolean scrolled(float amountX, float amountY) {
 
                 if (ultimateTargeting) return true;
@@ -774,6 +852,12 @@ public class FirstScreen implements Screen {
                     ultimateTargeting = false;
                     player.setUltimateTargeting(false);
                     playUiSound(uiDeclineSound);
+                    return true;
+                }
+                if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE && showFullScreenMap) {
+                    showFullScreenMap = false;
+                    minimapDragging = false;
+                    Gdx.app.log("Minimap", "Full-screen map closed");
                     return true;
                 }
                 if (keycode == com.badlogic.gdx.Input.Keys.ESCAPE) {
@@ -1472,7 +1556,18 @@ public class FirstScreen implements Screen {
         minimapCamera.viewportHeight = showFullScreenMap
                 ? minimapCamera.viewportWidth / Math.max(0.1f, screenAspect)
                 : MINIMAP_WORLD_WIDTH;
-        minimapCamera.position.set(player.getX(), player.getY(), 0f);
+        if (!showFullScreenMap) {
+            minimapCamera.position.set(player.getX(), player.getY(), 0f);
+        } else {
+            if (!minimapPanInitialized) {
+                minimapPanX = player.getX();
+                minimapPanY = player.getY();
+                minimapPanInitialized = true;
+            }
+            // Keep the live player marker moving while allowing the map itself
+            // to stay at the location selected by mouse dragging.
+            minimapCamera.position.set(minimapPanX, minimapPanY, 0f);
+        }
         minimapCamera.update();
 
         // Render terrain normally, but replace detailed object sprites with
