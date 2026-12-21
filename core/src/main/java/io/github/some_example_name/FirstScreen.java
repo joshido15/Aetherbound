@@ -1305,10 +1305,15 @@ public class FirstScreen implements Screen {
                 if (cell == null || cell.getTile() == null) continue;
 
                 TiledMapTile tile = cell.getTile();
-                float x = cellX * tileWidth;
-                float y = cellY * tileHeight;
-                float centerX = x + tileWidth * 0.5f;
-                float centerY = y + tileHeight * 0.5f;
+                // Match the world-space transform used by the game's object renderer.
+                // InfiniteTmxMapLoader centers chunk coordinates through layer offsets,
+                // and Tiled object tiles can add their own per-tile offsets.
+                float tileWorldX = cellX * tileWidth
+                        + layer.getRenderOffsetX() + tile.getOffsetX();
+                float tileWorldY = (cellY + 1) * tileHeight
+                        - layer.getRenderOffsetY() + tile.getOffsetY();
+                float centerX = tileWorldX + tileWidth * 0.5f;
+                float centerY = tileWorldY - tileHeight * 0.5f;
 
                 if (isTreeTile(tile)) {
                     float crownRadius = MathUtils.clamp(
