@@ -1371,7 +1371,7 @@ public class FirstScreen implements Screen {
 
         // Draw a small directional arrow at the player's minimap position.
         // The source icon points up; rotate it to match the player's facing.
-        final float minimapArrowSize = 40f;
+        final float minimapArrowSize = 64f;
         batch.setProjectionMatrix(minimapCamera.combined);
         batch.setColor(Color.WHITE);
         batch.begin();
