@@ -104,6 +104,7 @@ public class Slime implements SlimeEnemy {
     private boolean hurtEvent;
 
     private int health = 100;
+    private boolean healthBarVisible;
     private int lastHitAttackSequence;
     private boolean attacking;
     private boolean chasing;
@@ -1114,6 +1115,10 @@ public class Slime implements SlimeEnemy {
         return Math.max(
                 0f,
                 1f - fadeElapsed / DEATH_FADE_DURATION);
+    }
+
+    protected boolean hasTakenDamage() {
+        return healthBarVisible;
     }
 
     protected void renderHealthBar(SpriteBatch batch) {
