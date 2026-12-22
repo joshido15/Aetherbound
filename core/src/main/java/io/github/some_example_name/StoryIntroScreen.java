@@ -5,6 +5,10 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.audio.Music;
+import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -36,7 +40,11 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Texture cityTexture;
     private Texture dialogueTexture;
     private Texture brotherTexture;
+    private Texture brotherFrustratedTexture;
+    private Texture brotherAngryTexture;
     private Texture sisterTexture;
+    private Music backgroundMusic;
+    private Sound footstepsSound;
 
     private int dialogueIndex;
     private Label continueHint;
@@ -76,7 +84,18 @@ public class StoryIntroScreen extends ScreenAdapter {
         cityTexture = loadTexture("ui/Story UI/Modern_City_View.png");
         dialogueTexture = loadTexture("ui/Story UI/Dialogue_box.png");
         brotherTexture = loadTexture("ui/Story UI/MC_Normal.png");
+        brotherFrustratedTexture = loadTexture("ui/Story UI/Frustrated Purple-Haired Anime Boy.png");
+        brotherAngryTexture = loadTexture("ui/Story UI/MC_Angry.png");
         sisterTexture = loadTexture("ui/Story UI/Sister_Angry.png");
+
+        backgroundMusic = Gdx.audio.newMusic(
+                Gdx.files.internal("ui/Story UI/Soundtrack/Lunch Time (Rena) - Higurashi no Naku Koro ni.mp3"));
+        backgroundMusic.setLooping(true);
+        backgroundMusic.setVolume(0.35f);
+        backgroundMusic.play();
+
+        footstepsSound = Gdx.audio.newSound(
+                Gdx.files.internal("ui/Story UI/Soundtrack/Footstep.mp3"));
 
         // Begin with the city establishing shot, then crossfade to the bedroom.
         cityBackground = new Image(cityTexture);
@@ -179,6 +198,15 @@ public class StoryIntroScreen extends ScreenAdapter {
             sisterPortrait.setPosition(45f, 195f);
             sisterPortrait.setVisible(sisterSpeaking);
             brotherPortrait.setVisible(brotherSpeaking);
+            if (brotherSpeaking) {
+                if (dialogueIndex == 5) {
+                    brotherPortrait.setDrawable(
+                            new TextureRegionDrawable(new TextureRegion(brotherFrustratedTexture)));
+                } else if (dialogueIndex == 7) {
+                    brotherPortrait.setDrawable(
+                            new TextureRegionDrawable(new TextureRegion(brotherAngryTexture)));
+                }
+            }
 
             // Ayla's angry line gets a short, controlled portrait shake.
             if (sisterSpeaking) {
@@ -203,7 +231,12 @@ public class StoryIntroScreen extends ScreenAdapter {
 
         roomBackground.getColor().a = 0f;
         roomBackground.setVisible(true);
-        roomBackground.addAction(Actions.fadeIn(1.1f));
+        roomBackground.addAction(Actions.sequence(
+                Actions.fadeIn(1.1f),
+                // Ayla's footsteps play as she approaches her brother's room.
+                Actions.delay(0.2f),
+                Actions.run(() -> footstepsSound.play(0.7f))
+        ));
         cityBackground.addAction(Actions.sequence(
             Actions.fadeOut(1.1f),
             Actions.run(() -> cityBackground.setVisible(false))
@@ -252,7 +285,14 @@ public class StoryIntroScreen extends ScreenAdapter {
         if (cityTexture != null) cityTexture.dispose();
         if (dialogueTexture != null) dialogueTexture.dispose();
         if (brotherTexture != null) brotherTexture.dispose();
+        if (brotherFrustratedTexture != null) brotherFrustratedTexture.dispose();
+        if (brotherAngryTexture != null) brotherAngryTexture.dispose();
         if (sisterTexture != null) sisterTexture.dispose();
+        if (backgroundMusic != null) {
+            backgroundMusic.stop();
+            backgroundMusic.dispose();
+        }
+        if (footstepsSound != null) footstepsSound.dispose();
         stage = null;
         skin = null;
     }
