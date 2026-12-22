@@ -34,6 +34,8 @@ public class FarmAnimal {
 
     private final String name;
     private final Texture texture;
+    private final Texture whiteTexture;
+    private final TextureRegion[][] whiteFrames;
     private final Animation<TextureRegion>[] walkAnimations;
     private final Animation<TextureRegion>[] idleAnimations;
     private final MapCollision mapCollision;
@@ -53,6 +55,11 @@ public class FarmAnimal {
     private float idleTimer;
     private int direction = DOWN;
     private boolean moving;
+    private int health = 90;
+    private int lastAttackSequence = -1;
+    private float hitFlashTime;
+    private float deathTime;
+    private boolean dead;
 
     @SuppressWarnings("unchecked")
     public FarmAnimal(String name, String spritePath,
@@ -97,6 +104,9 @@ public class FarmAnimal {
 
         TextureRegion[][] frames = TextureRegion.split(
                 texture, sourceFrameWidth, sourceFrameHeight);
+        whiteTexture = HitFlash.createWhiteAlphaTexture(spritePath);
+        whiteFrames = TextureRegion.split(
+                whiteTexture, sourceFrameWidth, sourceFrameHeight);
 
         if (frames.length != TOTAL_ROWS || frames[0].length != FRAME_COLUMNS) {
             texture.dispose();
@@ -131,6 +141,11 @@ public class FarmAnimal {
 
     public void update(float delta) {
         if (delta <= 0f) return;
+        hitFlashTime = Math.max(0f, hitFlashTime - delta);
+        if (dead) {
+            deathTime += delta;
+            return;
+        }
 
         stateTime += delta;
 
@@ -235,8 +250,57 @@ public class FarmAnimal {
                 : idleAnimations[direction];
 
         TextureRegion frame = animation.getKeyFrame(stateTime, true);
+        if (hitFlashTime > 0f) {
+            int row = moving ? direction : direction + 4;
+            frame = whiteFrames[row][0];
+        }
+        float alpha = dead ? Math.max(0f, 1f - deathTime / 0.8f) : 1f;
+        if (alpha <= 0f) return;
+        batch.setColor(1f, 1f, 1f, alpha);
         batch.draw(frame, x - drawWidth / 2f,
                 y - drawHeight / 2f, drawWidth, drawHeight);
+        batch.setColor(1f, 1f, 1f, 1f);
+    }
+
+    /** Registers one melee hit per player swing. */
+    public boolean receivePlayerAttack(Player player) {
+        if (dead || player == null || !player.isAttacking()) return false;
+        int sequence = player.getAttackSequence();
+        if (sequence == lastAttackSequence) return false;
+        float dx = x - player.getX();
+        float dy = y - player.getY();
+        if (dx * dx + dy * dy > 43f * 43f) return false;
+        float forward = dx * player.getAttackDirectionX()
+                + dy * player.getAttackDirectionY();
+        if (forward < -5f) return false;
+        lastAttackSequence = sequence;
+        receiveDamage(45);
+        return true;
+    }
+
+    public boolean receiveFireboltHit(float fireX, float fireY) {
+        if (dead) return false;
+        float dx = x - fireX;
+        float dy = y - fireY;
+        if (dx * dx + dy * dy > 20f * 20f) return false;
+        receiveDamage(40);
+        return true;
+    }
+
+    private void receiveDamage(int amount) {
+        if (dead) return;
+        health = Math.max(0, health - amount);
+        hitFlashTime = 0.12f;
+        moving = false;
+        stateTime = 0f;
+        if (health <= 0) {
+            dead = true;
+            deathTime = 0f;
+        }
+    }
+
+    public boolean isCorpseExpired() {
+        return dead && deathTime >= 0.8f;
     }
 
     public String getName() {
@@ -257,5 +321,6 @@ public class FarmAnimal {
 
     public void dispose() {
         texture.dispose();
+        whiteTexture.dispose();
     }
 }
