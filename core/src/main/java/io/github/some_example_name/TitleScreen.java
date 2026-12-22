@@ -213,7 +213,7 @@ public class TitleScreen extends ScreenAdapter {
         }
 
         // FirstScreen remains the existing gameplay screen.
-        game.setScreen(new FirstScreen());
+        game.setScreen(new NameEntryScreen(game));
         dispose();
     }
 
