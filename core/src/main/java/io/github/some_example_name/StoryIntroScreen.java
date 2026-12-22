@@ -31,6 +31,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Stage stage;
     private Skin skin;
     private Texture roomTexture;
+    private Texture cityTexture;
     private Texture dialogueTexture;
     private Texture brotherTexture;
     private Texture sisterTexture;
@@ -39,13 +40,19 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Label continueHint;
     private Image brotherPortrait;
     private Image sisterPortrait;
+    private Image cityBackground;
+    private Image roomBackground;
 
     private final String[] speakers = {
-        "Narration", "Ayla", "PLAYER", "Ayla", "PLAYER" 
+        "Narration", "Narration", "Narration", "Narration",
+        "Ayla", "PLAYER", "Ayla", "PLAYER"
     };
 
     private final String[] dialogue = {
-        "Another ordinary morning...",
+        "Every day begins with the rising sun, bringing life to the busy streets of the city.",
+        "People go about their daily lives, each following their own routines, unaware of what the day might bring.",
+        "And in one of these ordinary homes, a brother and his younger sister are about to begin another day.",
+        "Though their lives may seem ordinary, their relationship is far from peaceful...",
         "HEY! Are you still sleeping?!",
         "Can you stop shouting? I'm already awake!",
         "You've been saying that for the past ten minutes!",
@@ -63,13 +70,21 @@ public class StoryIntroScreen extends ScreenAdapter {
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
 
         roomTexture = loadTexture("ui/Story UI/Brother's_Room.png");
+        cityTexture = loadTexture("ui/Story UI/Modern_City_View.png");
         dialogueTexture = loadTexture("ui/Story UI/Dialogue_box.png");
         brotherTexture = loadTexture("ui/Story UI/MC_Normal.png");
         sisterTexture = loadTexture("ui/Story UI/Sister_Angry.png");
 
-        Image background = new Image(roomTexture);
-        background.setFillParent(true);
-        stage.addActor(background);
+        // Begin with the city establishing shot, then crossfade to the bedroom.
+        cityBackground = new Image(cityTexture);
+        cityBackground.setFillParent(true);
+        stage.addActor(cityBackground);
+
+        roomBackground = new Image(roomTexture);
+        roomBackground.setFillParent(true);
+        roomBackground.getColor().a = 0f;
+        roomBackground.setVisible(false);
+        stage.addActor(roomBackground);
 
         // Keep both portraits available, but show only the current speaker.
         sisterPortrait = new Image(sisterTexture);
@@ -133,6 +148,11 @@ public class StoryIntroScreen extends ScreenAdapter {
             boolean brotherSpeaking = "PLAYER".equals(currentSpeaker);
             speaker.setText(brotherSpeaking ? playerName : currentSpeaker);
             line.setText(dialogue[dialogueIndex]);
+
+            if (dialogueIndex == 3) {
+                beginBedroomTransition();
+            }
+
             sisterPortrait.clearActions();
             sisterPortrait.setPosition(45f, 195f);
             sisterPortrait.setVisible(sisterSpeaking);
@@ -153,6 +173,18 @@ public class StoryIntroScreen extends ScreenAdapter {
         if (dialogueIndex == dialogue.length - 1) {
             continueHint.setText("SCENE 1 COMPLETE");
         }
+    }
+
+    private void beginBedroomTransition() {
+        if (roomBackground.isVisible()) return;
+
+        roomBackground.getColor().a = 0f;
+        roomBackground.setVisible(true);
+        roomBackground.addAction(Actions.fadeIn(1.1f));
+        cityBackground.addAction(Actions.sequence(
+            Actions.fadeOut(1.1f),
+            Actions.run(() -> cityBackground.setVisible(false))
+        ));
     }
 
     private void advanceDialogue() {
@@ -189,6 +221,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         if (stage != null) stage.dispose();
         if (skin != null) skin.dispose();
         if (roomTexture != null) roomTexture.dispose();
+        if (cityTexture != null) cityTexture.dispose();
         if (dialogueTexture != null) dialogueTexture.dispose();
         if (brotherTexture != null) brotherTexture.dispose();
         if (sisterTexture != null) sisterTexture.dispose();
