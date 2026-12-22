@@ -75,14 +75,14 @@ public class StoryIntroScreen extends ScreenAdapter {
         sisterPortrait = new Image(sisterTexture);
         sisterPortrait.setScaling(Scaling.fit);
         sisterPortrait.setSize(330f, 370f);
-        sisterPortrait.setPosition(45f, 245f);
+        sisterPortrait.setPosition(45f, 195f);
         sisterPortrait.setVisible(false);
         stage.addActor(sisterPortrait);
 
         brotherPortrait = new Image(brotherTexture);
         brotherPortrait.setScaling(Scaling.fit);
         brotherPortrait.setSize(360f, 390f);
-        brotherPortrait.setPosition(875f, 230f);
+        brotherPortrait.setPosition(875f, 180f);
         brotherPortrait.setVisible(false);
         stage.addActor(brotherPortrait);
 
@@ -134,7 +134,7 @@ public class StoryIntroScreen extends ScreenAdapter {
             speaker.setText(brotherSpeaking ? playerName : currentSpeaker);
             line.setText(dialogue[dialogueIndex]);
             sisterPortrait.clearActions();
-            sisterPortrait.setPosition(45f, 245f);
+            sisterPortrait.setPosition(45f, 195f);
             sisterPortrait.setVisible(sisterSpeaking);
             brotherPortrait.setVisible(brotherSpeaking);
 
@@ -146,7 +146,7 @@ public class StoryIntroScreen extends ScreenAdapter {
                         Actions.moveBy(14f, 0f, 0.07f),
                         Actions.moveBy(-7f, 0f, 0.035f)
                     )),
-                    Actions.run(() -> sisterPortrait.setPosition(45f, 245f))
+                    Actions.run(() -> sisterPortrait.setPosition(45f, 195f))
                 ));
             }
         }
