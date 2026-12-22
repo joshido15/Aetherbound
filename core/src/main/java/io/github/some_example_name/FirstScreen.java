@@ -236,6 +236,9 @@ public class FirstScreen implements Screen {
     private Texture fa2193DropTexture;
     private int lastTreeChopAttackSequence = -1;
     private int collectedLogs;
+    // First simple mission: chop down one full-sized tree.
+    private static final int TREE_MISSION_GOAL = 1;
+    private int missionTreesChopped;
     private static final int MAX_INVENTORY_SLOTS = 10;
     private static final int MAX_ITEMS_PER_STACK = 64;
     private final List<InventoryStack> inventoryItems = new ArrayList<>();
@@ -1537,6 +1540,22 @@ public class FirstScreen implements Screen {
                     screenHeight - top - 18f * scale - 2f * scale,
                     staminaPixels * scale, 2f * scale);
         }
+
+        // Starter mission is centered along the top edge, away from the minimap.
+        pauseFont.setScale(scale * 0.65f);
+        pauseFont.setColor(Color.GOLD);
+        String missionTitle = "MISSION: CHOP DOWN A TREE";
+        GlyphLayout missionLayout = new GlyphLayout(pauseFont, missionTitle);
+        float missionX = (screenWidth - missionLayout.width) * 0.5f;
+        float missionY = screenHeight - 24f * scale;
+        pauseFont.draw(batch, missionTitle, missionX, missionY);
+        pauseFont.setColor(Color.WHITE);
+        String missionStatus = missionTreesChopped >= TREE_MISSION_GOAL
+                ? "Completed!" : "Progress: " + missionTreesChopped + "/" + TREE_MISSION_GOAL;
+        missionLayout.setText(pauseFont, missionStatus);
+        pauseFont.draw(batch, missionStatus,
+                (screenWidth - missionLayout.width) * 0.5f, missionY - 17f * scale);
+        pauseFont.setScale(1f);
         batch.end();
     }
 
@@ -2861,6 +2880,11 @@ public class FirstScreen implements Screen {
                 + " hit " + damage + "/" + requiredHits);
 
         if (damage >= requiredHits) {
+            // Count full-sized, multi-hit trees toward the starter mission.
+            if (requiredHits >= TREE_CHOP_HITS && !isOneHitNoDropObject(targetLocalId)) {
+                missionTreesChopped = Math.min(TREE_MISSION_GOAL, missionTreesChopped + 1);
+            }
+
             TiledMapTileLayer background =
                     (TiledMapTileLayer) map.getLayers().get("Background_Objects");
             TiledMapTileLayer foreground =
