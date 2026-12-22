@@ -8140,34 +8140,6 @@
  <tileset firstgid="29241" name="Walls_street" tilewidth="16" tileheight="16" tilecount="378" columns="21">
   <image source="Craft/Walls_street.png" width="336" height="288"/>
  </tileset>
- <tileset firstgid="29619" name="details" tilewidth="16" tileheight="16" tilecount="0" columns="40">
-  <image source="Underworld/details.png" width="640" height="224"/>
- </tileset>
- <tileset firstgid="29619" name="Ground_rocks" tilewidth="16" tileheight="16" tilecount="0" columns="26">
-  <image source="Underworld/Ground_rocks.png" width="416" height="1392"/>
- </tileset>
- <tileset firstgid="29619" name="Objects" tilewidth="16" tileheight="16" tilecount="0" columns="75">
-  <image source="Underworld/Objects.png" width="1200" height="768"/>
- </tileset>
- <tileset firstgid="29619" name="Objects_animated" tilewidth="16" tileheight="16" tilecount="0" columns="44">
-  <image source="Underworld/Objects_animated.png" width="704" height="624"/>
- </tileset>
- <tileset firstgid="29619" name="Objects_animated2" tilewidth="16" tileheight="16" tilecount="0" columns="44">
-  <image source="Underworld/Objects_animated2.png" width="704" height="624"/>
- </tileset>
- <tileset firstgid="29619" name="Objects_animated3" tilewidth="16" tileheight="16" tilecount="0" columns="44">
-  <image source="Underworld/Objects_animated3.png" width="704" height="624"/>
- </tileset>
- <tileset firstgid="29619" name="water_coasts" tilewidth="16" tileheight="16" tilecount="0" columns="23">
-  <image source="Underworld/water_coasts.png" width="368" height="976"/>
- </tileset>
- <tileset firstgid="29619" name="water_detilazation" tilewidth="16" tileheight="16" tilecount="0" columns="37">
-  <image source="Underworld/water_detilazation.png" width="592" height="1248"/>
- </tileset>
- <tileset firstgid="29619" name="water_detilazation_v2" tilewidth="16" tileheight="16" tilecount="0" columns="37">
-  <image source="Underworld/water_detilazation_v2.png" width="592" height="1248"/>
- </tileset>
- <tileset firstgid="29619" source="Underworld/Water_detilazation2.tsx"/>
  <tileset firstgid="29619" name="UnderWorldObject" tilewidth="256" tileheight="256" tilecount="241" columns="0">
   <grid orientation="orthogonal" width="1" height="1"/>
   <tile id="0">
@@ -63222,12 +63194,6 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 </chunk>
   </data>
- </layer>
- <layer id="83" name="Plants" width="16" height="24">
-  <data encoding="csv"/>
- </layer>
- <layer id="73" width="16" height="24">
-  <data encoding="csv"/>
  </layer>
  <layer id="41" name="2ndLayer_Land" width="16" height="24">
   <data encoding="csv">
