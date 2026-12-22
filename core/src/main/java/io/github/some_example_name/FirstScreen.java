@@ -2170,28 +2170,11 @@ public class FirstScreen implements Screen {
     // SLIME SPAWNING + UPDATES
 
     private void updateFireboltTarget() {
-        SlimeEnemy nearestEnemy = null;
-        float nearestDistanceSquared = 220f * 220f;
-
-        for (SlimeEnemy enemy : slimes) {
-            if (enemy.isDead()) {
-                continue;
-            }
-
-            float dx = enemy.getX() - player.getX();
-            float dy = enemy.getY() - player.getY();
-            float distanceSquared = dx * dx + dy * dy;
-
-            if (distanceSquared < nearestDistanceSquared) {
-                nearestDistanceSquared = distanceSquared;
-                nearestEnemy = enemy;
-            }
-        }
-
-        player.setFireboltTarget(
-                nearestEnemy == null ? 0f : nearestEnemy.getX(),
-                nearestEnemy == null ? 0f : nearestEnemy.getY(),
-                nearestEnemy != null);
+        // Convert the current mouse position into world coordinates so the
+        // firebolt follows the pointer rather than automatically targeting an enemy.
+        Vector2 mouseWorld = viewport.unproject(
+                new Vector2(Gdx.input.getX(), Gdx.input.getY()));
+        player.setFireboltTarget(mouseWorld.x, mouseWorld.y, true);
     }
 
     // Each marked Goblin Camp has a persistent group of Orc guards.
