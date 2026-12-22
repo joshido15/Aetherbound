@@ -686,6 +686,7 @@ public class Slime implements SlimeEnemy {
         }
 
         health = Math.max(0, health - amount);
+        healthBarVisible = true;
         hitFlashTime = HIT_FLASH_DURATION;
         hurtEvent = true;
 
@@ -1091,7 +1092,7 @@ public class Slime implements SlimeEnemy {
         // Restore the batch color so other game objects render normally.
         batch.setColor(1f, 1f, 1f, 1f);
 
-        if (!dead) {
+        if (!dead && healthBarVisible) {
             renderHealthBar(batch);
         }
     }
@@ -1115,7 +1116,7 @@ public class Slime implements SlimeEnemy {
                 1f - fadeElapsed / DEATH_FADE_DURATION);
     }
 
-    private void renderHealthBar(SpriteBatch batch) {
+    protected void renderHealthBar(SpriteBatch batch) {
 
         float barWidth = 18f;
         float barHeight = 2f;
