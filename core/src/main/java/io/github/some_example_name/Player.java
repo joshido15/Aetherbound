@@ -30,7 +30,7 @@ public class Player {
     private static final float DASH_FRAME_DURATION = 0.09f;
     private static final float MAX_HEALTH = 100f;
     private static final float MAX_MANA = 100f;
-    private static final float MANA_REGEN_RATE = 8f;
+    private static final float MANA_REGEN_RATE = 1f;
     private static final float FIREBOLT_MANA_COST = 10f;
     private static final float FIRE_ULTIMATE_MANA_COST = 40f;
     private static final float MAX_STAMINA = 100f;
