@@ -119,8 +119,6 @@ final class EnemyPathfinder {
                     continue;
                 }
 
-                float worldX = nextX * GRID_STEP;
-                float worldY = nextY * GRID_STEP;
                 if (!isWalkable(collision, nextX, nextY, walkabilityCache)) continue;
 
                 // Prevent diagonal movement through the corner of two walls.
