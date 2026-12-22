@@ -70,6 +70,7 @@ public class WildAnimal {
     private float targetY;
     private float animationTime;
     private float hurtTime;
+    private float hitFlashTime;
     private float deathTime;
     private float fleeTime;
     private float attackCooldown;
@@ -247,6 +248,7 @@ public class WildAnimal {
         ensureAnimationsLoaded();
 
         float safeDelta = Math.min(delta, 0.05f);
+        hitFlashTime = Math.max(0f, hitFlashTime - safeDelta);
         animationTime += safeDelta;
         if (attackCooldown > 0f) attackCooldown -= delta;
 
@@ -450,6 +452,8 @@ public class WildAnimal {
 
     private void receiveDamage(int amount, Player player) {
         if (dead) return;
+        hitFlashTime = 0.12f;
+        direction = directionToward(player.getX() - x, player.getY() - y);
         health = Math.max(0, health - amount);
         if (health <= 0) {
             dead = true;
@@ -463,7 +467,6 @@ public class WildAnimal {
 
         hurtTime = 0.30f;
         animationTime = 0f;
-        direction = directionToward(player.getX() - x, player.getY() - y);
 
         if (species == Species.BOAR) {
             attackCooldown = 0f;
@@ -497,7 +500,11 @@ public class WildAnimal {
                 : state == HURT ? 0.30f - hurtTime : animationTime;
         TextureRegion frame = animation.getKeyFrame(time,
                 state != ATTACK && state != HURT && state != DEATH);
-        if (state == HURT && time < 0.075f
+        if (hitFlashTime > 0f && whiteHurtFrames != null
+                && direction < whiteHurtFrames.length
+                && whiteHurtFrames[direction].length > 0) {
+            frame = whiteHurtFrames[direction][0];
+        } else if (state == HURT && time < 0.075f
                 && whiteHurtFrames != null
                 && direction < whiteHurtFrames.length
                 && whiteHurtFrames[direction].length > 0) {
