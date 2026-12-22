@@ -7,6 +7,9 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Animated wildlife that roams around forest trees. Deer, foxes, hares and
  * black grouse flee after being hit. Boars are defensive and fight back.
@@ -34,8 +37,25 @@ public class WildAnimal {
     private static final int DEATH = 5;
     private static final int FLIGHT = 6;
 
+    // Sprite sheets are shared by every animal using the same asset path.
+    // Each animal holds one reference per unique path and releases it on disposal.
+    private static final Map<String, SharedSheet> SHARED_SHEETS = new HashMap<>();
+
+    private static class SharedSheet {
+        final Texture texture;
+        final TextureRegion[][] frames;
+        int references;
+
+        SharedSheet(Texture texture) {
+            this.texture = texture;
+            this.frames = TextureRegion.split(texture, FRAME_SIZE, FRAME_SIZE);
+            this.references = 1;
+        }
+    }
+
     private final Species species;
     private final Texture[] sheets = new Texture[7];
+    private final Map<String, SharedSheet> acquiredSheets = new HashMap<>();
     private final Animation<TextureRegion>[][] animations =
             new Animation[7][4];
     private final MapCollision mapCollision;
@@ -174,25 +194,35 @@ public class WildAnimal {
 
     private void loadSheet(int state, String path, float frameDuration,
                            boolean looping) {
-        Texture texture = new Texture(Gdx.files.internal(path));
-        texture.setFilter(Texture.TextureFilter.Nearest,
-                Texture.TextureFilter.Nearest);
+        SharedSheet shared = acquiredSheets.get(path);
+        if (shared == null) {
+            shared = SHARED_SHEETS.get(path);
+            if (shared == null) {
+                Texture texture = new Texture(Gdx.files.internal(path));
+                texture.setFilter(Texture.TextureFilter.Nearest,
+                        Texture.TextureFilter.Nearest);
 
-        if (texture.getHeight() % FRAME_SIZE != 0
-                || texture.getWidth() % FRAME_SIZE != 0
-                || texture.getHeight() / FRAME_SIZE != 4) {
-            texture.dispose();
-            throw new IllegalArgumentException(
-                    "Invalid wild animal sheet " + path + ": expected 32x32 "
-                    + "frames and exactly 4 rows.");
+                if (texture.getHeight() % FRAME_SIZE != 0
+                        || texture.getWidth() % FRAME_SIZE != 0
+                        || texture.getHeight() / FRAME_SIZE != 4) {
+                    texture.dispose();
+                    throw new IllegalArgumentException(
+                            "Invalid wild animal sheet " + path + ": expected 32x32 "
+                            + "frames and exactly 4 rows.");
+                }
+
+                shared = new SharedSheet(texture);
+                SHARED_SHEETS.put(path, shared);
+            } else {
+                shared.references++;
+            }
+            acquiredSheets.put(path, shared);
         }
 
-        sheets[state] = texture;
-        TextureRegion[][] split = TextureRegion.split(
-                texture, FRAME_SIZE, FRAME_SIZE);
+        sheets[state] = shared.texture;
         for (int row = 0; row < 4; row++) {
             animations[state][row] = new Animation<>(
-                    frameDuration, split[row]);
+                    frameDuration, shared.frames[row]);
             animations[state][row].setPlayMode(looping
                     ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
         }
@@ -493,8 +523,14 @@ public class WildAnimal {
     }
 
     public void dispose() {
-        for (Texture sheet : sheets) {
-            if (sheet != null) sheet.dispose();
+        for (Map.Entry<String, SharedSheet> entry : acquiredSheets.entrySet()) {
+            SharedSheet shared = entry.getValue();
+            shared.references--;
+            if (shared.references <= 0) {
+                SHARED_SHEETS.remove(entry.getKey());
+                shared.texture.dispose();
+            }
         }
+        acquiredSheets.clear();
     }
 }
