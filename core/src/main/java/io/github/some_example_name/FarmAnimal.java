@@ -1,5 +1,6 @@
 package io.github.some_example_name;
 
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -35,6 +36,7 @@ public class FarmAnimal {
     private final String name;
     private final Texture texture;
     private final Texture whiteTexture;
+    private final Texture healthBarPixel;
     private final TextureRegion[][] whiteFrames;
     private final Animation<TextureRegion>[] walkAnimations;
     private final Animation<TextureRegion>[] idleAnimations;
@@ -55,7 +57,9 @@ public class FarmAnimal {
     private float idleTimer;
     private int direction = DOWN;
     private boolean moving;
-    private int health = 90;
+    private static final int MAX_HEALTH = 90;
+    private int health = MAX_HEALTH;
+    private boolean healthBarVisible;
     private int lastAttackSequence = -1;
     private float hitFlashTime;
     private float deathTime;
@@ -73,6 +77,12 @@ public class FarmAnimal {
         this.mapCollision = mapCollision;
         this.roamRadius = MathUtils.random(75f, 125f);
         this.moveSpeed = MathUtils.random(22f, 36f);
+
+        Pixmap healthPixel = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        healthPixel.setColor(1f, 1f, 1f, 1f);
+        healthPixel.fill();
+        healthBarPixel = new Texture(healthPixel);
+        healthPixel.dispose();
 
         texture = new Texture(com.badlogic.gdx.Gdx.files.internal(spritePath));
         texture.setFilter(Texture.TextureFilter.Nearest,
@@ -260,6 +270,22 @@ public class FarmAnimal {
         batch.draw(frame, x - drawWidth / 2f,
                 y - drawHeight / 2f, drawWidth, drawHeight);
         batch.setColor(1f, 1f, 1f, 1f);
+        if (healthBarVisible && !dead) renderHealthBar(batch);
+    }
+
+    private void renderHealthBar(SpriteBatch batch) {
+        float width = 18f;
+        float height = 2f;
+        float xPos = x - width * 0.5f;
+        float yPos = y + drawHeight * 0.5f + 2f;
+        float ratio = health / (float) MAX_HEALTH;
+        batch.setColor(0.05f, 0.05f, 0.05f, 1f);
+        batch.draw(healthBarPixel, xPos - 0.2f, yPos - 0.2f, width + 0.4f, height + 0.4f);
+        batch.setColor(0.65f, 0.12f, 0.12f, 1f);
+        batch.draw(healthBarPixel, xPos, yPos, width, height);
+        batch.setColor(0.2f, 0.85f, 0.25f, 1f);
+        batch.draw(healthBarPixel, xPos, yPos, width * ratio, height);
+        batch.setColor(1f, 1f, 1f, 1f);
     }
 
     /** Registers one melee hit per player swing. */
@@ -287,9 +313,20 @@ public class FarmAnimal {
         return true;
     }
 
+    public boolean receiveFireUltimateHit(float centerX, float centerY,
+                                          float radius, int damage) {
+        if (dead) return false;
+        float dx = x - centerX;
+        float dy = y - centerY;
+        if (dx * dx + dy * dy > radius * radius) return false;
+        receiveDamage(damage);
+        return true;
+    }
+
     private void receiveDamage(int amount) {
         if (dead) return;
         health = Math.max(0, health - amount);
+        healthBarVisible = true;
         hitFlashTime = 0.12f;
         moving = false;
         stateTime = 0f;
@@ -326,5 +363,6 @@ public class FarmAnimal {
     public void dispose() {
         texture.dispose();
         whiteTexture.dispose();
+        healthBarPixel.dispose();
     }
 }
