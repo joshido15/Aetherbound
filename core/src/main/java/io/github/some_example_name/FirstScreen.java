@@ -243,6 +243,7 @@ public class FirstScreen implements Screen {
     private Texture fa2193DropTexture;
     // Shared 64x64-folder icons keyed by the supplied fc item ID.
     private final Map<Integer, Texture> entityDropIcons = new HashMap<>();
+    private final Map<Texture, TextureRegion> inventoryIconRegions = new HashMap<>();
     private final Set<Object> dropCountedEntities = new HashSet<>();
     private int lastTreeChopAttackSequence = -1;
     private int collectedLogs;
@@ -586,12 +587,36 @@ public class FirstScreen implements Screen {
                 233, 228, 559, 558, 543, 486, 481, 485, 488, 482
         };
         for (int iconId : entityDropIconIds) {
-            Texture icon = new Texture(Gdx.files.internal(
-                    "Maps/Map_test/Objects/Icons/64x64/fc"
-                            + iconId + ".png"));
+            String iconPath = "Maps/Map_test/Objects/Icons/64x64/fc"
+                    + iconId + ".png";
+            Texture icon = new Texture(Gdx.files.internal(iconPath));
             icon.setFilter(Texture.TextureFilter.Nearest,
                     Texture.TextureFilter.Nearest);
             entityDropIcons.put(iconId, icon);
+
+            // Measure only the visible pixels so transparent padding in
+            // different icon files does not change their apparent size.
+            Pixmap iconPixmap = new Pixmap(Gdx.files.internal(iconPath));
+            int minX = iconPixmap.getWidth();
+            int minY = iconPixmap.getHeight();
+            int maxX = -1;
+            int maxY = -1;
+            for (int y = 0; y < iconPixmap.getHeight(); y++) {
+                for (int x = 0; x < iconPixmap.getWidth(); x++) {
+                    if (((iconPixmap.getPixel(x, y) >>> 24) & 0xff) > 0) {
+                        minX = Math.min(minX, x);
+                        minY = Math.min(minY, y);
+                        maxX = Math.max(maxX, x);
+                        maxY = Math.max(maxY, y);
+                    }
+                }
+            }
+            if (maxX >= minX && maxY >= minY) {
+                inventoryIconRegions.put(icon, new TextureRegion(
+                        icon, minX, minY,
+                        maxX - minX + 1, maxY - minY + 1));
+            }
+            iconPixmap.dispose();
         }
 
         // The two Tiled object layers are matching copies. Hide both from the
@@ -2002,7 +2027,19 @@ public class FirstScreen implements Screen {
         for (int i = 0; i < inventoryItems.size() && i < MAX_INVENTORY_SLOTS; i++) {
             InventoryStack stack = inventoryItems.get(i);
             float slotX = firstSlotX + i * 15f * scale;
-            batch.draw(stack.texture, slotX, firstSlotY, slotSize, slotSize);
+            TextureRegion iconRegion = inventoryIconRegions.get(stack.texture);
+            if (iconRegion != null) {
+                float sourceWidth = iconRegion.getRegionWidth();
+                float sourceHeight = iconRegion.getRegionHeight();
+                float iconScale = slotSize / Math.max(sourceWidth, sourceHeight);
+                float iconWidth = sourceWidth * iconScale;
+                float iconHeight = sourceHeight * iconScale;
+                float iconX = slotX + (slotSize - iconWidth) * 0.5f;
+                float iconY = firstSlotY + (slotSize - iconHeight) * 0.5f;
+                batch.draw(iconRegion, iconX, iconY, iconWidth, iconHeight);
+            } else {
+                batch.draw(stack.texture, slotX, firstSlotY, slotSize, slotSize);
+            }
 
             if (stack.count > 1) {
                 String countText = Integer.toString(stack.count);
@@ -4600,6 +4637,7 @@ public class FirstScreen implements Screen {
             if (icon != null) icon.dispose();
         }
         entityDropIcons.clear();
+        inventoryIconRegions.clear();
         dropCountedEntities.clear();
         if (objectCutoutShader != null) objectCutoutShader.dispose();
         treeChipParticles.clear();
