@@ -2413,8 +2413,23 @@ public class FirstScreen implements Screen {
     }
 
     private void updateFarmAnimals(float delta) {
-        for (FarmAnimal animal : farmAnimals) {
+        for (Iterator<FarmAnimal> iterator = farmAnimals.iterator(); iterator.hasNext();) {
+            FarmAnimal animal = iterator.next();
+            if (player.isFireboltFlying()
+                    && animal.receiveFireboltHit(
+                            player.getFireboltX(), player.getFireboltY())) {
+                player.impactFirebolt();
+                if (fireboltImpactSound != null) {
+                    fireboltImpactSound.play(playerVolumeSlider.getValue() * 0.85f,
+                            getRandomSfxPitch(), 0f);
+                }
+            }
+            animal.receivePlayerAttack(player);
             animal.update(delta);
+            if (animal.isCorpseExpired()) {
+                animal.dispose();
+                iterator.remove();
+            }
         }
     }
 
