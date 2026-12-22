@@ -108,8 +108,16 @@ public class WildAnimal {
             moveSpeed = 36f;
         }
 
-        loadSpeciesAnimations();
+        // Animation textures are loaded lazily when this animal approaches the camera.
         chooseWanderTarget();
+    }
+
+    private boolean animationsLoaded;
+
+    private void ensureAnimationsLoaded() {
+        if (animationsLoaded) return;
+        loadSpeciesAnimations();
+        animationsLoaded = true;
     }
 
     private void loadSpeciesAnimations() {
@@ -230,6 +238,7 @@ public class WildAnimal {
 
     public void update(float delta, Player player) {
         if (delta <= 0f) return;
+        ensureAnimationsLoaded();
 
         float safeDelta = Math.min(delta, 0.05f);
         animationTime += safeDelta;
@@ -464,6 +473,7 @@ public class WildAnimal {
     }
 
     public void render(SpriteBatch batch) {
+        ensureAnimationsLoaded();
         int state = animationState;
         if (state == ATTACK && animations[ATTACK][direction] == null) {
             state = WALK;
