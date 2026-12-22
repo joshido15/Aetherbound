@@ -842,11 +842,6 @@ public class Slime implements SlimeEnemy {
         }
 
         pathReplanTimer = Math.max(0f, pathReplanTimer - delta);
-        float targetShiftX = targetX - plannedTargetX;
-        float targetShiftY = targetY - plannedTargetY;
-        boolean targetMoved = targetShiftX * targetShiftX
-                + targetShiftY * targetShiftY > 28f * 28f;
-
         if (chasePath.isEmpty()) {
             if (moveDirectlyToward(targetX, targetY, speed, delta)) {
                 return;
@@ -930,7 +925,9 @@ public class Slime implements SlimeEnemy {
             float nextY = y + dy / distance * step;
             if (!canMoveToEnemyPosition(nextX, nextY)) {
                 chasePath.clear();
-                pathReplanTimer = 0f;
+                // A blocked waypoint should not trigger another expensive A* search
+                // on the very next frame. Retry after the normal cooldown.
+                pathReplanTimer = 0.65f;
                 return false;
             }
 
