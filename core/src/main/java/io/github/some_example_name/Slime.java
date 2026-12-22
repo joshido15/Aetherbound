@@ -862,7 +862,8 @@ public class Slime implements SlimeEnemy {
             rebuildChasePath(targetX, targetY);
         }
 
-        if (!followChasePath(speed, delta) && chasePath.isEmpty()) {
+        if (!followChasePath(speed, delta)
+                && chasePath.isEmpty() && pathReplanTimer <= 0f) {
             rebuildChasePath(targetX, targetY);
             followChasePath(speed, delta);
         }
