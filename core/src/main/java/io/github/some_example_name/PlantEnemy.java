@@ -26,6 +26,8 @@ public class PlantEnemy extends Slime {
 
     private final int variant;
     private final Texture[] sheets = new Texture[6];
+    private Texture whiteHurtTexture;
+    private TextureRegion[][] whiteHurtFrames;
     private final Animation<TextureRegion>[][] animations = new Animation[6][4];
 
     private float animationTime;
@@ -84,6 +86,11 @@ public class PlantEnemy extends Slime {
                         ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
             }
         }
+
+        String hurtPath = folder + prefix + "Hurt_with_shadow.png";
+        whiteHurtTexture = HitFlash.createWhiteAlphaTexture(hurtPath);
+        whiteHurtFrames = TextureRegion.split(
+                whiteHurtTexture, FRAME_WIDTH, FRAME_HEIGHT);
     }
 
     public int getVariant() {
@@ -186,6 +193,12 @@ public class PlantEnemy extends Slime {
 
         TextureRegion frame = animations[state][directionRow].getKeyFrame(
                 time, state != 3 && state != 4 && state != 5);
+        if (state == 4 && time < 0.075f
+                && whiteHurtFrames != null
+                && directionRow < whiteHurtFrames.length
+                && whiteHurtFrames[directionRow].length > 0) {
+            frame = whiteHurtFrames[directionRow][0];
+        }
 
         float alpha = 1f;
         if (state == 5) {
@@ -219,6 +232,7 @@ public class PlantEnemy extends Slime {
 
     @Override
     public void dispose() {
+        if (whiteHurtTexture != null) whiteHurtTexture.dispose();
         for (Texture sheet : sheets) {
             if (sheet != null) sheet.dispose();
         }
