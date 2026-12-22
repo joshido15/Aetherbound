@@ -57,7 +57,9 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class FirstScreen implements Screen {
 
@@ -236,9 +238,16 @@ public class FirstScreen implements Screen {
     private Texture fa2193DropTexture;
     private int lastTreeChopAttackSequence = -1;
     private int collectedLogs;
-    // First simple mission: chop down one full-sized tree.
-    private static final int TREE_MISSION_GOAL = 1;
+    // Missions advance automatically after the active objective is completed.
+    private static final int MISSION_TREE_GOAL = 1;
+    private static final int MISSION_LOG_GOAL = 10;
+    private static final int MISSION_TELEPORT_GOAL = 1;
+    private static final int MISSION_ENEMY_GOAL = 10;
+    private int activeMissionIndex;
     private int missionTreesChopped;
+    private int missionTeleportsUsed;
+    private int missionEnemiesDefeated;
+    private final Set<SlimeEnemy> missionCountedEnemies = new HashSet<>();
     private static final int MAX_INVENTORY_SLOTS = 10;
     private static final int MAX_ITEMS_PER_STACK = 64;
     private final List<InventoryStack> inventoryItems = new ArrayList<>();
@@ -1236,6 +1245,13 @@ public class FirstScreen implements Screen {
             camera.position.set(teleportTargetX, teleportTargetY, 0f);
             camera.update();
             teleportApplied = true;
+            if (activeMissionIndex == 2) {
+                missionTeleportsUsed++;
+                if (missionTeleportsUsed >= MISSION_TELEPORT_GOAL) {
+                    activeMissionIndex++;
+                    Gdx.app.log("Mission", "Completed: Use a minimap waypoint");
+                }
+            }
             Gdx.app.log("Teleport", "Player arrived at waypoint: "
                     + teleportTargetX + ", " + teleportTargetY);
         }
@@ -1541,17 +1557,32 @@ public class FirstScreen implements Screen {
                     staminaPixels * scale, 2f * scale);
         }
 
-        // Starter mission is centered along the top edge, away from the minimap.
+        // Show one active mission at a time; completing it advances the sequence.
         pauseFont.getData().setScale(scale * 0.65f);
         pauseFont.setColor(Color.GOLD);
-        String missionTitle = "MISSION: CHOP DOWN A TREE";
+        String missionTitle;
+        String missionStatus;
+        if (activeMissionIndex == 0) {
+            missionTitle = "MISSION 1: CHOP DOWN A TREE";
+            missionStatus = "Progress: " + missionTreesChopped + "/" + MISSION_TREE_GOAL;
+        } else if (activeMissionIndex == 1) {
+            missionTitle = "MISSION 2: COLLECT 10 LOGS";
+            missionStatus = "Progress: " + Math.min(collectedLogs, MISSION_LOG_GOAL) + "/" + MISSION_LOG_GOAL;
+        } else if (activeMissionIndex == 2) {
+            missionTitle = "MISSION 3: USE A MINIMAP WAYPOINT";
+            missionStatus = "Progress: " + missionTeleportsUsed + "/" + MISSION_TELEPORT_GOAL;
+        } else if (activeMissionIndex == 3) {
+            missionTitle = "MISSION 4: DEFEAT 10 ENEMIES";
+            missionStatus = "Progress: " + Math.min(missionEnemiesDefeated, MISSION_ENEMY_GOAL) + "/" + MISSION_ENEMY_GOAL;
+        } else {
+            missionTitle = "ALL MISSIONS COMPLETED!";
+            missionStatus = "Well done!";
+        }
         GlyphLayout missionLayout = new GlyphLayout(pauseFont, missionTitle);
         float missionX = (screenWidth - missionLayout.width) * 0.5f;
         float missionY = screenHeight - 24f * scale;
         pauseFont.draw(batch, missionTitle, missionX, missionY);
         pauseFont.setColor(Color.WHITE);
-        String missionStatus = missionTreesChopped >= TREE_MISSION_GOAL
-                ? "Completed!" : "Progress: " + missionTreesChopped + "/" + TREE_MISSION_GOAL;
         missionLayout.setText(pauseFont, missionStatus);
         pauseFont.draw(batch, missionStatus,
                 (screenWidth - missionLayout.width) * 0.5f, missionY - 17f * scale);
@@ -2369,6 +2400,15 @@ public class FirstScreen implements Screen {
 
             currentSlime.update(delta, player);
 
+            // Count each enemy once, when it first enters its defeated state.
+            if (currentSlime.isDead() && missionCountedEnemies.add(currentSlime)) {
+                missionEnemiesDefeated++;
+                if (activeMissionIndex == 3 && missionEnemiesDefeated >= MISSION_ENEMY_GOAL) {
+                    activeMissionIndex++;
+                    Gdx.app.log("Mission", "Completed: Defeat 10 enemies");
+                }
+            }
+
             updateSlimeAudio(
                     currentSlime,
                     delta,
@@ -2882,7 +2922,11 @@ public class FirstScreen implements Screen {
         if (damage >= requiredHits) {
             // Count full-sized, multi-hit trees toward the starter mission.
             if (requiredHits >= TREE_CHOP_HITS && !isOneHitNoDropObject(targetLocalId)) {
-                missionTreesChopped = Math.min(TREE_MISSION_GOAL, missionTreesChopped + 1);
+                missionTreesChopped = Math.min(MISSION_TREE_GOAL, missionTreesChopped + 1);
+                if (activeMissionIndex == 0 && missionTreesChopped >= MISSION_TREE_GOAL) {
+                    activeMissionIndex++;
+                    Gdx.app.log("Mission", "Completed: Chop down a tree");
+                }
             }
 
             TiledMapTileLayer background =
@@ -3127,6 +3171,10 @@ public class FirstScreen implements Screen {
                 addInventoryItem(drop.texture);
                 if (drop.texture == treeLogTexture) {
                     collectedLogs++;
+                    if (activeMissionIndex == 1 && collectedLogs >= MISSION_LOG_GOAL) {
+                        activeMissionIndex++;
+                        Gdx.app.log("Mission", "Completed: Collect 10 logs");
+                    }
                 }
                 pickedUp++;
                 continue;
