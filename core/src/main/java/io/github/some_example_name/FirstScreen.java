@@ -2864,9 +2864,16 @@ public class FirstScreen implements Screen {
     }
 
     private void spawnSlimeAt(float x, float y) {
-        // Regular map spawns use Slime and Orc variants only. Slime 3 and
-        // Plants are reserved for their designated Tiled layers below.
-        spawnEnemyAt(x, y, MathUtils.random(5));
+        // Slime 1 is the common regular-map spawn; other regular variants
+        // still appear occasionally to keep encounters varied.
+        int roll = MathUtils.random(99);
+        int enemyType;
+        if (roll < 70) {
+            enemyType = 0; // Slime 1: 70% chance.
+        } else {
+            enemyType = 1 + MathUtils.random(4); // Other regular variants: 30%.
+        }
+        spawnEnemyAt(x, y, enemyType);
     }
 
     // Beta-test keyboard spawners: 1-3 Slimes, 4-6 Orcs, 7-9 Plants.
