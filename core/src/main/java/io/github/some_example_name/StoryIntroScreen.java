@@ -10,6 +10,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
@@ -38,6 +40,7 @@ public class StoryIntroScreen extends ScreenAdapter {
 
     private int dialogueIndex;
     private Label continueHint;
+    private Label unfinishedNotice;
     private Image brotherPortrait;
     private Image sisterPortrait;
     private Image cityBackground;
@@ -128,6 +131,25 @@ public class StoryIntroScreen extends ScreenAdapter {
         continueHint.setPosition(890f, 28f);
         stage.addActor(continueHint);
 
+        unfinishedNotice = new Label(
+                "STORY IN PROGRESS  -  MORE SCENES COMING SOON", skin, "subtitle");
+        unfinishedNotice.setAlignment(Align.center);
+        unfinishedNotice.setPosition(340f, 630f);
+        unfinishedNotice.setSize(600f, 42f);
+        unfinishedNotice.setVisible(false);
+        stage.addActor(unfinishedNotice);
+
+        TextButton backToTitleButton = new TextButton("BACK TO TITLE", skin);
+        backToTitleButton.setSize(190f, 48f);
+        backToTitleButton.setPosition(28f, 650f);
+        backToTitleButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                returnToTitle();
+            }
+        });
+        stage.addActor(backToTitleButton);
+
         updateDialogue();
         Gdx.input.setInputProcessor(stage);
     }
@@ -172,6 +194,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         }
         if (dialogueIndex == dialogue.length - 1) {
             continueHint.setText("SCENE 1 COMPLETE");
+            unfinishedNotice.setVisible(true);
         }
     }
 
@@ -185,6 +208,11 @@ public class StoryIntroScreen extends ScreenAdapter {
             Actions.fadeOut(1.1f),
             Actions.run(() -> cityBackground.setVisible(false))
         ));
+    }
+
+    private void returnToTitle() {
+        game.setScreen(new TitleScreen(game));
+        dispose();
     }
 
     private void advanceDialogue() {
