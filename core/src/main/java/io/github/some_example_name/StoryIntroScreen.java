@@ -36,6 +36,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Texture sisterTexture;
 
     private int dialogueIndex;
+    private Label continueHint;
 
     private final String[] speakers = {
         "Narration", "Ayla", " " , "Ayla", " " 
@@ -101,9 +102,9 @@ public class StoryIntroScreen extends ScreenAdapter {
         dialogueContent.add(dialogueLabel).width(1030f).left().top().expandY().fillY();
         stage.addActor(dialogueContent);
 
-        Label hint = new Label("CLICK / ENTER  to continue", skin);
-        hint.setPosition(875f, 28f);
-        stage.addActor(hint);
+        continueHint = new Label("CLICK / ENTER  to continue", skin);
+        continueHint.setPosition(875f, 28f);
+        stage.addActor(continueHint);
 
         updateDialogue();
         Gdx.input.setInputProcessor(stage);
@@ -116,7 +117,6 @@ public class StoryIntroScreen extends ScreenAdapter {
     }
 
     private void updateDialogue() {
-        Table content = stage.getRoot().findActor("dialogueContent");
         // The labels are found by their stable actor names.
         Label speaker = stage.getRoot().findActor("speaker");
         Label line = stage.getRoot().findActor("dialogue");
@@ -129,17 +129,14 @@ public class StoryIntroScreen extends ScreenAdapter {
             }
             line.setText(currentLine);
         }
+        if (dialogueIndex == dialogue.length - 1) {
+            continueHint.setText("SCENE 1 COMPLETE");
+        }
     }
 
     private void advanceDialogue() {
+        if (dialogueIndex >= dialogue.length - 1) return;
         dialogueIndex++;
-        if (dialogueIndex >= dialogue.length) {
-            // Scene 1 ends here for now. The future kitchen scene will be
-            // inserted before the school departure and accident scenes.
-            game.setScreen(new FirstScreen());
-            dispose();
-            return;
-        }
         updateDialogue();
     }
 
