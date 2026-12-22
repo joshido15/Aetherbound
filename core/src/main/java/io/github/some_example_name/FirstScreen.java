@@ -99,8 +99,10 @@ public class FirstScreen implements Screen {
     // Enemy spawning for gameplay testing.
     private static final float SLIME_SPAWN_INTERVAL = 6f;
     private static final int MAX_ALIVE_SLIMES = 8;
-    // Reserve two enemy slots so layer-based Slime 3 and Plant spawns are not
-    // crowded out by the regular random enemy wave.
+    // Dedicated caps keep special layer spawns independent of goblin camp guards.
+    private static final int MAX_LAYER_SLIME3 = 3;
+    private static final int MAX_LAYER_PLANTS = 6;
+    // Keep the regular random wave modest; special enemies use their own caps.
     private static final int MAX_REGULAR_ALIVE_SLIMES = MAX_ALIVE_SLIMES - 2;
     private static final int SLIME_SPAWN_ATTEMPTS = 24;
     private static final int MAP_SPAWN_ATTEMPTS = 1600;
@@ -2504,11 +2506,12 @@ public class FirstScreen implements Screen {
             plantLayerSpawnTimer = 0f;
         }
 
-        // Special enemies use every occupied tile cell in their designated layer.
-        // Random intervals keep these spawns occasional rather than constant.
-        if (autoEnemySpawning && countLivingSlimes() < MAX_ALIVE_SLIMES) {
+        // Special layer enemies have independent limits, so goblin camp guards
+        // and regular enemies cannot block their designated-layer spawners.
+        if (autoEnemySpawning) {
             slime3LayerSpawnTimer += delta;
-            if (slime3LayerSpawnTimer >= nextSlime3LayerSpawn) {
+            if (slime3LayerSpawnTimer >= nextSlime3LayerSpawn
+                    && countLivingSlime3() < MAX_LAYER_SLIME3) {
                 if (spawnEnemyOnLayer("Dead_ground_Layer", 2)) {
                     slime3LayerSpawnTimer = 0f;
                     nextSlime3LayerSpawn = MathUtils.random(22f, 34f);
@@ -2519,7 +2522,7 @@ public class FirstScreen implements Screen {
 
             plantLayerSpawnTimer += delta;
             if (plantLayerSpawnTimer >= nextPlantLayerSpawn
-                    && countLivingSlimes() < MAX_ALIVE_SLIMES) {
+                    && countLivingPlantEnemies() < MAX_LAYER_PLANTS) {
                 int plantType = 6 + MathUtils.random(0, 2);
                 if (spawnEnemyOnLayer("DarkGrass", plantType)) {
                     plantLayerSpawnTimer = 0f;
@@ -2694,6 +2697,26 @@ public class FirstScreen implements Screen {
             }
         }
 
+        return count;
+    }
+
+    private int countLivingSlime3() {
+        int count = 0;
+        for (SlimeEnemy enemy : slimes) {
+            if (enemy instanceof Slime3 && !enemy.isDead()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private int countLivingPlantEnemies() {
+        int count = 0;
+        for (SlimeEnemy enemy : slimes) {
+            if (enemy instanceof PlantEnemy && !enemy.isDead()) {
+                count++;
+            }
+        }
         return count;
     }
 
