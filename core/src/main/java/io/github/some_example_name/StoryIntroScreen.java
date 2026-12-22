@@ -2,29 +2,33 @@ package io.github.some_example_name;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
-import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
-import com.badlogic.gdx.scenes.scene2d.actions.Actions;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
 /**
- * First story scene: introduces the player character in his room.
- * Later scenes (including the kitchen scene) can be added without
- * changing the name-entry flow.
+ * Opening chapter of The Waking Bloom.
+ *
+ * Covers the modern-world introduction, bedroom, family breakfast,
+ * walk to school, and the accident. The story intentionally ends
+ * at the blackout; the fantasy-world awakening is a later chapter.
  */
 public class StoryIntroScreen extends ScreenAdapter {
 
@@ -36,38 +40,101 @@ public class StoryIntroScreen extends ScreenAdapter {
 
     private Stage stage;
     private Skin skin;
+
     private Texture roomTexture;
     private Texture cityTexture;
+    private Texture kitchenTexture;
+    private Texture truckTexture;
     private Texture dialogueTexture;
-    private Texture brotherTexture;
-    private Texture brotherFrustratedTexture;
-    private Texture brotherAngryTexture;
-    private Texture sisterTexture;
+
+    private Texture brotherCasualNormal;
+    private Texture brotherCasualAngry;
+    private Texture brotherCasualPissed;
+    private Texture brotherSchoolNormal;
+    private Texture brotherSchoolSpeaks;
+    private Texture brotherSchoolHappy;
+    private Texture brotherSchoolAngry;
+    private Texture brotherShouts;
+
+    private Texture sisterCasualNormal;
+    private Texture sisterCasualAngry;
+    private Texture sisterSchoolNormal;
+    private Texture sisterSchoolSpeaking;
+    private Texture sisterSchoolAngry;
+    private Texture sisterSchoolSlightlyMad;
+    private Texture sisterSchoolAlt;
+
+    private Texture momNormal;
+    private Texture momSpeaking;
+    private Texture dadPortrait;
+
+    private Texture blackTexture;
     private Music backgroundMusic;
     private Sound footstepsSound;
 
-    private int dialogueIndex;
-    private Label continueHint;
-    private Label unfinishedNotice;
+    private Image background;
     private Image brotherPortrait;
     private Image sisterPortrait;
-    private Image cityBackground;
-    private Image roomBackground;
+    private Image momPortrait;
+    private Image dadPortraitImage;
+    private Image blackOverlay;
+
+    private Label speakerLabel;
+    private Label dialogueLabel;
+    private Label continueHint;
+    private Label endingLabel;
+
+    private int dialogueIndex;
+    private boolean endingStarted;
 
     private final String[] speakers = {
         "Narration", "Narration", "Narration", "Narration",
-        "Ayla", "PLAYER", "Ayla", "PLAYER"
+        "Ayla", "PLAYER", "Ayla", "PLAYER",
+        "Mom", "Ayla", "PLAYER", "Ayla", "Mom", "Dad", "PLAYER",
+        "Narration", "Ayla", "PLAYER", "Ayla", "PLAYER", "Ayla",
+        "Narration", "Ayla", "Narration", "PLAYER",
+        "Narration", "Narration", "Narration", "Narration"
     };
 
     private final String[] dialogue = {
+        // City introduction
         "Every day begins with the rising sun, bringing life to the busy streets of the city.",
         "People go about their daily lives, each following their own routines, unaware of what the day might bring.",
         "And in one of these ordinary homes, a brother and his younger sister are about to begin another day.",
         "Though their lives may seem ordinary, their relationship is far from peaceful...",
+
+        // Bedroom
         "HEY! Are you still sleeping?!",
         "Can you stop shouting? I'm already awake!",
         "You've been saying that for the past ten minutes!",
-        "Yeah, yeah. I'm getting ready."
+        "Yeah, yeah. I'm getting ready.",
+
+        // Kitchen / family breakfast
+        "You two, breakfast is ready! Come downstairs before it gets cold.",
+        "Coming, Mom!",
+        "I was already getting up.",
+        "You were still under the blanket!",
+        "Please, no arguing first thing in the morning.",
+        "Your mother is right. Eat first. You can complain afterward.",
+        "I'm not complaining.",
+
+        // Walk to school
+        "A little later, after breakfast, the siblings finally set off for school. The morning streets are busy, but familiar.",
+        "Try not to walk so slowly. We're going to be late.",
+        "You're the one who kept going back upstairs.",
+        "I forgot something!",
+        "You always forget something.",
+        "Well, at least I remembered you.",
+
+        // Accident
+        "At the crossing, the ordinary sounds of the street are interrupted by a sudden engine roar.",
+        "Huh? What's that sound?",
+        "A truck has lost control and is swerving toward the crossing. Ayla is directly in its path.",
+        "AYLA!",
+        "He moves before he has time to think.",
+        "He reaches for his sister and pulls her away, putting himself between Ayla and the oncoming truck.",
+        "A blinding flash. The noise of the street disappears.",
+        "And then... darkness."
     };
 
     public StoryIntroScreen(Game game, String playerName) {
@@ -80,48 +147,17 @@ public class StoryIntroScreen extends ScreenAdapter {
         stage = new Stage(new FitViewport(WIDTH, HEIGHT));
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
 
-        roomTexture = loadTexture("ui/Story UI/Brother's_Room.png");
-        cityTexture = loadTexture("ui/Story UI/Modern_City_View.png");
-        dialogueTexture = loadTexture("ui/Story UI/Dialogue box.png");
-        brotherTexture = loadTexture("ui/Story UI/MC Casual clothing/MC_Normal.png");
-        brotherFrustratedTexture = loadTexture("ui/Story UI/MC Casual clothing/MC_Pissed.png");
-        brotherAngryTexture = loadTexture("ui/Story UI/MC Casual clothing/MC_Angry.png");
-        sisterTexture = loadTexture("ui/Story UI/Lil sister Casual clothing/Sister_Angry_in casual wear.png");
+        loadAssets();
 
-        backgroundMusic = Gdx.audio.newMusic(
-                Gdx.files.internal("ui/Story UI/Soundtrack/Lunch Time (Rena) - Higurashi no Naku Koro ni.mp3"));
-        backgroundMusic.setLooping(true);
-        backgroundMusic.setVolume(0.35f);
-        backgroundMusic.play();
+        background = new Image(cityTexture);
+        background.setFillParent(true);
+        background.setScaling(Scaling.stretch);
+        stage.addActor(background);
 
-        footstepsSound = Gdx.audio.newSound(
-                Gdx.files.internal("ui/Story UI/Soundtrack/Footstep.mp3"));
-
-        // Begin with the city establishing shot, then crossfade to the bedroom.
-        cityBackground = new Image(cityTexture);
-        cityBackground.setFillParent(true);
-        stage.addActor(cityBackground);
-
-        roomBackground = new Image(roomTexture);
-        roomBackground.setFillParent(true);
-        roomBackground.getColor().a = 0f;
-        roomBackground.setVisible(false);
-        stage.addActor(roomBackground);
-
-        // Keep both portraits available, but show only the current speaker.
-        sisterPortrait = new Image(sisterTexture);
-        sisterPortrait.setScaling(Scaling.fit);
-        sisterPortrait.setSize(330f, 370f);
-        sisterPortrait.setPosition(45f, 195f);
-        sisterPortrait.setVisible(false);
-        stage.addActor(sisterPortrait);
-
-        brotherPortrait = new Image(brotherTexture);
-        brotherPortrait.setScaling(Scaling.fit);
-        brotherPortrait.setSize(360f, 390f);
-        brotherPortrait.setPosition(875f, 180f);
-        brotherPortrait.setVisible(false);
-        stage.addActor(brotherPortrait);
+        brotherPortrait = createPortrait(875f, 180f, 360f, 390f);
+        sisterPortrait = createPortrait(45f, 195f, 330f, 370f);
+        momPortrait = createPortrait(875f, 175f, 350f, 390f);
+        dadPortraitImage = createPortrait(875f, 175f, 350f, 390f);
 
         Image dialogueBox = new Image(dialogueTexture);
         dialogueBox.setSize(980f, 205f);
@@ -133,13 +169,12 @@ public class StoryIntroScreen extends ScreenAdapter {
         dialogueContent.setPosition(215f, 48f);
         dialogueContent.top().left();
 
-        Label speakerLabel = new Label("", skin, "subtitle");
-        speakerLabel.setName("speaker");
-        Label dialogueLabel = new Label("", skin, "subtitle");
-        dialogueLabel.setName("dialogue");
+        speakerLabel = new Label("", skin, "subtitle");
+        speakerLabel.setFontScale(1.8f);
+
+        dialogueLabel = new Label("", skin, "subtitle");
         dialogueLabel.setWrap(true);
         dialogueLabel.setFontScale(1.8f);
-        speakerLabel.setFontScale(1.8f);
         dialogueLabel.setAlignment(Align.topLeft);
 
         dialogueContent.add(speakerLabel).left().padBottom(8f).row();
@@ -150,13 +185,25 @@ public class StoryIntroScreen extends ScreenAdapter {
         continueHint.setPosition(890f, 28f);
         stage.addActor(continueHint);
 
-        unfinishedNotice = new Label(
-                "STORY IN PROGRESS  -  MORE SCENES COMING SOON", skin, "subtitle");
-        unfinishedNotice.setAlignment(Align.center);
-        unfinishedNotice.setPosition(340f, 630f);
-        unfinishedNotice.setSize(600f, 42f);
-        unfinishedNotice.setVisible(false);
-        stage.addActor(unfinishedNotice);
+        // The black overlay is used for the final blackout.
+        Pixmap blackPixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        blackPixmap.setColor(0f, 0f, 0f, 1f);
+        blackPixmap.fill();
+        blackTexture = new Texture(blackPixmap);
+        blackPixmap.dispose();
+
+        blackOverlay = new Image(blackTexture);
+        blackOverlay.setFillParent(true);
+        blackOverlay.getColor().a = 0f;
+        stage.addActor(blackOverlay);
+
+        endingLabel = new Label("THE WAKING BLOOM\nTO BE CONTINUED", skin, "subtitle");
+        endingLabel.setAlignment(Align.center);
+        endingLabel.setFontScale(2.1f);
+        endingLabel.setSize(700f, 130f);
+        endingLabel.setPosition((WIDTH - 700f) / 2f, (HEIGHT - 130f) / 2f);
+        endingLabel.setVisible(false);
+        stage.addActor(endingLabel);
 
         TextButton backToTitleButton = new TextButton("BACK TO TITLE", skin);
         backToTitleButton.setSize(190f, 48f);
@@ -169,8 +216,48 @@ public class StoryIntroScreen extends ScreenAdapter {
         });
         stage.addActor(backToTitleButton);
 
+        backgroundMusic = Gdx.audio.newMusic(
+                Gdx.files.internal("ui/Story UI/Soundtrack/Lunch Time (Rena) - Higurashi no Naku Koro ni.mp3"));
+        backgroundMusic.setLooping(true);
+        backgroundMusic.setVolume(0.35f);
+        backgroundMusic.play();
+
+        footstepsSound = Gdx.audio.newSound(
+                Gdx.files.internal("ui/Story UI/Soundtrack/Footstep.mp3"));
+
         updateDialogue();
         Gdx.input.setInputProcessor(stage);
+    }
+
+    private void loadAssets() {
+        roomTexture = loadTexture("ui/Story UI/Brother's_Room.png");
+        cityTexture = loadTexture("ui/Story UI/Modern_City_View.png");
+        kitchenTexture = loadTexture("ui/Story UI/Kitchen area.jpeg");
+        truckTexture = loadTexture("ui/Story UI/upcoming truck background.jpeg");
+        dialogueTexture = loadTexture("ui/Story UI/Dialogue box.png");
+
+        brotherCasualNormal = loadTexture("ui/Story UI/MC Casual clothing/MC_Normal.png");
+        brotherCasualAngry = loadTexture("ui/Story UI/MC Casual clothing/MC_Angry.png");
+        brotherCasualPissed = loadTexture("ui/Story UI/MC Casual clothing/MC_Pissed.png");
+
+        brotherSchoolNormal = loadTexture("ui/Story UI/MC in school Uniform/MC_Normal_School.png");
+        brotherSchoolSpeaks = loadTexture("ui/Story UI/MC in school Uniform/MC_speaks.png");
+        brotherSchoolHappy = loadTexture("ui/Story UI/MC in school Uniform/MC speak happily.png");
+        brotherSchoolAngry = loadTexture("ui/Story UI/MC in school Uniform/MC speaks angry uniform.png");
+        brotherShouts = loadTexture("ui/Story UI/MC in school Uniform/Shout to save her sister.png");
+
+        sisterCasualNormal = loadTexture("ui/Story UI/Lil sister Casual clothing/Sister_Normal_casual wear.png");
+        sisterCasualAngry = loadTexture("ui/Story UI/Lil sister Casual clothing/Sister_Angry_in casual wear.png");
+
+        sisterSchoolNormal = loadTexture("ui/Story UI/Lil sister shool uniform/Sister_Normal_School.png");
+        sisterSchoolSpeaking = loadTexture("ui/Story UI/Lil sister shool uniform/SIster Speaking while wearing uniform.png");
+        sisterSchoolAngry = loadTexture("ui/Story UI/Lil sister shool uniform/Sister angry in uniform.png");
+        sisterSchoolSlightlyMad = loadTexture("ui/Story UI/Lil sister shool uniform/Sister slightly mad.png");
+        sisterSchoolAlt = loadTexture("ui/Story UI/Lil sister shool uniform/Gemini_Generated_Image_714f7f2b516083bd.png");
+
+        momNormal = loadTexture("ui/Story UI/mom.png");
+        momSpeaking = loadTexture("ui/Story UI/mom speaking.png");
+        dadPortrait = loadTexture("ui/Story UI/Dad.png");
     }
 
     private Texture loadTexture(String path) {
@@ -179,67 +266,115 @@ public class StoryIntroScreen extends ScreenAdapter {
         return texture;
     }
 
+    private Image createPortrait(float x, float y, float width, float height) {
+        Image portrait = new Image(brotherCasualNormal);
+        portrait.setScaling(Scaling.fit);
+        portrait.setSize(width, height);
+        portrait.setPosition(x, y);
+        portrait.setVisible(false);
+        stage.addActor(portrait);
+        return portrait;
+    }
+
+    private void setPortrait(Image portrait, Texture texture) {
+        portrait.setDrawable(new TextureRegionDrawable(new TextureRegion(texture)));
+        portrait.setVisible(true);
+    }
+
+    private void transitionBackground(Texture texture) {
+        background.clearActions();
+        background.addAction(Actions.sequence(
+                Actions.fadeOut(0.35f),
+                Actions.run(() -> background.setDrawable(
+                        new TextureRegionDrawable(new TextureRegion(texture)))),
+                Actions.fadeIn(0.55f)
+        ));
+    }
+
     private void updateDialogue() {
-        // The labels are found by their stable actor names.
-        Label speaker = stage.getRoot().findActor("speaker");
-        Label line = stage.getRoot().findActor("dialogue");
-        if (speaker != null && line != null) {
-            String currentSpeaker = speakers[dialogueIndex];
-            boolean sisterSpeaking = "Ayla".equals(currentSpeaker);
-            boolean brotherSpeaking = "PLAYER".equals(currentSpeaker);
-            speaker.setText(brotherSpeaking ? playerName : currentSpeaker);
-            line.setText(dialogue[dialogueIndex]);
+        String currentSpeaker = speakers[dialogueIndex];
+        speakerLabel.setText("PLAYER".equals(currentSpeaker) ? playerName : currentSpeaker);
+        dialogueLabel.setText(dialogue[dialogueIndex]);
 
-            if (dialogueIndex == 3) {
-                beginBedroomTransition();
+        // Scene changes follow the story's chronological order.
+        if (dialogueIndex == 4) {
+            transitionBackground(roomTexture);
+            footstepsSound.play(0.7f);
+        } else if (dialogueIndex == 8) {
+            transitionBackground(kitchenTexture);
+        } else if (dialogueIndex == 15) {
+            transitionBackground(cityTexture);
+            footstepsSound.play(0.55f);
+        } else if (dialogueIndex == 21) {
+            transitionBackground(truckTexture);
+            background.addAction(Actions.sequence(
+                    Actions.delay(0.8f),
+                    Actions.scaleTo(1.08f, 1.08f, 4.0f)
+            ));
+        }
+
+        brotherPortrait.setVisible(false);
+        sisterPortrait.setVisible(false);
+        momPortrait.setVisible(false);
+        dadPortraitImage.setVisible(false);
+
+        // Select the matching portrait and expression for this line.
+        if ("PLAYER".equals(currentSpeaker)) {
+            Texture selected = brotherCasualNormal;
+            if (dialogueIndex == 5) selected = brotherCasualPissed;
+            else if (dialogueIndex == 7) selected = brotherCasualAngry;
+            else if (dialogueIndex == 10 || dialogueIndex == 14 || dialogueIndex == 17 || dialogueIndex == 19) {
+                selected = brotherSchoolSpeaks;
+            } else if (dialogueIndex == 23) {
+                selected = brotherShouts;
             }
+            setPortrait(brotherPortrait, selected);
+        } else if ("Ayla".equals(currentSpeaker)) {
+            Texture selected = sisterCasualNormal;
+            if (dialogueIndex == 4) selected = sisterCasualAngry;
+            else if (dialogueIndex == 6) selected = sisterCasualAngry;
+            else if (dialogueIndex == 9) selected = sisterSchoolSpeaking;
+            else if (dialogueIndex == 11) selected = sisterSchoolAngry;
+            else if (dialogueIndex == 16) selected = sisterSchoolSlightlyMad;
+            else if (dialogueIndex == 18) selected = sisterSchoolAlt;
+            else if (dialogueIndex == 20) selected = sisterSchoolSpeaking;
+            else if (dialogueIndex == 22) selected = sisterSchoolNormal;
+            setPortrait(sisterPortrait, selected);
+        } else if ("Mom".equals(currentSpeaker)) {
+            setPortrait(momPortrait, dialogueIndex == 8 || dialogueIndex == 12 ? momSpeaking : momNormal);
+        } else if ("Dad".equals(currentSpeaker)) {
+            setPortrait(dadPortraitImage, dadPortrait);
+        }
 
+        if ("Ayla".equals(currentSpeaker) && (dialogueIndex == 4 || dialogueIndex == 6 || dialogueIndex == 11 || dialogueIndex == 16)) {
             sisterPortrait.clearActions();
             sisterPortrait.setPosition(45f, 195f);
-            sisterPortrait.setVisible(sisterSpeaking);
-            brotherPortrait.setVisible(brotherSpeaking);
-            if (brotherSpeaking) {
-                if (dialogueIndex == 5) {
-                    brotherPortrait.setDrawable(
-                            new TextureRegionDrawable(new TextureRegion(brotherFrustratedTexture)));
-                } else if (dialogueIndex == 7) {
-                    brotherPortrait.setDrawable(
-                            new TextureRegionDrawable(new TextureRegion(brotherAngryTexture)));
-                }
-            }
-
-            // Ayla's angry line gets a short, controlled portrait shake.
-            if (sisterSpeaking) {
-                sisterPortrait.addAction(Actions.sequence(
-                    Actions.repeat(3, Actions.sequence(
-                        Actions.moveBy(-7f, 0f, 0.035f),
-                        Actions.moveBy(14f, 0f, 0.07f),
-                        Actions.moveBy(-7f, 0f, 0.035f)
+            sisterPortrait.addAction(Actions.sequence(
+                    Actions.repeat(2, Actions.sequence(
+                            Actions.moveBy(-6f, 0f, 0.04f),
+                            Actions.moveBy(12f, 0f, 0.08f),
+                            Actions.moveBy(-6f, 0f, 0.04f)
                     )),
                     Actions.run(() -> sisterPortrait.setPosition(45f, 195f))
-                ));
-            }
+            ));
+        }
+
+        if (dialogueIndex == 9) {
+            continueHint.setText("CLICK / ENTER  to continue");
         }
         if (dialogueIndex == dialogue.length - 1) {
-            continueHint.setText("SCENE 1 COMPLETE");
-            unfinishedNotice.setVisible(true);
+            continueHint.setText("");
+            beginEnding();
         }
     }
 
-    private void beginBedroomTransition() {
-        if (roomBackground.isVisible()) return;
-
-        roomBackground.getColor().a = 0f;
-        roomBackground.setVisible(true);
-        roomBackground.addAction(Actions.sequence(
-                Actions.fadeIn(1.1f),
-                // Ayla's footsteps play as she approaches her brother's room.
-                Actions.delay(0.2f),
-                Actions.run(() -> footstepsSound.play(0.7f))
-        ));
-        cityBackground.addAction(Actions.sequence(
-            Actions.fadeOut(1.1f),
-            Actions.run(() -> cityBackground.setVisible(false))
+    private void beginEnding() {
+        if (endingStarted) return;
+        endingStarted = true;
+        blackOverlay.addAction(Actions.sequence(
+                Actions.delay(1.8f),
+                Actions.fadeIn(2.0f),
+                Actions.run(() -> endingLabel.setVisible(true))
         ));
     }
 
@@ -249,7 +384,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     }
 
     private void advanceDialogue() {
-        if (dialogueIndex >= dialogue.length - 1) return;
+        if (endingStarted || dialogueIndex >= dialogue.length - 1) return;
         dialogueIndex++;
         updateDialogue();
     }
@@ -258,11 +393,13 @@ public class StoryIntroScreen extends ScreenAdapter {
     public void render(float delta) {
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        if (Gdx.input.justTouched() ||
-                Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.ENTER) ||
-                Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.SPACE)) {
+
+        if (Gdx.input.justTouched()
+                || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+                || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             advanceDialogue();
         }
+
         stage.act(delta);
         stage.draw();
     }
@@ -281,19 +418,50 @@ public class StoryIntroScreen extends ScreenAdapter {
     public void dispose() {
         if (stage != null) stage.dispose();
         if (skin != null) skin.dispose();
-        if (roomTexture != null) roomTexture.dispose();
-        if (cityTexture != null) cityTexture.dispose();
-        if (dialogueTexture != null) dialogueTexture.dispose();
-        if (brotherTexture != null) brotherTexture.dispose();
-        if (brotherFrustratedTexture != null) brotherFrustratedTexture.dispose();
-        if (brotherAngryTexture != null) brotherAngryTexture.dispose();
-        if (sisterTexture != null) sisterTexture.dispose();
+
+        disposeTexture(roomTexture);
+        disposeTexture(cityTexture);
+        disposeTexture(kitchenTexture);
+        disposeTexture(truckTexture);
+        disposeTexture(dialogueTexture);
+
+        disposeTexture(brotherCasualNormal);
+        disposeTexture(brotherCasualAngry);
+        disposeTexture(brotherCasualPissed);
+        disposeTexture(brotherSchoolNormal);
+        disposeTexture(brotherSchoolSpeaks);
+        disposeTexture(brotherSchoolHappy);
+        disposeTexture(brotherSchoolAngry);
+        disposeTexture(brotherShouts);
+
+        disposeTexture(sisterCasualNormal);
+        disposeTexture(sisterCasualAngry);
+        disposeTexture(sisterSchoolNormal);
+        disposeTexture(sisterSchoolSpeaking);
+        disposeTexture(sisterSchoolAngry);
+        disposeTexture(sisterSchoolSlightlyMad);
+        disposeTexture(sisterSchoolAlt);
+
+        disposeTexture(momNormal);
+        disposeTexture(momSpeaking);
+        disposeTexture(dadPortrait);
+        disposeTexture(blackTexture);
+
         if (backgroundMusic != null) {
             backgroundMusic.stop();
             backgroundMusic.dispose();
+            backgroundMusic = null;
         }
-        if (footstepsSound != null) footstepsSound.dispose();
+        if (footstepsSound != null) {
+            footstepsSound.dispose();
+            footstepsSound = null;
+        }
+
         stage = null;
         skin = null;
+    }
+
+    private void disposeTexture(Texture texture) {
+        if (texture != null) texture.dispose();
     }
 }
