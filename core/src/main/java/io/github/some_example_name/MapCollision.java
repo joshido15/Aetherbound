@@ -170,6 +170,39 @@ public class MapCollision {
         if (outlines != null) solidOutlines.removeAll(outlines);
     }
 
+    // Rebuild collision for a tile-layer cell after its original cell is restored.
+    public void restoreTileCollision(String layerName, int cellX, int cellY) {
+        MapLayer mapLayer = map.getLayers().get(layerName);
+        if (!(mapLayer instanceof TiledMapTileLayer)) return;
+
+        TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
+        TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+        if (cell == null || cell.getTile() == null) return;
+
+        currentLayerName = layerName;
+        currentTileCollisionKey = (((long) cellX) << 32) ^ (cellY & 0xffffffffL);
+        TiledMapTile tile = cell.getTile();
+        float tileX = cellX * layer.getTileWidth()
+                + layer.getRenderOffsetX() + tile.getOffsetX();
+        float tileBaseY = "Background_Objects".equals(layerName)
+                ? (cellY + 1) * layer.getTileHeight()
+                : cellY * layer.getTileHeight();
+        float tileY = tileBaseY - layer.getRenderOffsetY() + tile.getOffsetY();
+
+        for (MapObject shape : tile.getObjects()) {
+            if (shape instanceof PolygonMapObject) {
+                addTilePolygon(((PolygonMapObject) shape).getPolygon(), tileX, tileY);
+            } else if (shape instanceof RectangleMapObject) {
+                processRectangle((RectangleMapObject) shape, tileX, tileY);
+            } else if (shape instanceof EllipseMapObject) {
+                processEllipse((EllipseMapObject) shape, tileX, tileY);
+            }
+        }
+
+        currentTileCollisionKey = null;
+        currentLayerName = null;
+    }
+
     // TILE COLLISION
 
     private void processTileCollision(TiledMapTileMapObject tileObject) {
