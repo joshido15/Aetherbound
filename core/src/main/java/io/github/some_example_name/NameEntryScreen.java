@@ -39,7 +39,7 @@ public class NameEntryScreen extends ScreenAdapter {
         root.setFillParent(true);
         root.center();
 
-        Label title = new Label("THE WAKING BLOOM", skin, "title");
+        Label title = new Label("THE WAKING BLOOM", skin, "subtitle");
         title.setAlignment(Align.center);
         Label prompt = new Label("Enter your name", skin);
         prompt.setAlignment(Align.center);
