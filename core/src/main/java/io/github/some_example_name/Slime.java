@@ -26,6 +26,7 @@ public class Slime implements SlimeEnemy {
     private static final float DEATH_FADE_DELAY = 1.0f;
     private static final float DEATH_FADE_DURATION = 2.0f;
     private static final float HURT_FLASH_DURATION = 0.075f;
+    private static final float HIT_FLASH_DURATION = 0.12f;
     protected float knockbackSpeed = 170f;
     protected float knockbackDuration = 0.13f;
 
@@ -85,6 +86,7 @@ public class Slime implements SlimeEnemy {
 
     private float stateTime;
     private float deathElapsed;
+    private float hitFlashTime;
     private float roamTimer;
     private float attackTimer;
     private float knockbackTimer;
@@ -339,6 +341,10 @@ public class Slime implements SlimeEnemy {
         return dead;
     }
 
+    protected float getHitFlashTime() {
+        return hitFlashTime;
+    }
+
     // Expose the AI movement state so directional enemy sprites can face
     // their actual movement target instead of always tracking the player.
     public boolean isChasing() {
@@ -378,6 +384,7 @@ public class Slime implements SlimeEnemy {
         }
 
         delta = Math.min(delta, 0.05f);
+        hitFlashTime = Math.max(0f, hitFlashTime - delta);
 
         // Apply the final hit's knockback while the death animation plays.
         // Keep the final death frame on screen after the animation ends.
@@ -673,6 +680,7 @@ public class Slime implements SlimeEnemy {
         }
 
         health = Math.max(0, health - amount);
+        hitFlashTime = HIT_FLASH_DURATION;
         healthBarVisible = true;
         hurtEvent = true;
 
@@ -984,7 +992,7 @@ public class Slime implements SlimeEnemy {
                 18f);
 
         // Flash the first hurt frame completely white, preserving transparency.
-        if (state == State.HURT && stateTime < HURT_FLASH_DURATION) {
+        if (hitFlashTime > 0f || (state == State.HURT && stateTime < HURT_FLASH_DURATION)) {
 
             TextureRegion whiteFrame = whiteHurtFrames[index][0];
 
