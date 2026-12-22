@@ -889,14 +889,11 @@ public class Slime implements SlimeEnemy {
         }
 
         tryStartElevationJump(nextX, nextY);
-        boolean moved = false;
         if (canMoveToEnemyPosition(x + moveX, y)) {
             x += moveX;
-            moved = true;
         }
         if (canMoveToEnemyPosition(x, y + moveY)) {
             y += moveY;
-            moved = true;
         } else {
             tryStartElevationJump(x, y + moveY);
         }
