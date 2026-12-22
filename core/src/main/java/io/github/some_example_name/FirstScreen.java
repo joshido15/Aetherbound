@@ -588,7 +588,7 @@ public class FirstScreen implements Screen {
         for (int iconId : entityDropIconIds) {
             Texture icon = new Texture(Gdx.files.internal(
                     "Maps/Map_test/Objects/Icons/64x64/fc"
-                            + (iconId + 1000) + ".png"));
+                            + iconId + ".png"));
             icon.setFilter(Texture.TextureFilter.Nearest,
                     Texture.TextureFilter.Nearest);
             entityDropIcons.put(iconId, icon);
