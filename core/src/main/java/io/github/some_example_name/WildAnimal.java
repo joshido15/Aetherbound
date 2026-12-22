@@ -1,6 +1,7 @@
 package io.github.some_example_name;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -80,6 +81,9 @@ public class WildAnimal {
     private int animationState = IDLE;
     private int previousAnimationState = -1;
     private int health;
+    private int maxHealth;
+    private boolean healthBarVisible;
+    private final Texture healthBarPixel;
     private int lastPlayerAttackSequence = -1;
     private boolean moving;
     private boolean dead;
@@ -95,21 +99,32 @@ public class WildAnimal {
         this.mapCollision = mapCollision;
 
         if (species == Species.BOAR) {
-            health = 150;
+            maxHealth = 150;
+            health = maxHealth;
             moveSpeed = 30f;
         } else if (species == Species.DEER) {
-            health = 75;
+            maxHealth = 75;
+            health = maxHealth;
             moveSpeed = 35f;
         } else if (species == Species.FOX) {
-            health = 65;
+            maxHealth = 65;
+            health = maxHealth;
             moveSpeed = 39f;
         } else if (species == Species.HARE) {
-            health = 45;
+            maxHealth = 45;
+            health = maxHealth;
             moveSpeed = 44f;
         } else {
-            health = 55;
+            maxHealth = 55;
+            health = maxHealth;
             moveSpeed = 36f;
         }
+
+        Pixmap healthPixel = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        healthPixel.setColor(1f, 1f, 1f, 1f);
+        healthPixel.fill();
+        healthBarPixel = new Texture(healthPixel);
+        healthPixel.dispose();
 
         // Animation textures are loaded lazily when this animal approaches the camera.
         chooseWanderTarget();
@@ -455,6 +470,7 @@ public class WildAnimal {
         hitFlashTime = 0.12f;
         direction = directionToward(player.getX() - x, player.getY() - y);
         health = Math.max(0, health - amount);
+        healthBarVisible = true;
         if (health <= 0) {
             dead = true;
             fleeTime = 0f;
@@ -525,6 +541,22 @@ public class WildAnimal {
         batch.draw(frame, x - FRAME_SIZE / 2f, y - FRAME_SIZE / 2f,
                 FRAME_SIZE, FRAME_SIZE);
         batch.setColor(1f, 1f, 1f, 1f);
+        if (healthBarVisible && !dead) renderHealthBar(batch);
+    }
+
+    private void renderHealthBar(SpriteBatch batch) {
+        float width = 18f;
+        float height = 2f;
+        float barX = x - width * 0.5f;
+        float barY = y + FRAME_SIZE * 0.5f + 2f;
+        float ratio = health / (float) maxHealth;
+        batch.setColor(0.05f, 0.05f, 0.05f, 1f);
+        batch.draw(healthBarPixel, barX - 0.2f, barY - 0.2f, width + 0.4f, height + 0.4f);
+        batch.setColor(0.65f, 0.12f, 0.12f, 1f);
+        batch.draw(healthBarPixel, barX, barY, width, height);
+        batch.setColor(0.2f, 0.85f, 0.25f, 1f);
+        batch.draw(healthBarPixel, barX, barY, width * ratio, height);
+        batch.setColor(1f, 1f, 1f, 1f);
     }
 
     public boolean isDead() {
@@ -552,6 +584,7 @@ public class WildAnimal {
     }
 
     public void dispose() {
+        healthBarPixel.dispose();
         if (whiteHurtTexture != null) whiteHurtTexture.dispose();
         for (Map.Entry<String, SharedSheet> entry : acquiredSheets.entrySet()) {
             SharedSheet shared = entry.getValue();
