@@ -233,6 +233,11 @@ public class FirstScreen implements Screen {
     private final Map<TiledMapTile, Float> treeBaseHeights = new HashMap<>();
     private final Map<Long, Integer> treeDamage = new HashMap<>();
     private final Map<Long, Integer> treeRequiredHits = new HashMap<>();
+    private final Map<Long, RespawningObject> respawningObjects = new HashMap<>();
+    private static final float SMALL_OBJECT_RESPAWN_SECONDS = 120f;
+    private static final float SMALL_TREE_RESPAWN_SECONDS = 180f;
+    private static final float MEDIUM_TREE_RESPAWN_SECONDS = 240f;
+    private static final float LARGE_TREE_RESPAWN_SECONDS = 300f;
     private final List<TreeChipParticle> treeChipParticles = new ArrayList<>();
     private final List<TreeDrop> treeDrops = new ArrayList<>();
     private final Map<Long, Float> bushStepParticleCooldowns = new HashMap<>();
@@ -460,6 +465,25 @@ public class FirstScreen implements Screen {
             this.verticalVelocity = verticalVelocity;
             this.texture = texture;
             this.magnetDelay = MathUtils.random(1.0f, 1.4f);
+        }
+    }
+
+    private static class RespawningObject {
+        final int cellX;
+        final int cellY;
+        final TiledMapTileLayer.Cell originalCell;
+        final TiledMapTileLayer.Cell originalForegroundCell;
+        float remainingSeconds;
+
+        RespawningObject(int cellX, int cellY,
+                         TiledMapTileLayer.Cell originalCell,
+                         TiledMapTileLayer.Cell originalForegroundCell,
+                         float remainingSeconds) {
+            this.cellX = cellX;
+            this.cellY = cellY;
+            this.originalCell = originalCell;
+            this.originalForegroundCell = originalForegroundCell;
+            this.remainingSeconds = remainingSeconds;
         }
     }
 
@@ -1100,6 +1124,7 @@ public class FirstScreen implements Screen {
             updateTreeChipParticles(worldDelta);
             updateTreeShakeEffects(worldDelta);
             updateTreeDrops(worldDelta);
+            updateRespawningObjects(worldDelta);
 
             // Trigger one strong camera shake when the bomb first appears.
             if (player.isFireUltimateActive() && !ultimateImpactShakeTriggered) {
@@ -2669,6 +2694,10 @@ public class FirstScreen implements Screen {
 
         // Consume the ultimate hit event once, even if no enemies are currently spawned.
         if (player.consumeFireUltimateDamageEvent()) {
+            destroyEnvironmentObjectsInUltimateRadius(
+                    player.getFireUltimateX(),
+                    player.getFireUltimateY(),
+                    player.getFireUltimateDamageRadius());
             for (SlimeEnemy enemy : slimes) {
                 enemy.receiveFireUltimateHit(
                         player,
@@ -3172,6 +3201,130 @@ public class FirstScreen implements Screen {
             } else {
                 entry.setValue(remaining);
             }
+        }
+    }
+
+    private float getObjectRespawnSeconds(int localId) {
+        if (localId == 163 || localId == 164 || localId == 173 || localId == 178) {
+            return LARGE_TREE_RESPAWN_SECONDS;
+        }
+        if (localId == 165 || localId == 166 || localId == 167 || localId == 168
+                || localId == 174 || localId == 175
+                || localId == 179 || localId == 180) {
+            return MEDIUM_TREE_RESPAWN_SECONDS;
+        }
+        if ((localId >= 169 && localId <= 172)
+                || localId == 176 || localId == 177
+                || localId == 181 || localId == 182) {
+            return SMALL_TREE_RESPAWN_SECONDS;
+        }
+        return SMALL_OBJECT_RESPAWN_SECONDS;
+    }
+
+    private void destroyEnvironmentObjectsInUltimateRadius(
+            float centerX, float centerY, float radius) {
+        TiledMapTileLayer background =
+                (TiledMapTileLayer) map.getLayers().get("Background_Objects");
+        TiledMapTileLayer foreground =
+                (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
+        if (background == null) return;
+
+        float radiusSquared = radius * radius;
+        for (int x = 0; x < background.getWidth(); x++) {
+            for (int y = 0; y < background.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = background.getCell(x, y);
+                if (cell == null || cell.getTile() == null) continue;
+                TiledMapTile tile = cell.getTile();
+                if (!isChoppableObjectTile(tile)) continue;
+
+                long key = (((long) x) << 32) ^ (y & 0xffffffffL);
+                if (respawningObjects.containsKey(key)) continue;
+
+                float objectX = x * background.getTileWidth()
+                        + background.getRenderOffsetX() + tile.getOffsetX();
+                float objectY = (y + 1) * background.getTileHeight()
+                        - background.getRenderOffsetY() + tile.getOffsetY();
+                Rectangle bounds = getChoppableObjectBounds(tile);
+                if (bounds == null) continue;
+
+                float objectCenterX = objectX + bounds.x + bounds.width * 0.5f;
+                float objectCenterY = objectY + bounds.y + bounds.height * 0.5f;
+                float dx = objectCenterX - centerX;
+                float dy = objectCenterY - centerY;
+                if (dx * dx + dy * dy > radiusSquared) continue;
+
+                TiledMapTileLayer.Cell foregroundCell =
+                        foreground == null ? null : foreground.getCell(x, y);
+                int localId = tile.getId() - 6542;
+                respawningObjects.put(key, new RespawningObject(
+                        x, y, cell, foregroundCell, getObjectRespawnSeconds(localId)));
+
+                background.setCell(x, y, null);
+                if (foreground != null) foreground.setCell(x, y, null);
+                if (mapCollision != null) {
+                    mapCollision.removeTileCollision("Background_Objects", x, y);
+                }
+                treeDamage.remove(key);
+                treeRequiredHits.remove(key);
+                spawnChoppedObjectDrops(tile, objectX, objectY, localId);
+                Gdx.app.log("Ultimate Environment",
+                        "Destroyed object " + localId + " at (" + x + ", " + y
+                                + "); respawns in "
+                                + getObjectRespawnSeconds(localId) + " seconds.");
+            }
+        }
+    }
+
+    private void spawnChoppedObjectDrops(
+            TiledMapTile tile, float objectX, float objectY, int localId) {
+        TextureRegion region = tile.getTextureRegion();
+        if (region == null || isOneHitNoDropObject(localId)) return;
+
+        int specialDropCount = getFa2193DropCount(localId);
+        Texture dropTexture = specialDropCount > 0 ? fa2193DropTexture : treeLogTexture;
+        int dropCount = specialDropCount > 0 ? specialDropCount : MathUtils.random(1, 4);
+        float dropCenterX = objectX + region.getRegionWidth() * 0.5f - 8f;
+        float dropGroundY = objectY + 3f;
+
+        for (int i = 0; i < dropCount; i++) {
+            float direction = MathUtils.randomBoolean() ? 1f : -1f;
+            treeDrops.add(new TreeDrop(
+                    dropCenterX + MathUtils.random(-8f, 8f),
+                    dropGroundY,
+                    direction * MathUtils.random(45f, 115f),
+                    MathUtils.random(95f, 140f),
+                    dropTexture));
+        }
+    }
+
+    private void updateRespawningObjects(float delta) {
+        if (respawningObjects.isEmpty()) return;
+
+        TiledMapTileLayer background =
+                (TiledMapTileLayer) map.getLayers().get("Background_Objects");
+        TiledMapTileLayer foreground =
+                (TiledMapTileLayer) map.getLayers().get("Foreground_Objects");
+        if (background == null) return;
+
+        Iterator<Map.Entry<Long, RespawningObject>> iterator =
+                respawningObjects.entrySet().iterator();
+        while (iterator.hasNext()) {
+            RespawningObject object = iterator.next().getValue();
+            object.remainingSeconds -= delta;
+            if (object.remainingSeconds > 0f) continue;
+
+            background.setCell(object.cellX, object.cellY, object.originalCell);
+            if (foreground != null && object.originalForegroundCell != null) {
+                foreground.setCell(
+                        object.cellX, object.cellY, object.originalForegroundCell);
+            }
+            if (mapCollision != null) {
+                mapCollision.restoreTileCollision(
+                        "Background_Objects", object.cellX, object.cellY);
+            }
+            iterator.remove();
+            Gdx.app.log("Environment Respawn",
+                    "Restored object at (" + object.cellX + ", " + object.cellY + ").");
         }
     }
 
