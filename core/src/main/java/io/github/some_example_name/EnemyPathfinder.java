@@ -19,8 +19,8 @@ import java.util.PriorityQueue;
 final class EnemyPathfinder {
 
     private static final float GRID_STEP = 12f;
-    private static final int SEARCH_RADIUS = 38;
-    private static final int MAX_VISITED_NODES = 2600;
+    private static final int SEARCH_RADIUS = 24;
+    private static final int MAX_VISITED_NODES = 650;
 
     private static final int[][] DIRECTIONS = {
             { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
@@ -44,6 +44,10 @@ final class EnemyPathfinder {
         int targetCellX = Math.round(targetX / GRID_STEP);
         int targetCellY = Math.round(targetY / GRID_STEP);
 
+        // Cache collision samples during this search. MapCollision builds temporary
+        // polygons and nearby-triangle collections, so repeated checks are expensive.
+        Map<Long, Boolean> walkabilityCache = new HashMap<>();
+
         // Choose a nearby walkable goal cell. The exact player cell can be
         // obstructed by a wall or a narrow collision edge.
         int goalX = targetCellX;
@@ -62,7 +66,7 @@ final class EnemyPathfinder {
                     int candidateY = targetCellY + offsetY;
                     float worldX = candidateX * GRID_STEP;
                     float worldY = candidateY * GRID_STEP;
-                    if (!collision.canMoveSlimeTo(worldX, worldY)) continue;
+                    if (!isWalkable(collision, candidateX, candidateY, walkabilityCache)) continue;
 
                     float dx = worldX - targetX;
                     float dy = worldY - targetY;
@@ -117,16 +121,12 @@ final class EnemyPathfinder {
 
                 float worldX = nextX * GRID_STEP;
                 float worldY = nextY * GRID_STEP;
-                if (!collision.canMoveSlimeTo(worldX, worldY)) continue;
+                if (!isWalkable(collision, nextX, nextY, walkabilityCache)) continue;
 
                 // Prevent diagonal movement through the corner of two walls.
                 if (direction[0] != 0 && direction[1] != 0) {
-                    if (!collision.canMoveSlimeTo(
-                                (current.x + direction[0]) * GRID_STEP,
-                                current.y * GRID_STEP)
-                            || !collision.canMoveSlimeTo(
-                                current.x * GRID_STEP,
-                                (current.y + direction[1]) * GRID_STEP)) {
+                    if (!isWalkable(collision, current.x + direction[0], current.y, walkabilityCache)
+                            || !isWalkable(collision, current.x, current.y + direction[1], walkabilityCache)) {
                         continue;
                     }
                 }
@@ -162,6 +162,22 @@ final class EnemyPathfinder {
         }
         Collections.reverse(path);
         return path;
+    }
+
+    private static boolean isWalkable(
+            MapCollision collision,
+            int cellX,
+            int cellY,
+            Map<Long, Boolean> cache) {
+        long cellKey = key(cellX, cellY);
+        Boolean cached = cache.get(cellKey);
+        if (cached != null) return cached;
+
+        boolean walkable = collision.canMoveSlimeTo(
+                cellX * GRID_STEP,
+                cellY * GRID_STEP);
+        cache.put(cellKey, walkable);
+        return walkable;
     }
 
     private static float heuristic(int x, int y, int goalX, int goalY) {
