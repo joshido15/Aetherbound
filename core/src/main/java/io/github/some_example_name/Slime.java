@@ -8,9 +8,13 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
+
+import com.badlogic.gdx.math.Vector2;
 
 public class Slime implements SlimeEnemy {
 
@@ -87,6 +91,10 @@ public class Slime implements SlimeEnemy {
     private float stateTime;
     private float deathElapsed;
     private float hitFlashTime;
+    private List<Vector2> chasePath = new ArrayList<>();
+    private float pathReplanTimer;
+    private float plannedTargetX;
+    private float plannedTargetY;
     private float roamTimer;
     private float attackTimer;
     private float knockbackTimer;
@@ -828,36 +836,104 @@ public class Slime implements SlimeEnemy {
             float speed,
             float delta) {
 
-        float dx = targetX - x;
-        float dy = targetY - y;
-
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 0.001f) {
+        if (mapCollision == null) {
+            moveDirectlyToward(targetX, targetY, speed, delta);
             return;
         }
 
+        pathReplanTimer = Math.max(0f, pathReplanTimer - delta);
+        float targetShiftX = targetX - plannedTargetX;
+        float targetShiftY = targetY - plannedTargetY;
+        boolean targetMoved = targetShiftX * targetShiftX
+                + targetShiftY * targetShiftY > 28f * 28f;
+
+        if (chasePath.isEmpty()) {
+            if (!moveDirectlyToward(targetX, targetY, speed, delta)) {
+                rebuildChasePath(targetX, targetY);
+                followChasePath(speed, delta);
+            }
+            return;
+        }
+
+        if (targetMoved || pathReplanTimer <= 0f) {
+            rebuildChasePath(targetX, targetY);
+        }
+
+        if (!followChasePath(speed, delta) && chasePath.isEmpty()) {
+            rebuildChasePath(targetX, targetY);
+            followChasePath(speed, delta);
+        }
+    }
+
+    private boolean moveDirectlyToward(
+            float targetX, float targetY, float speed, float delta) {
+        float dx = targetX - x;
+        float dy = targetY - y;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        if (distance < 0.001f) return true;
+
         dx /= distance;
         dy /= distance;
-
         float moveX = dx * speed * delta;
         float moveY = dy * speed * delta;
-
         float nextX = x + moveX;
         float nextY = y + moveY;
 
         if (canMoveToEnemyPosition(nextX, nextY)) {
             x = nextX;
             y = nextY;
-        } else {
-            tryStartElevationJump(nextX, nextY);
-            if (canMoveToEnemyPosition(x + moveX, y)) x += moveX;
-            if (canMoveToEnemyPosition(x, y + moveY)) {
-                y += moveY;
-            } else {
-                tryStartElevationJump(x, y + moveY);
-            }
+            return true;
         }
+
+        tryStartElevationJump(nextX, nextY);
+        boolean moved = false;
+        if (canMoveToEnemyPosition(x + moveX, y)) {
+            x += moveX;
+            moved = true;
+        }
+        if (canMoveToEnemyPosition(x, y + moveY)) {
+            y += moveY;
+            moved = true;
+        } else {
+            tryStartElevationJump(x, y + moveY);
+        }
+        return moved;
+    }
+
+    private void rebuildChasePath(float targetX, float targetY) {
+        chasePath = EnemyPathfinder.findPath(
+                mapCollision, x, y, targetX, targetY);
+        plannedTargetX = targetX;
+        plannedTargetY = targetY;
+        pathReplanTimer = 0.45f;
+    }
+
+    private boolean followChasePath(float speed, float delta) {
+        while (!chasePath.isEmpty()) {
+            Vector2 waypoint = chasePath.get(0);
+            float dx = waypoint.x - x;
+            float dy = waypoint.y - y;
+            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+
+            if (distance <= 7f) {
+                chasePath.remove(0);
+                continue;
+            }
+
+            float step = Math.min(distance, speed * delta);
+            float nextX = x + dx / distance * step;
+            float nextY = y + dy / distance * step;
+            if (!canMoveToEnemyPosition(nextX, nextY)) {
+                chasePath.clear();
+                pathReplanTimer = 0f;
+                return false;
+            }
+
+            x = nextX;
+            y = nextY;
+            return true;
+        }
+        return false;
     }
 
     // Short knockback that still respects map collision.
