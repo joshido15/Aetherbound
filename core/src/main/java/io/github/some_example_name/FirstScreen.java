@@ -292,6 +292,8 @@ public class FirstScreen implements Screen {
 
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
+    // Cached occupied cells avoid random misses across the large sparse layer bounds.
+    private final Map<String, List<Vector2>> enemySpawnLayerCells = new HashMap<>();
     private final List<FarmAnimal> farmAnimals = new ArrayList<>();
     private final List<WildAnimal> wildAnimals = new ArrayList<>();
     private float slimeSpawnTimer;
@@ -2781,24 +2783,47 @@ public class FirstScreen implements Screen {
         }
 
         TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
-        if (layer.getWidth() <= 0 || layer.getHeight() <= 0) return false;
+        List<Vector2> occupiedCells = enemySpawnLayerCells.get(layerName);
 
-        // Sample occupied cells from the entire requested layer. Do not filter
-        // by tile ID or camera position: every tile in this layer is eligible.
+        // Infinite-map layers have very large sparse rectangular bounds. Build
+        // the occupied-cell list once so random selection never wastes attempts
+        // on the empty space between Tiled chunks.
+        if (occupiedCells == null) {
+            occupiedCells = new ArrayList<>();
+            for (int cellX = 0; cellX < layer.getWidth(); cellX++) {
+                for (int cellY = 0; cellY < layer.getHeight(); cellY++) {
+                    TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+                    if (cell == null || cell.getTile() == null) continue;
+
+                    float x = cellX * layer.getTileWidth() + layer.getRenderOffsetX()
+                            + layer.getTileWidth() * 0.5f;
+                    float y = cellY * layer.getTileHeight() - layer.getRenderOffsetY()
+                            + layer.getTileHeight() * 0.5f;
+                    occupiedCells.add(new Vector2(x, y));
+                }
+            }
+            enemySpawnLayerCells.put(layerName, occupiedCells);
+            Gdx.app.log("Enemy Spawning", layerName + " contains "
+                    + occupiedCells.size() + " occupied spawn tiles.");
+        }
+
+        if (occupiedCells.isEmpty()) {
+            Gdx.app.error("Enemy Spawning", "No occupied tiles in layer: " + layerName);
+            return false;
+        }
+
+        // Randomly sample real occupied cells, not empty coordinates in the
+        // layer's potentially enormous bounding rectangle.
         for (int attempt = 0; attempt < MAP_SPAWN_ATTEMPTS; attempt++) {
-            int cellX = MathUtils.random(0, layer.getWidth() - 1);
-            int cellY = MathUtils.random(0, layer.getHeight() - 1);
-            TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
-            if (cell == null || cell.getTile() == null) continue;
-
-            float x = cellX * layer.getTileWidth() + layer.getRenderOffsetX()
-                    + layer.getTileWidth() * 0.5f;
-            float y = cellY * layer.getTileHeight() - layer.getRenderOffsetY()
-                    + layer.getTileHeight() * 0.5f;
+            Vector2 candidate = occupiedCells.get(
+                    MathUtils.random(0, occupiedCells.size() - 1));
+            float x = candidate.x;
+            float y = candidate.y;
 
             float playerDx = x - player.getX();
             float playerDy = y - player.getY();
-            if (playerDx * playerDx + playerDy * playerDy < 150f * 150f) continue;
+            if (playerDx * playerDx + playerDy * playerDy
+                    < SLIME_SPAWN_MIN_DISTANCE * SLIME_SPAWN_MIN_DISTANCE) continue;
             if (!mapCollision.canMoveSlimeTo(x, y)
                     || isTooCloseToExistingSlime(x, y)) {
                 continue;
@@ -2806,12 +2831,14 @@ public class FirstScreen implements Screen {
 
             spawnEnemyAt(x, y, enemyType);
             Gdx.app.log("Enemy Spawning", "Spawned type " + (enemyType + 1)
-                    + " on " + layerName + " at cell (" + cellX + ", " + cellY + ")");
+                    + " on " + layerName + " at (" + x + ", " + y + ")");
             return true;
         }
 
-        Gdx.app.log("Enemy Spawning", "No valid occupied tile found on " + layerName
-                + " after " + MAP_SPAWN_ATTEMPTS + " attempts.");
+        Gdx.app.error("Enemy Spawning", "Found " + occupiedCells.size()
+                + " occupied tiles on " + layerName
+                + ", but none of " + MAP_SPAWN_ATTEMPTS
+                + " sampled positions passed distance/collision checks.");
         return false;
     }
 
