@@ -55,6 +55,8 @@ public class WildAnimal {
 
     private final Species species;
     private final Texture[] sheets = new Texture[7];
+    private Texture whiteHurtTexture;
+    private TextureRegion[][] whiteHurtFrames;
     private final Map<String, SharedSheet> acquiredSheets = new HashMap<>();
     private final Animation<TextureRegion>[][] animations =
             new Animation[7][4];
@@ -187,7 +189,11 @@ public class WildAnimal {
         loadSheet(IDLE, folder + prefix + idle + "_with_shadow.png", 0.18f, true);
         loadSheet(WALK, folder + prefix + walk + "_with_shadow.png", 0.13f, true);
         loadSheet(RUN, folder + prefix + run + "_with_shadow.png", 0.09f, true);
-        loadSheet(HURT, folder + prefix + hurt + "_with_shadow.png", 0.10f, false);
+        String hurtPath = folder + prefix + hurt + "_with_shadow.png";
+        loadSheet(HURT, hurtPath, 0.10f, false);
+        whiteHurtTexture = HitFlash.createWhiteAlphaTexture(hurtPath);
+        whiteHurtFrames = TextureRegion.split(
+                whiteHurtTexture, FRAME_SIZE, FRAME_SIZE);
         loadSheet(DEATH, folder + prefix + death + "_with_shadow.png", 0.12f, false);
 
         if (attack != null) {
@@ -491,6 +497,12 @@ public class WildAnimal {
                 : state == HURT ? 0.30f - hurtTime : animationTime;
         TextureRegion frame = animation.getKeyFrame(time,
                 state != ATTACK && state != HURT && state != DEATH);
+        if (state == HURT && time < 0.075f
+                && whiteHurtFrames != null
+                && direction < whiteHurtFrames.length
+                && whiteHurtFrames[direction].length > 0) {
+            frame = whiteHurtFrames[direction][0];
+        }
 
         float alpha = 1f;
         if (dead) {
@@ -533,6 +545,7 @@ public class WildAnimal {
     }
 
     public void dispose() {
+        if (whiteHurtTexture != null) whiteHurtTexture.dispose();
         for (Map.Entry<String, SharedSheet> entry : acquiredSheets.entrySet()) {
             SharedSheet shared = entry.getValue();
             shared.references--;
