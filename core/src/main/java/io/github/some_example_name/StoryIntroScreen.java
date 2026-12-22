@@ -36,9 +36,11 @@ public class StoryIntroScreen extends ScreenAdapter {
 
     private int dialogueIndex;
     private Label continueHint;
+    private Image brotherPortrait;
+    private Image sisterPortrait;
 
     private final String[] speakers = {
-        "Narration", "Ayla", " " , "Ayla", " " 
+        "Narration", "Ayla", "PLAYER", "Ayla", "PLAYER" 
     };
 
     private final String[] dialogue = {
@@ -68,41 +70,46 @@ public class StoryIntroScreen extends ScreenAdapter {
         background.setFillParent(true);
         stage.addActor(background);
 
-        Image brother = new Image(brotherTexture);
-        brother.setScaling(Scaling.fit);
-        brother.setSize(360f, 390f);
-        brother.setPosition(80f, 230f);
-        stage.addActor(brother);
+        // Keep both portraits available, but show only the current speaker.
+        sisterPortrait = new Image(sisterTexture);
+        sisterPortrait.setScaling(Scaling.fit);
+        sisterPortrait.setSize(330f, 370f);
+        sisterPortrait.setPosition(45f, 245f);
+        sisterPortrait.setVisible(false);
+        stage.addActor(sisterPortrait);
 
-        Image sister = new Image(sisterTexture);
-        sister.setScaling(Scaling.fit);
-        sister.setSize(330f, 370f);
-        sister.setPosition(875f, 245f);
-        stage.addActor(sister);
+        brotherPortrait = new Image(brotherTexture);
+        brotherPortrait.setScaling(Scaling.fit);
+        brotherPortrait.setSize(360f, 390f);
+        brotherPortrait.setPosition(875f, 230f);
+        brotherPortrait.setVisible(false);
+        stage.addActor(brotherPortrait);
 
         Image dialogueBox = new Image(dialogueTexture);
-        dialogueBox.setSize(1160f, 298f);
-        dialogueBox.setPosition(60f, 18f);
+        dialogueBox.setSize(980f, 252f);
+        dialogueBox.setPosition(150f, 18f);
         stage.addActor(dialogueBox);
 
         Table dialogueContent = new Table();
-        dialogueContent.setSize(1050f, 205f);
-        dialogueContent.setPosition(115f, 60f);
+        dialogueContent.setSize(850f, 170f);
+        dialogueContent.setPosition(215f, 62f);
         dialogueContent.top().left();
 
         Label speakerLabel = new Label("", skin, "subtitle");
         speakerLabel.setName("speaker");
-        Label dialogueLabel = new Label("", skin);
+        Label dialogueLabel = new Label("", skin, "subtitle");
         dialogueLabel.setName("dialogue");
         dialogueLabel.setWrap(true);
+        dialogueLabel.setFontScale(1.8f);
+        speakerLabel.setFontScale(1.8f);
         dialogueLabel.setAlignment(Align.topLeft);
 
         dialogueContent.add(speakerLabel).left().padBottom(12f).row();
-        dialogueContent.add(dialogueLabel).width(1030f).left().top().expandY().fillY();
+        dialogueContent.add(dialogueLabel).width(840f).left().top().expandY().fillY();
         stage.addActor(dialogueContent);
 
         continueHint = new Label("CLICK / ENTER  to continue", skin);
-        continueHint.setPosition(875f, 28f);
+        continueHint.setPosition(890f, 28f);
         stage.addActor(continueHint);
 
         updateDialogue();
@@ -121,8 +128,12 @@ public class StoryIntroScreen extends ScreenAdapter {
         Label line = stage.getRoot().findActor("dialogue");
         if (speaker != null && line != null) {
             String currentSpeaker = speakers[dialogueIndex];
-            speaker.setText(currentSpeaker.trim().isEmpty() ? playerName : currentSpeaker);
+            boolean sisterSpeaking = "Ayla".equals(currentSpeaker);
+            boolean brotherSpeaking = "PLAYER".equals(currentSpeaker);
+            speaker.setText(brotherSpeaking ? playerName : currentSpeaker);
             line.setText(dialogue[dialogueIndex]);
+            sisterPortrait.setVisible(sisterSpeaking);
+            brotherPortrait.setVisible(brotherSpeaking);
         }
         if (dialogueIndex == dialogue.length - 1) {
             continueHint.setText("SCENE 1 COMPLETE");
