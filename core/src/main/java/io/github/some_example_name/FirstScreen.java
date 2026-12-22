@@ -100,7 +100,7 @@ public class FirstScreen implements Screen {
     private static final float SLIME_SPAWN_INTERVAL = 6f;
     private static final int MAX_ALIVE_SLIMES = 8;
     // Dedicated caps keep special layer spawns independent of goblin camp guards.
-    private static final int MAX_LAYER_SLIME3 = 3;
+    private static final int MAX_LAYER_SLIME2 = 3;
     private static final int MAX_LAYER_PLANTS = 6;
     // Keep the regular random wave modest; special enemies use their own caps.
     private static final int MAX_REGULAR_ALIVE_SLIMES = MAX_ALIVE_SLIMES - 2;
@@ -2511,8 +2511,8 @@ public class FirstScreen implements Screen {
         if (autoEnemySpawning) {
             slime3LayerSpawnTimer += delta;
             if (slime3LayerSpawnTimer >= nextSlime3LayerSpawn
-                    && countLivingSlime3() < MAX_LAYER_SLIME3) {
-                if (spawnEnemyOnLayer("Dead_ground_Layer", 2)) {
+                    && countLivingSlime2() < MAX_LAYER_SLIME2) {
+                if (spawnEnemyOnLayer("Dead_ground_Layer", 1)) {
                     slime3LayerSpawnTimer = 0f;
                     nextSlime3LayerSpawn = MathUtils.random(22f, 34f);
                 } else {
@@ -2700,10 +2700,10 @@ public class FirstScreen implements Screen {
         return count;
     }
 
-    private int countLivingSlime3() {
+    private int countLivingSlime2() {
         int count = 0;
         for (SlimeEnemy enemy : slimes) {
-            if (enemy instanceof Slime3 && !enemy.isDead()) {
+            if (enemy instanceof Slime2 && !enemy.isDead()) {
                 count++;
             }
         }
