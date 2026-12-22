@@ -299,6 +299,10 @@ public class FarmAnimal {
         }
     }
 
+    public boolean isDead() {
+        return dead;
+    }
+
     public boolean isCorpseExpired() {
         return dead && deathTime >= 0.8f;
     }
