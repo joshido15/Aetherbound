@@ -102,16 +102,27 @@ public class TitleScreen extends ScreenAdapter {
         heading.setAlignment(Align.center);
         menu.add(heading).padBottom(10f).row();
 
-        TextButton newGameButton = new TextButton("New Game", skin);
-        addHoverSound(newGameButton);
-        newGameButton.addListener(new ChangeListener() {
+        TextButton storyModeButton = new TextButton("Story Mode", skin);
+        addHoverSound(storyModeButton);
+        storyModeButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
                 playUiSound(uiConfirmSound);
-                startGame();
+                startStoryMode();
             }
         });
-        menu.add(newGameButton).row();
+        menu.add(storyModeButton).row();
+
+        TextButton adventureButton = new TextButton("Adventure World", skin);
+        addHoverSound(adventureButton);
+        adventureButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                playUiSound(uiConfirmSound);
+                startAdventureWorld();
+            }
+        });
+        menu.add(adventureButton).row();
 
         TextButton settingsButton = new TextButton("Settings", skin);
         addHoverSound(settingsButton);
@@ -206,14 +217,24 @@ public class TitleScreen extends ScreenAdapter {
         dialog.show(stage);
     }
 
-    private void startGame() {
+    private void startStoryMode() {
 
         if (titleMusic != null) {
             titleMusic.stop();
         }
 
-        // FirstScreen remains the existing gameplay screen.
+        // Story Mode begins with player naming and the opening story scene.
         game.setScreen(new NameEntryScreen(game));
+        dispose();
+    }
+
+    private void startAdventureWorld() {
+        if (titleMusic != null) {
+            titleMusic.stop();
+        }
+
+        // Adventure World opens the existing free-play gameplay screen directly.
+        game.setScreen(new FirstScreen());
         dispose();
     }
 
