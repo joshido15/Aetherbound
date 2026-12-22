@@ -2685,6 +2685,13 @@ public class FirstScreen implements Screen {
                         player.getFireUltimateDamageRadius(),
                         player.getFireUltimateDamage());
             }
+            for (FarmAnimal animal : farmAnimals) {
+                animal.receiveFireUltimateHit(
+                        player.getFireUltimateX(),
+                        player.getFireUltimateY(),
+                        player.getFireUltimateDamageRadius(),
+                        player.getFireUltimateDamage());
+            }
         }
 
         updateOrcWarlordAuras();
