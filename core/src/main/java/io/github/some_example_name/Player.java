@@ -472,7 +472,7 @@ public class Player {
 
         readMovement();
 
-        if (moving && !dashing && !attacking && !jumping) {
+        if (moving && !dashing && !attacking && !jumping && !fireboltActive) {
             updateDirection(movementX, movementY);
         }
 
@@ -594,6 +594,8 @@ public class Player {
             if (targetLength > 0.001f) {
                 fireboltDirectionX = targetDeltaX / targetLength;
                 fireboltDirectionY = targetDeltaY / targetLength;
+                // Snap the player's facing to the same eight-way direction as the shot.
+                updateDirection(fireboltDirectionX, fireboltDirectionY);
             } else {
                 float[] directionVector = getDirectionVector(direction);
                 fireboltDirectionX = directionVector[0];
