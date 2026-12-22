@@ -166,8 +166,8 @@ public class StoryIntroScreen extends ScreenAdapter {
         stage.addActor(dialogueBox);
 
         Table dialogueContent = new Table();
-        dialogueContent.setSize(850f, 340f);
-        dialogueContent.setPosition(215f, 58f);
+        dialogueContent.setSize(850f, 170f);
+        dialogueContent.setPosition(215f, 80f);
         dialogueContent.top().left();
 
         speakerLabel = new Label("", skin, "subtitle");
