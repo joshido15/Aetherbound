@@ -2435,24 +2435,37 @@ public class FirstScreen implements Screen {
         }
     }
 
-    // Wildlife reacts to the player's melee and firebolt attacks. Defensive
-    // boars retaliate; the other species flee after being struck.
+    // Keep wildlife AI active only near the camera. Distant animals retain
+    // their last state and resume when the player approaches them.
+    private boolean isWildAnimalInCameraRange(WildAnimal animal, float margin) {
+        if (camera == null) return true;
+
+        float halfWidth = camera.viewportWidth * camera.zoom * 0.5f + margin;
+        float halfHeight = camera.viewportHeight * camera.zoom * 0.5f + margin;
+        return Math.abs(animal.getX() - camera.position.x) <= halfWidth
+                && Math.abs(animal.getY() - camera.position.y) <= halfHeight;
+    }
+
+    // Wildlife reacts to attacks only while inside the active camera area.
+    // Defensive boars retaliate; the other species flee after being struck.
     private void updateWildAnimals(float delta) {
         for (Iterator<WildAnimal> iterator = wildAnimals.iterator(); iterator.hasNext();) {
             WildAnimal animal = iterator.next();
 
-            if (player.isFireboltFlying()
-                    && animal.receiveFireboltHit(
-                            player, player.getFireboltX(), player.getFireboltY())) {
-                player.impactFirebolt();
-                if (fireboltImpactSound != null) {
-                    fireboltImpactSound.play(playerVolumeSlider.getValue() * 0.85f,
-                            getRandomSfxPitch(), 0f);
+            if (isWildAnimalInCameraRange(animal, 220f)) {
+                if (player.isFireboltFlying()
+                        && animal.receiveFireboltHit(
+                                player, player.getFireboltX(), player.getFireboltY())) {
+                    player.impactFirebolt();
+                    if (fireboltImpactSound != null) {
+                        fireboltImpactSound.play(playerVolumeSlider.getValue() * 0.85f,
+                                getRandomSfxPitch(), 0f);
+                    }
                 }
-            }
 
-            animal.receivePlayerAttack(player);
-            animal.update(delta, player);
+                animal.receivePlayerAttack(player);
+                animal.update(delta, player);
+            }
 
             if (animal.isCorpseExpired()) {
                 animal.dispose();
@@ -3416,6 +3429,8 @@ public class FirstScreen implements Screen {
         }
 
         for (WildAnimal animal : wildAnimals) {
+            // Skip distant wildlife before adding it to the depth-sort list.
+            if (!isWildAnimalInCameraRange(animal, 96f)) continue;
             items.add(new RenderItem(
                     animal.getY() - animal.getDrawHeight() / 2f, animal));
         }
