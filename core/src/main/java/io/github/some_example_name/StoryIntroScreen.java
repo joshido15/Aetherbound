@@ -330,7 +330,7 @@ public class StoryIntroScreen extends ScreenAdapter {
                 selected = brotherSchoolSpeaks;
             } else if (dialogueIndex == 19) {
                 selected = brotherSchoolHappy;
-            } else if (dialogueIndex == 23) {
+            } else if (dialogueIndex == 24) {
                 selected = brotherShouts;
             }
             setPortrait(brotherPortrait, selected);
