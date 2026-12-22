@@ -2596,8 +2596,8 @@ public class FirstScreen implements Screen {
             return;
         }
         float scale = Math.max(0.8f, screenHeight / VIEW_HEIGHT);
-        float panelWidth = 270f * scale;
-        float panelHeight = 236f * scale;
+        float panelWidth = 326f * scale;
+        float panelHeight = 300f * scale;
         float x = screenWidth - panelWidth - 18f * scale;
         float y = screenHeight - panelHeight - 18f * scale;
 
@@ -2626,8 +2626,11 @@ public class FirstScreen implements Screen {
                 "Space    Jump",
                 "Shift / Right Click    Dash",
                 "Mouse Wheel    Zoom",
-                "M    Expand / close map",
-                "Esc    Pause",
+                "M / Click Minimap    Expand map",
+                "Drag    Move around expanded map",
+                "Hover Waypoint    Show waypoint info",
+                "Click Waypoint    Teleport",
+                "Esc    Close map / Pause",
                 "H    Hide this guide"
         };
         float lineY = y + panelHeight - 46f * scale;
