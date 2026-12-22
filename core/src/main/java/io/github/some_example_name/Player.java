@@ -51,7 +51,7 @@ public class Player {
     private static final float FIRE_ULTIMATE_OFFSET = 100f;
     private static final float FIRE_ULTIMATE_SIZE = 96f;
     private static final float FIRE_ULTIMATE_DAMAGE_RADIUS = 54f;
-    private static final int FIRE_ULTIMATE_DAMAGE = 10;
+    private static final int FIRE_ULTIMATE_DAMAGE = 100;
     private static final float FIRE_ULTIMATE_PRE_DELAY = 1.0f;
     private static final float FIRE_ULTIMATE_POST_DELAY = 0.3f;
     private static final float FIRE_ULTIMATE_SUSTAIN_DURATION = 2.4f;
