@@ -161,13 +161,13 @@ public class StoryIntroScreen extends ScreenAdapter {
         dadPortraitImage = createPortrait(875f, 175f, 350f, 390f);
 
         Image dialogueBox = new Image(dialogueTexture);
-        dialogueBox.setSize(980f, 205f);
+        dialogueBox.setSize(980f, 420f);
         dialogueBox.setPosition(150f, 18f);
         stage.addActor(dialogueBox);
 
         Table dialogueContent = new Table();
-        dialogueContent.setSize(850f, 135f);
-        dialogueContent.setPosition(215f, 48f);
+        dialogueContent.setSize(850f, 340f);
+        dialogueContent.setPosition(215f, 58f);
         dialogueContent.top().left();
 
         speakerLabel = new Label("", skin, "subtitle");
