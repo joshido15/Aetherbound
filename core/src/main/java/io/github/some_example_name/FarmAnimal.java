@@ -59,7 +59,6 @@ public class FarmAnimal {
     private boolean moving;
     private static final int MAX_HEALTH = 90;
     private int health = MAX_HEALTH;
-    private boolean healthBarVisible;
     private int lastAttackSequence = -1;
     private float hitFlashTime;
     private float deathTime;
@@ -270,7 +269,7 @@ public class FarmAnimal {
         batch.draw(frame, x - drawWidth / 2f,
                 y - drawHeight / 2f, drawWidth, drawHeight);
         batch.setColor(1f, 1f, 1f, 1f);
-        if (healthBarVisible && !dead) renderHealthBar(batch);
+        if (!dead) renderHealthBar(batch);
     }
 
     private void renderHealthBar(SpriteBatch batch) {
@@ -326,7 +325,6 @@ public class FarmAnimal {
     private void receiveDamage(int amount) {
         if (dead) return;
         health = Math.max(0, health - amount);
-        healthBarVisible = true;
         hitFlashTime = 0.12f;
         moving = false;
         stateTime = 0f;
