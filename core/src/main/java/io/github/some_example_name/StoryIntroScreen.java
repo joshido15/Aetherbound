@@ -82,11 +82,11 @@ public class StoryIntroScreen extends ScreenAdapter {
 
         roomTexture = loadTexture("ui/Story UI/Brother's_Room.png");
         cityTexture = loadTexture("ui/Story UI/Modern_City_View.png");
-        dialogueTexture = loadTexture("ui/Story UI/Dialogue_box.png");
-        brotherTexture = loadTexture("ui/Story UI/MC_Normal.png");
-        brotherFrustratedTexture = loadTexture("ui/Story UI/Frustrated Purple-Haired Anime Boy.png");
-        brotherAngryTexture = loadTexture("ui/Story UI/MC_Angry.png");
-        sisterTexture = loadTexture("ui/Story UI/Sister_Angry.png");
+        dialogueTexture = loadTexture("ui/Story UI/Dialogue box.png");
+        brotherTexture = loadTexture("ui/Story UI/MC Casual clothing/MC_Normal.png");
+        brotherFrustratedTexture = loadTexture("ui/Story UI/MC Casual clothing/MC_Pissed.png");
+        brotherAngryTexture = loadTexture("ui/Story UI/MC Casual clothing/MC_Angry.png");
+        sisterTexture = loadTexture("ui/Story UI/Lil sister Casual clothing/Sister_Angry_in casual wear.png");
 
         backgroundMusic = Gdx.audio.newMusic(
                 Gdx.files.internal("ui/Story UI/Soundtrack/Lunch Time (Rena) - Higurashi no Naku Koro ni.mp3"));
