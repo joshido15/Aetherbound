@@ -105,8 +105,6 @@ public class Slime implements SlimeEnemy {
 
     private int health = 100;
     private int lastHitAttackSequence;
-    private boolean healthBarVisible;
-
     private boolean attacking;
     private boolean chasing;
     private boolean dead;
@@ -689,7 +687,6 @@ public class Slime implements SlimeEnemy {
 
         health = Math.max(0, health - amount);
         hitFlashTime = HIT_FLASH_DURATION;
-        healthBarVisible = true;
         hurtEvent = true;
 
         // Only melee hits physically push the slime away.
@@ -1094,7 +1091,7 @@ public class Slime implements SlimeEnemy {
         // Restore the batch color so other game objects render normally.
         batch.setColor(1f, 1f, 1f, 1f);
 
-        if (healthBarVisible && !dead) {
+        if (!dead) {
             renderHealthBar(batch);
         }
     }
