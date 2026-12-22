@@ -99,6 +99,9 @@ public class FirstScreen implements Screen {
     // Enemy spawning for gameplay testing.
     private static final float SLIME_SPAWN_INTERVAL = 6f;
     private static final int MAX_ALIVE_SLIMES = 8;
+    // Reserve two enemy slots so layer-based Slime 3 and Plant spawns are not
+    // crowded out by the regular random enemy wave.
+    private static final int MAX_REGULAR_ALIVE_SLIMES = MAX_ALIVE_SLIMES - 2;
     private static final int SLIME_SPAWN_ATTEMPTS = 24;
     private static final int MAP_SPAWN_ATTEMPTS = 1600;
     private static final float SLIME_SPAWN_MIN_DISTANCE = 150f;
@@ -2484,7 +2487,7 @@ public class FirstScreen implements Screen {
             slimeSpawnTimer += delta;
 
             if (slimeSpawnTimer >= SLIME_SPAWN_INTERVAL
-                    && countLivingSlimes() < MAX_ALIVE_SLIMES) {
+                    && countLivingSlimes() < MAX_REGULAR_ALIVE_SLIMES) {
 
                 if (spawnRandomEnemyOnMap()) {
                     slimeSpawnTimer = 0f;
@@ -2693,8 +2696,9 @@ public class FirstScreen implements Screen {
     }
 
     private void spawnSlimeAt(float x, float y) {
-        // Randomly select among Slime, Orc, and Plant variants.
-        spawnEnemyAt(x, y, MathUtils.random(8));
+        // Regular map spawns use Slime and Orc variants only. Slime 3 and
+        // Plants are reserved for their designated Tiled layers below.
+        spawnEnemyAt(x, y, MathUtils.random(5));
     }
 
     // Beta-test keyboard spawners: 1-3 Slimes, 4-6 Orcs, 7-9 Plants.
@@ -2779,9 +2783,8 @@ public class FirstScreen implements Screen {
         TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
         if (layer.getWidth() <= 0 || layer.getHeight() <= 0) return false;
 
-        float halfViewWidth = camera.viewportWidth * camera.zoom * 0.5f;
-        float halfViewHeight = camera.viewportHeight * camera.zoom * 0.5f;
-
+        // Sample occupied cells from the entire requested layer. Do not filter
+        // by tile ID or camera position: every tile in this layer is eligible.
         for (int attempt = 0; attempt < MAP_SPAWN_ATTEMPTS; attempt++) {
             int cellX = MathUtils.random(0, layer.getWidth() - 1);
             int cellY = MathUtils.random(0, layer.getHeight() - 1);
@@ -2792,26 +2795,23 @@ public class FirstScreen implements Screen {
                     + layer.getTileWidth() * 0.5f;
             float y = cellY * layer.getTileHeight() - layer.getRenderOffsetY()
                     + layer.getTileHeight() * 0.5f;
-            float dx = x - camera.position.x;
-            float dy = y - camera.position.y;
-            boolean outsideView =
-                    Math.abs(dx) > halfViewWidth + MAP_ENEMY_OFFSCREEN_MARGIN
-                    || Math.abs(dy) > halfViewHeight + MAP_ENEMY_OFFSCREEN_MARGIN;
-            float distanceSquared = dx * dx + dy * dy;
 
-            if (!outsideView
-                    || distanceSquared > MAP_ENEMY_MAX_SPAWN_DISTANCE
-                            * MAP_ENEMY_MAX_SPAWN_DISTANCE
-                    || !mapCollision.canMoveSlimeTo(x, y)
+            float playerDx = x - player.getX();
+            float playerDy = y - player.getY();
+            if (playerDx * playerDx + playerDy * playerDy < 150f * 150f) continue;
+            if (!mapCollision.canMoveSlimeTo(x, y)
                     || isTooCloseToExistingSlime(x, y)) {
                 continue;
             }
 
             spawnEnemyAt(x, y, enemyType);
-            Gdx.app.log("Enemy Spawning", "Layer spawn on " + layerName
-                    + " using tile cell (" + cellX + ", " + cellY + ")");
+            Gdx.app.log("Enemy Spawning", "Spawned type " + (enemyType + 1)
+                    + " on " + layerName + " at cell (" + cellX + ", " + cellY + ")");
             return true;
         }
+
+        Gdx.app.log("Enemy Spawning", "No valid occupied tile found on " + layerName
+                + " after " + MAP_SPAWN_ATTEMPTS + " attempts.");
         return false;
     }
 
