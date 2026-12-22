@@ -858,7 +858,9 @@ public class Slime implements SlimeEnemy {
             return;
         }
 
-        if (targetMoved || pathReplanTimer <= 0f) {
+        // Never rebuild once per frame just because the player moved beyond
+        // the target threshold. Wait for the replan cooldown before searching again.
+        if (pathReplanTimer <= 0f) {
             rebuildChasePath(targetX, targetY);
         }
 
@@ -908,7 +910,7 @@ public class Slime implements SlimeEnemy {
                 mapCollision, x, y, targetX, targetY);
         plannedTargetX = targetX;
         plannedTargetY = targetY;
-        pathReplanTimer = 0.45f;
+        pathReplanTimer = 0.65f;
     }
 
     private boolean followChasePath(float speed, float delta) {
