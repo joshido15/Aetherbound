@@ -167,7 +167,7 @@ public class StoryIntroScreen extends ScreenAdapter {
 
         Table dialogueContent = new Table();
         dialogueContent.setSize(850f, 170f);
-        dialogueContent.setPosition(215f, 80f);
+        dialogueContent.setPosition(215f, 35f);
         dialogueContent.top().left();
 
         speakerLabel = new Label("", skin, "subtitle");
