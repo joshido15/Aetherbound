@@ -221,6 +221,7 @@ public class PlantEnemy extends Slime {
                 FRAME_WIDTH,
                 FRAME_HEIGHT);
         batch.setColor(1f, 1f, 1f, 1f);
+        if (!isDead() && hasTakenDamage()) renderHealthBar(batch);
     }
 
     @Override
