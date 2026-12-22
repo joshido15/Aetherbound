@@ -10,7 +10,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -123,11 +122,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         if (speaker != null && line != null) {
             String currentSpeaker = speakers[dialogueIndex];
             speaker.setText(currentSpeaker.trim().isEmpty() ? playerName : currentSpeaker);
-            String currentLine = dialogue[dialogueIndex];
-            if (dialogueIndex == 2 || dialogueIndex == 4) {
-                currentLine = currentLine.replace("I'm", "I'm");
-            }
-            line.setText(currentLine);
+            line.setText(dialogue[dialogueIndex]);
         }
         if (dialogueIndex == dialogue.length - 1) {
             continueHint.setText("SCENE 1 COMPLETE");
