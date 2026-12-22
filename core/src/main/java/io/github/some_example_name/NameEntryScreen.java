@@ -65,9 +65,6 @@ public class NameEntryScreen extends ScreenAdapter {
 
         Gdx.input.setInputProcessor(stage);
         Gdx.input.setOnscreenKeyboardVisible(false);
-        nameField.setTextFieldListener((field, character) -> {
-            if (character == '\n' || character == '\r') beginStory();
-        });
         nameField.setFocusTraversal(false);
         stage.setKeyboardFocus(nameField);
     }
