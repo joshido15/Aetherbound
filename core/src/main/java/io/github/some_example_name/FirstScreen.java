@@ -1542,7 +1542,7 @@ public class FirstScreen implements Screen {
         }
 
         // Starter mission is centered along the top edge, away from the minimap.
-        pauseFont.setScale(scale * 0.65f);
+        pauseFont.getData().setScale(scale * 0.65f);
         pauseFont.setColor(Color.GOLD);
         String missionTitle = "MISSION: CHOP DOWN A TREE";
         GlyphLayout missionLayout = new GlyphLayout(pauseFont, missionTitle);
@@ -1555,7 +1555,7 @@ public class FirstScreen implements Screen {
         missionLayout.setText(pauseFont, missionStatus);
         pauseFont.draw(batch, missionStatus,
                 (screenWidth - missionLayout.width) * 0.5f, missionY - 17f * scale);
-        pauseFont.setScale(1f);
+        pauseFont.getData().setScale(1f);
         batch.end();
     }
 
