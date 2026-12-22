@@ -241,6 +241,9 @@ public class FirstScreen implements Screen {
     private static final float TREE_SHAKE_INTENSITY = 3.0f;
     private Texture treeLogTexture;
     private Texture fa2193DropTexture;
+    // Shared 64x64-folder icons keyed by the supplied fc item ID.
+    private final Map<Integer, Texture> entityDropIcons = new HashMap<>();
+    private final Set<Object> dropCountedEntities = new HashSet<>();
     private int lastTreeChopAttackSequence = -1;
     private int collectedLogs;
     // Missions advance automatically after the active objective is completed.
@@ -575,6 +578,21 @@ public class FirstScreen implements Screen {
                 "Maps/Map_test/Objects/Icons/16x16/fa109.png"));
         fa2193DropTexture = new Texture(Gdx.files.internal(
                 "Maps/Map_test/Objects/Icons/16x16/fa2193.png"));
+
+        // The fc IDs supplied for loot correspond to fc1xxx filenames in the
+        // 64x64 icon folder (the folder's icon numbering starts at 1000).
+        int[] entityDropIconIds = {
+                675, 676, 677, 225, 231, 237, 232, 227, 234,
+                233, 228, 559, 558, 543, 486, 481, 485, 488, 482
+        };
+        for (int iconId : entityDropIconIds) {
+            Texture icon = new Texture(Gdx.files.internal(
+                    "Maps/Map_test/Objects/Icons/64x64/fc"
+                            + (iconId + 1000) + ".png"));
+            icon.setFilter(Texture.TextureFilter.Nearest,
+                    Texture.TextureFilter.Nearest);
+            entityDropIcons.put(iconId, icon);
+        }
 
         // The two Tiled object layers are matching copies. Hide both from the
         // normal map pass to prevent duplicate draws; the depth-sorted object
@@ -2424,6 +2442,75 @@ public class FirstScreen implements Screen {
         return null;
     }
 
+    private int getEnemyDropIconId(SlimeEnemy enemy) {
+        // Check subclasses before Slime2/Slime3 because OrcEnemy and PlantEnemy
+        // inherit from Slime.
+        if (enemy instanceof OrcEnemy) {
+            int variant = ((OrcEnemy) enemy).getVariant();
+            if (variant == 1) {
+                int[] drops = {225, 231, 237};
+                return drops[MathUtils.random(drops.length - 1)];
+            }
+            if (variant == 2) {
+                int[] drops = {237, 232, 227, 234};
+                return drops[MathUtils.random(drops.length - 1)];
+            }
+            int[] drops = {233, 228, 237};
+            return drops[MathUtils.random(drops.length - 1)];
+        }
+        if (enemy instanceof PlantEnemy) {
+            int variant = ((PlantEnemy) enemy).getVariant();
+            return variant == 1 ? 559 : variant == 2 ? 558 : 543;
+        }
+        if (enemy instanceof Slime2) return 676;
+        if (enemy instanceof Slime3) return 677;
+        return 675;
+    }
+
+    private int getFarmAnimalDropIconId(String name) {
+        switch (name) {
+            case "Bull": return 486;
+            case "Calf": return 481;
+            case "Chick": return 485;
+            case "Lamb": return 481;
+            case "Piglet": return 488;
+            case "Rooster": return 485;
+            case "Sheep": return 488;
+            case "Turkey": return 485;
+            default: return -1;
+        }
+    }
+
+    private int getWildAnimalDropIconId(WildAnimal.Species species) {
+        switch (species) {
+            case BLACK_GROUSE: return 485;
+            case BOAR: return 486;
+            case DEER: return 486;
+            case FOX: return 481;
+            case HARE: return 482;
+            default: return -1;
+        }
+    }
+
+    // Create one bouncing world drop when an entity is first defeated.
+    private void dropEntityItem(float centerX, float centerY, int iconId) {
+        Texture icon = entityDropIcons.get(iconId);
+        if (icon == null) {
+            Gdx.app.error("Entity Drops", "Missing 64x64 icon for fc" + iconId);
+            return;
+        }
+
+        float direction = MathUtils.randomBoolean() ? 1f : -1f;
+        treeDrops.add(new TreeDrop(
+                centerX - 8f,
+                centerY - 8f,
+                direction * MathUtils.random(35f, 75f),
+                MathUtils.random(75f, 115f),
+                icon));
+        Gdx.app.log("Entity Drops", "Dropped fc" + iconId
+                + " at (" + centerX + ", " + centerY + ")");
+    }
+
     private void updateFarmAnimals(float delta) {
         for (Iterator<FarmAnimal> iterator = farmAnimals.iterator(); iterator.hasNext();) {
             FarmAnimal animal = iterator.next();
@@ -2438,7 +2525,12 @@ public class FirstScreen implements Screen {
             }
             animal.receivePlayerAttack(player);
             animal.update(delta);
+            if (animal.isDead() && dropCountedEntities.add(animal)) {
+                dropEntityItem(animal.getX(), animal.getY(),
+                        getFarmAnimalDropIconId(animal.getName()));
+            }
             if (animal.isCorpseExpired()) {
+                dropCountedEntities.remove(animal);
                 animal.dispose();
                 iterator.remove();
             }
@@ -2477,7 +2569,12 @@ public class FirstScreen implements Screen {
                 animal.update(delta, player);
             }
 
+            if (animal.isDead() && dropCountedEntities.add(animal)) {
+                dropEntityItem(animal.getX(), animal.getY(),
+                        getWildAnimalDropIconId(animal.getSpecies()));
+            }
             if (animal.isCorpseExpired()) {
+                dropCountedEntities.remove(animal);
                 animal.dispose();
                 iterator.remove();
             }
@@ -2578,6 +2675,8 @@ public class FirstScreen implements Screen {
 
             // Count each enemy once, when it first enters its defeated state.
             if (currentSlime.isDead() && missionCountedEnemies.add(currentSlime)) {
+                dropEntityItem(currentSlime.getX(), currentSlime.getY(),
+                        getEnemyDropIconId(currentSlime));
                 missionEnemiesDefeated++;
                 if (activeMissionIndex == 3 && missionEnemiesDefeated >= MISSION_ENEMY_GOAL) {
                     activeMissionIndex++;
@@ -4497,6 +4596,11 @@ public class FirstScreen implements Screen {
         if (pauseFont != null) pauseFont.dispose();
         if (treeLogTexture != null) treeLogTexture.dispose();
         if (fa2193DropTexture != null) fa2193DropTexture.dispose();
+        for (Texture icon : entityDropIcons.values()) {
+            if (icon != null) icon.dispose();
+        }
+        entityDropIcons.clear();
+        dropCountedEntities.clear();
         if (objectCutoutShader != null) objectCutoutShader.dispose();
         treeChipParticles.clear();
         treeDrops.clear();
