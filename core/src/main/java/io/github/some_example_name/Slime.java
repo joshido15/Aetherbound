@@ -848,7 +848,10 @@ public class Slime implements SlimeEnemy {
                 + targetShiftY * targetShiftY > 28f * 28f;
 
         if (chasePath.isEmpty()) {
-            if (!moveDirectlyToward(targetX, targetY, speed, delta)) {
+            if (moveDirectlyToward(targetX, targetY, speed, delta)) {
+                return;
+            }
+            if (pathReplanTimer <= 0f) {
                 rebuildChasePath(targetX, targetY);
                 followChasePath(speed, delta);
             }
@@ -897,7 +900,9 @@ public class Slime implements SlimeEnemy {
         } else {
             tryStartElevationJump(x, y + moveY);
         }
-        return moved;
+        // Even if a small sideways slide was possible, the direct route
+        // is obstructed. Trigger A* so the enemy can navigate around it.
+        return false;
     }
 
     private void rebuildChasePath(float targetX, float targetY) {
