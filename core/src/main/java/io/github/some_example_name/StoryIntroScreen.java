@@ -10,6 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -86,13 +87,13 @@ public class StoryIntroScreen extends ScreenAdapter {
         stage.addActor(brotherPortrait);
 
         Image dialogueBox = new Image(dialogueTexture);
-        dialogueBox.setSize(980f, 252f);
+        dialogueBox.setSize(980f, 205f);
         dialogueBox.setPosition(150f, 18f);
         stage.addActor(dialogueBox);
 
         Table dialogueContent = new Table();
-        dialogueContent.setSize(850f, 170f);
-        dialogueContent.setPosition(215f, 62f);
+        dialogueContent.setSize(850f, 135f);
+        dialogueContent.setPosition(215f, 48f);
         dialogueContent.top().left();
 
         Label speakerLabel = new Label("", skin, "subtitle");
@@ -104,7 +105,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         speakerLabel.setFontScale(1.8f);
         dialogueLabel.setAlignment(Align.topLeft);
 
-        dialogueContent.add(speakerLabel).left().padBottom(12f).row();
+        dialogueContent.add(speakerLabel).left().padBottom(8f).row();
         dialogueContent.add(dialogueLabel).width(840f).left().top().expandY().fillY();
         stage.addActor(dialogueContent);
 
@@ -132,8 +133,22 @@ public class StoryIntroScreen extends ScreenAdapter {
             boolean brotherSpeaking = "PLAYER".equals(currentSpeaker);
             speaker.setText(brotherSpeaking ? playerName : currentSpeaker);
             line.setText(dialogue[dialogueIndex]);
+            sisterPortrait.clearActions();
+            sisterPortrait.setPosition(45f, 245f);
             sisterPortrait.setVisible(sisterSpeaking);
             brotherPortrait.setVisible(brotherSpeaking);
+
+            // Ayla's angry line gets a short, controlled portrait shake.
+            if (sisterSpeaking) {
+                sisterPortrait.addAction(Actions.sequence(
+                    Actions.repeat(3, Actions.sequence(
+                        Actions.moveBy(-7f, 0f, 0.035f),
+                        Actions.moveBy(14f, 0f, 0.07f),
+                        Actions.moveBy(-7f, 0f, 0.035f)
+                    )),
+                    Actions.run(() -> sisterPortrait.setPosition(45f, 245f))
+                ));
+            }
         }
         if (dialogueIndex == dialogue.length - 1) {
             continueHint.setText("SCENE 1 COMPLETE");
