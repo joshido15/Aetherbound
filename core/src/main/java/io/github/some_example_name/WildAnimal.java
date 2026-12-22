@@ -82,7 +82,6 @@ public class WildAnimal {
     private int previousAnimationState = -1;
     private int health;
     private int maxHealth;
-    private boolean healthBarVisible;
     private final Texture healthBarPixel;
     private int lastPlayerAttackSequence = -1;
     private boolean moving;
@@ -470,7 +469,6 @@ public class WildAnimal {
         hitFlashTime = 0.12f;
         direction = directionToward(player.getX() - x, player.getY() - y);
         health = Math.max(0, health - amount);
-        healthBarVisible = true;
         if (health <= 0) {
             dead = true;
             fleeTime = 0f;
@@ -541,7 +539,7 @@ public class WildAnimal {
         batch.draw(frame, x - FRAME_SIZE / 2f, y - FRAME_SIZE / 2f,
                 FRAME_SIZE, FRAME_SIZE);
         batch.setColor(1f, 1f, 1f, 1f);
-        if (healthBarVisible && !dead) renderHealthBar(batch);
+        if (!dead) renderHealthBar(batch);
     }
 
     private void renderHealthBar(SpriteBatch batch) {
