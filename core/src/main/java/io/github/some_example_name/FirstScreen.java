@@ -290,6 +290,7 @@ public class FirstScreen implements Screen {
     private Player player;
     private final List<SlimeEnemy> slimes = new ArrayList<>();
     private final List<FarmAnimal> farmAnimals = new ArrayList<>();
+    private final List<WildAnimal> wildAnimals = new ArrayList<>();
     private float slimeSpawnTimer;
     private boolean autoEnemySpawning = true;
     private float respawnTimer;
@@ -451,6 +452,7 @@ public class FirstScreen implements Screen {
         float y;
         SlimeEnemy slime;
         FarmAnimal animal;
+        WildAnimal wildAnimal;
         boolean player;
         TiledMapTile objectTile;
         float objectX;
@@ -461,16 +463,23 @@ public class FirstScreen implements Screen {
             this.y = y;
             this.slime = slime;
             this.animal = null;
+            this.wildAnimal = null;
             this.player = player;
         }
 
         RenderItem(float y, FarmAnimal animal) {
-            // The caller already supplies the animal's feet position.
-            // Do not subtract another fixed 32px: that made animals sort
-            // in front of nearby map objects even when standing behind them.
             this.y = y;
             this.slime = null;
             this.animal = animal;
+            this.wildAnimal = null;
+            this.player = false;
+        }
+
+        RenderItem(float y, WildAnimal animal) {
+            this.y = y;
+            this.slime = null;
+            this.animal = null;
+            this.wildAnimal = animal;
             this.player = false;
         }
 
@@ -624,6 +633,7 @@ public class FirstScreen implements Screen {
 
         player.setMapCollision(mapCollision);
         spawnFarmAnimals();
+        spawnWildAnimals();
         spawnGoblinCampGuards();
 
         // Goblin Camp guards are placed at startup; automatic roaming spawns
@@ -1052,6 +1062,7 @@ public class FirstScreen implements Screen {
 
             updateSlimes(worldDelta);
             updateFarmAnimals(worldDelta);
+            updateWildAnimals(worldDelta);
 
             // Play each ultimate sound exactly when its animation phase begins.
             if (player.consumeFireUltimateInitialSoundEvent() && fireUltimateInitialSound != null) {
@@ -2260,6 +2271,85 @@ public class FirstScreen implements Screen {
         }
     }
 
+    // Place wildlife beside tree objects, so these animals populate forested
+    // parts of the map rather than roads, open fields, or the player spawn.
+    private void spawnWildAnimals() {
+        WildAnimal.Species[] population = {
+                WildAnimal.Species.BLACK_GROUSE,
+                WildAnimal.Species.BLACK_GROUSE,
+                WildAnimal.Species.BOAR,
+                WildAnimal.Species.DEER,
+                WildAnimal.Species.DEER,
+                WildAnimal.Species.FOX,
+                WildAnimal.Species.FOX,
+                WildAnimal.Species.HARE,
+                WildAnimal.Species.HARE
+        };
+
+        for (WildAnimal.Species species : population) {
+            Vector2 position = findRandomForestSpawnPosition();
+            if (position == null) {
+                Gdx.app.log("Wild Animals", "No clear forest spawn found for " + species);
+                continue;
+            }
+
+            wildAnimals.add(new WildAnimal(species,
+                    position.x, position.y, mapCollision));
+            Gdx.app.log("Wild Animals", "Spawned " + species
+                    + " at (" + position.x + ", " + position.y + ")");
+        }
+    }
+
+    private Vector2 findRandomForestSpawnPosition() {
+        MapLayer layer = map.getLayers().get("Background_Objects");
+        if (!(layer instanceof TiledMapTileLayer)) return null;
+        TiledMapTileLayer trees = (TiledMapTileLayer) layer;
+
+        for (int attempt = 0; attempt < MAP_SPAWN_ATTEMPTS; attempt++) {
+            int cellX = MathUtils.random(0, trees.getWidth() - 1);
+            int cellY = MathUtils.random(0, trees.getHeight() - 1);
+            TiledMapTileLayer.Cell cell = trees.getCell(cellX, cellY);
+            if (cell == null || cell.getTile() == null
+                    || !isTreeTile(cell.getTile())) continue;
+
+            float treeX = cellX * trees.getTileWidth()
+                    + trees.getRenderOffsetX() + cell.getTile().getOffsetX();
+            float treeY = (cellY + 1) * trees.getTileHeight()
+                    - trees.getRenderOffsetY() + cell.getTile().getOffsetY();
+            float angle = MathUtils.random(0f, MathUtils.PI2);
+            float radius = MathUtils.random(45f, 105f);
+            float spawnX = treeX + MathUtils.cos(angle) * radius;
+            float spawnY = treeY + MathUtils.sin(angle) * radius;
+
+            float playerDx = spawnX - player.getX();
+            float playerDy = spawnY - player.getY();
+            if (playerDx * playerDx + playerDy * playerDy < 150f * 150f) continue;
+            if (!mapCollision.canMoveSlimeTo(spawnX, spawnY)) continue;
+
+            boolean occupied = false;
+            for (WildAnimal existing : wildAnimals) {
+                float dx = existing.getX() - spawnX;
+                float dy = existing.getY() - spawnY;
+                if (dx * dx + dy * dy < 78f * 78f) {
+                    occupied = true;
+                    break;
+                }
+            }
+            if (occupied) continue;
+
+            for (FarmAnimal existing : farmAnimals) {
+                float dx = existing.getX() - spawnX;
+                float dy = existing.getY() - spawnY;
+                if (dx * dx + dy * dy < 60f * 60f) {
+                    occupied = true;
+                    break;
+                }
+            }
+            if (!occupied) return new Vector2(spawnX, spawnY);
+        }
+        return null;
+    }
+
     // Sample occupied BaseLand cells so spawns stay inside the actual map
     // footprint, then reject collision and actor-overlap positions.
     private Vector2 findRandomMapSpawnPosition(
@@ -2345,6 +2435,32 @@ public class FirstScreen implements Screen {
         }
     }
 
+    // Wildlife reacts to the player's melee and firebolt attacks. Defensive
+    // boars retaliate; the other species flee after being struck.
+    private void updateWildAnimals(float delta) {
+        for (Iterator<WildAnimal> iterator = wildAnimals.iterator(); iterator.hasNext();) {
+            WildAnimal animal = iterator.next();
+
+            if (player.isFireboltFlying()
+                    && animal.receiveFireboltHit(
+                            player, player.getFireboltX(), player.getFireboltY())) {
+                player.impactFirebolt();
+                if (fireboltImpactSound != null) {
+                    fireboltImpactSound.play(playerVolumeSlider.getValue() * 0.85f,
+                            getRandomSfxPitch(), 0f);
+                }
+            }
+
+            animal.receivePlayerAttack(player);
+            animal.update(delta, player);
+
+            if (animal.isCorpseExpired()) {
+                animal.dispose();
+                iterator.remove();
+            }
+        }
+    }
+
     private void updateSlimes(float delta) {
 
         // Automatic enemy spawning can be toggled with T during beta testing.
@@ -2369,6 +2485,14 @@ public class FirstScreen implements Screen {
         if (player.consumeFireUltimateDamageEvent()) {
             for (SlimeEnemy enemy : slimes) {
                 enemy.receiveFireUltimateHit(
+                        player,
+                        player.getFireUltimateX(),
+                        player.getFireUltimateY(),
+                        player.getFireUltimateDamageRadius(),
+                        player.getFireUltimateDamage());
+            }
+            for (WildAnimal animal : wildAnimals) {
+                animal.receiveFireUltimateHit(
                         player,
                         player.getFireUltimateX(),
                         player.getFireUltimateY(),
@@ -3291,6 +3415,11 @@ public class FirstScreen implements Screen {
                     animal.getY() - animal.getDrawHeight() / 2f, animal));
         }
 
+        for (WildAnimal animal : wildAnimals) {
+            items.add(new RenderItem(
+                    animal.getY() - animal.getDrawHeight() / 2f, animal));
+        }
+
         // Read every placed tile from the selected Tiled object layer.
         // Occluding objects use a localized cutout around the player;
         // trees retain their split-canopy rendering.
@@ -3372,6 +3501,8 @@ public class FirstScreen implements Screen {
                 item.slime.render(batch);
             } else if (item.animal != null) {
                 item.animal.render(batch);
+            } else if (item.wildAnimal != null) {
+                item.wildAnimal.render(batch);
             }
         }
 
@@ -4257,6 +4388,11 @@ public class FirstScreen implements Screen {
             animal.dispose();
         }
         farmAnimals.clear();
+
+        for (WildAnimal animal : wildAnimals) {
+            animal.dispose();
+        }
+        wildAnimals.clear();
 
         if (batch != null)
             batch.dispose();
