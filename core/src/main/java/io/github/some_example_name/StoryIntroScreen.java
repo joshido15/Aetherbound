@@ -152,6 +152,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         background = new Image(cityTexture);
         background.setFillParent(true);
         background.setScaling(Scaling.stretch);
+        background.setOrigin(Align.center);
         stage.addActor(background);
 
         brotherPortrait = createPortrait(875f, 180f, 360f, 390f);
@@ -323,8 +324,12 @@ public class StoryIntroScreen extends ScreenAdapter {
             Texture selected = brotherCasualNormal;
             if (dialogueIndex == 5) selected = brotherCasualPissed;
             else if (dialogueIndex == 7) selected = brotherCasualAngry;
-            else if (dialogueIndex == 10 || dialogueIndex == 14 || dialogueIndex == 17 || dialogueIndex == 19) {
+            else if (dialogueIndex == 10 || dialogueIndex == 14) {
+                selected = brotherCasualNormal;
+            } else if (dialogueIndex == 17) {
                 selected = brotherSchoolSpeaks;
+            } else if (dialogueIndex == 19) {
+                selected = brotherSchoolHappy;
             } else if (dialogueIndex == 23) {
                 selected = brotherShouts;
             }
@@ -333,8 +338,8 @@ public class StoryIntroScreen extends ScreenAdapter {
             Texture selected = sisterCasualNormal;
             if (dialogueIndex == 4) selected = sisterCasualAngry;
             else if (dialogueIndex == 6) selected = sisterCasualAngry;
-            else if (dialogueIndex == 9) selected = sisterSchoolSpeaking;
-            else if (dialogueIndex == 11) selected = sisterSchoolAngry;
+            else if (dialogueIndex == 9) selected = sisterCasualNormal;
+            else if (dialogueIndex == 11) selected = sisterCasualAngry;
             else if (dialogueIndex == 16) selected = sisterSchoolSlightlyMad;
             else if (dialogueIndex == 18) selected = sisterSchoolAlt;
             else if (dialogueIndex == 20) selected = sisterSchoolSpeaking;
