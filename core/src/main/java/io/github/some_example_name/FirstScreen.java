@@ -292,6 +292,11 @@ public class FirstScreen implements Screen {
     private final List<FarmAnimal> farmAnimals = new ArrayList<>();
     private final List<WildAnimal> wildAnimals = new ArrayList<>();
     private float slimeSpawnTimer;
+    // Layer-based special enemies spawn less often than the regular enemy wave.
+    private float slime3LayerSpawnTimer = MathUtils.random(12f, 20f);
+    private float plantLayerSpawnTimer = MathUtils.random(18f, 28f);
+    private float nextSlime3LayerSpawn = MathUtils.random(22f, 34f);
+    private float nextPlantLayerSpawn = MathUtils.random(28f, 42f);
     private boolean autoEnemySpawning = true;
     private float respawnTimer;
 
@@ -2490,6 +2495,34 @@ public class FirstScreen implements Screen {
             }
         } else {
             slimeSpawnTimer = 0f;
+            slime3LayerSpawnTimer = 0f;
+            plantLayerSpawnTimer = 0f;
+        }
+
+        // Special enemies use every occupied tile cell in their designated layer.
+        // Random intervals keep these spawns occasional rather than constant.
+        if (autoEnemySpawning && countLivingSlimes() < MAX_ALIVE_SLIMES) {
+            slime3LayerSpawnTimer += delta;
+            if (slime3LayerSpawnTimer >= nextSlime3LayerSpawn) {
+                if (spawnEnemyOnLayer("Dead_ground_Layer", 2)) {
+                    slime3LayerSpawnTimer = 0f;
+                    nextSlime3LayerSpawn = MathUtils.random(22f, 34f);
+                } else {
+                    slime3LayerSpawnTimer = nextSlime3LayerSpawn - 5f;
+                }
+            }
+
+            plantLayerSpawnTimer += delta;
+            if (plantLayerSpawnTimer >= nextPlantLayerSpawn
+                    && countLivingSlimes() < MAX_ALIVE_SLIMES) {
+                int plantType = 6 + MathUtils.random(0, 2);
+                if (spawnEnemyOnLayer("DarkGrass", plantType)) {
+                    plantLayerSpawnTimer = 0f;
+                    nextPlantLayerSpawn = MathUtils.random(28f, 42f);
+                } else {
+                    plantLayerSpawnTimer = nextPlantLayerSpawn - 5f;
+                }
+            }
         }
 
         // Consume the ultimate hit event once, even if no enemies are currently spawned.
@@ -2731,6 +2764,55 @@ public class FirstScreen implements Screen {
 
         spawnSlimeAt(spawnPosition.x, spawnPosition.y);
         return true;
+    }
+
+    // Spawn a special enemy on an occupied cell from the requested Tiled layer.
+    // Cell coordinates are converted using the layer render offsets so infinite-map
+    // chunks retain their correct world positions, including negative coordinates.
+    private boolean spawnEnemyOnLayer(String layerName, int enemyType) {
+        MapLayer mapLayer = map.getLayers().get(layerName);
+        if (!(mapLayer instanceof TiledMapTileLayer)) {
+            Gdx.app.error("Enemy Spawning", "Missing tile layer: " + layerName);
+            return false;
+        }
+
+        TiledMapTileLayer layer = (TiledMapTileLayer) mapLayer;
+        if (layer.getWidth() <= 0 || layer.getHeight() <= 0) return false;
+
+        float halfViewWidth = camera.viewportWidth * camera.zoom * 0.5f;
+        float halfViewHeight = camera.viewportHeight * camera.zoom * 0.5f;
+
+        for (int attempt = 0; attempt < MAP_SPAWN_ATTEMPTS; attempt++) {
+            int cellX = MathUtils.random(0, layer.getWidth() - 1);
+            int cellY = MathUtils.random(0, layer.getHeight() - 1);
+            TiledMapTileLayer.Cell cell = layer.getCell(cellX, cellY);
+            if (cell == null || cell.getTile() == null) continue;
+
+            float x = cellX * layer.getTileWidth() + layer.getRenderOffsetX()
+                    + layer.getTileWidth() * 0.5f;
+            float y = cellY * layer.getTileHeight() - layer.getRenderOffsetY()
+                    + layer.getTileHeight() * 0.5f;
+            float dx = x - camera.position.x;
+            float dy = y - camera.position.y;
+            boolean outsideView =
+                    Math.abs(dx) > halfViewWidth + MAP_ENEMY_OFFSCREEN_MARGIN
+                    || Math.abs(dy) > halfViewHeight + MAP_ENEMY_OFFSCREEN_MARGIN;
+            float distanceSquared = dx * dx + dy * dy;
+
+            if (!outsideView
+                    || distanceSquared > MAP_ENEMY_MAX_SPAWN_DISTANCE
+                            * MAP_ENEMY_MAX_SPAWN_DISTANCE
+                    || !mapCollision.canMoveSlimeTo(x, y)
+                    || isTooCloseToExistingSlime(x, y)) {
+                continue;
+            }
+
+            spawnEnemyAt(x, y, enemyType);
+            Gdx.app.log("Enemy Spawning", "Layer spawn on " + layerName
+                    + " using tile cell (" + cellX + ", " + cellY + ")");
+            return true;
+        }
+        return false;
     }
 
     private Vector2 findRandomOffscreenEnemyPosition() {
