@@ -92,6 +92,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         "Ayla", "PLAYER", "Ayla", "PLAYER",
         "Mom", "Ayla", "PLAYER", "Ayla", "Mom", "Dad", "PLAYER",
         "Narration", "Ayla", "PLAYER", "Ayla", "PLAYER", "Ayla",
+        "PLAYER", "Ayla", "PLAYER", "Ayla", "Narration",
         "Narration", "Ayla", "Narration", "PLAYER",
         "Narration", "Narration", "Narration", "Narration"
     };
@@ -118,21 +119,26 @@ public class StoryIntroScreen extends ScreenAdapter {
         "Your mother is right. Eat first. You can complain afterward.",
         "I'm not complaining.",
 
-        // Walk to school
+        // Walk to school — their resentment escalates
         "A little later, after breakfast, the siblings finally set off for school. The morning streets are busy, but familiar.",
         "Try not to walk so slowly. We're going to be late.",
         "You're the one who kept going back upstairs.",
         "I forgot something!",
-        "You always forget something.",
-        "Well, at least I remembered you.",
+        "You always forget something. It's getting annoying.",
+        "And you're always complaining! Do you ever stop?",
+        "Maybe when you stop giving me reasons to.",
+        "Ugh! Why do I even bother talking to you?",
+        "I was wondering the same thing.",
+        "Fine! Just leave me alone!",
+        "Frustrated, Ayla turns away from her brother and continues walking, refusing to look at him. Still irritated, she barely pays attention to the road ahead.",
 
         // Accident
-        "At the crossing, the ordinary sounds of the street are interrupted by a sudden engine roar.",
-        "Huh? What's that sound?",
-        "A truck has lost control and is swerving toward the crossing. Ayla is directly in its path.",
+        "Suddenly, a loud engine roar cuts through the familiar morning sounds.",
+        "Huh...?",
+        "A truck has lost control and is heading toward the crossing. Ayla doesn't notice it approaching.",
         "AYLA!",
         "He moves before he has time to think.",
-        "He reaches for his sister and pulls her away, putting himself between Ayla and the oncoming truck.",
+        "He rushes toward his sister, pulling her away and placing himself between her and the approaching truck.",
         "A blinding flash. The noise of the street disappears.",
         "And then... darkness."
     };
@@ -306,7 +312,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         } else if (dialogueIndex == 15) {
             transitionBackground(cityTexture);
             footstepsSound.play(0.55f);
-        } else if (dialogueIndex == 21) {
+        } else if (dialogueIndex == 26) {
             transitionBackground(truckTexture);
             background.addAction(Actions.sequence(
                     Actions.delay(0.8f),
@@ -330,7 +336,7 @@ public class StoryIntroScreen extends ScreenAdapter {
                 selected = brotherSchoolSpeaks;
             } else if (dialogueIndex == 19) {
                 selected = brotherSchoolHappy;
-            } else if (dialogueIndex == 24) {
+            } else if (dialogueIndex == 29) {
                 selected = brotherShouts;
             }
             setPortrait(brotherPortrait, selected);
@@ -340,10 +346,10 @@ public class StoryIntroScreen extends ScreenAdapter {
             else if (dialogueIndex == 6) selected = sisterCasualAngry;
             else if (dialogueIndex == 9) selected = sisterCasualNormal;
             else if (dialogueIndex == 11) selected = sisterCasualAngry;
-            else if (dialogueIndex == 16) selected = sisterSchoolSlightlyMad;
+            else if (dialogueIndex == 16 || dialogueIndex == 22 || dialogueIndex == 24) selected = sisterSchoolSlightlyMad;
             else if (dialogueIndex == 18) selected = sisterSchoolAlt;
-            else if (dialogueIndex == 20) selected = sisterSchoolSpeaking;
-            else if (dialogueIndex == 22) selected = sisterSchoolNormal;
+            else if (dialogueIndex == 20 || dialogueIndex == 22) selected = sisterSchoolSpeaking;
+            else if (dialogueIndex == 27) selected = sisterSchoolNormal;
             setPortrait(sisterPortrait, selected);
         } else if ("Mom".equals(currentSpeaker)) {
             setPortrait(momPortrait, dialogueIndex == 8 || dialogueIndex == 12 ? momSpeaking : momNormal);
@@ -351,7 +357,7 @@ public class StoryIntroScreen extends ScreenAdapter {
             setPortrait(dadPortraitImage, dadPortrait);
         }
 
-        if ("Ayla".equals(currentSpeaker) && (dialogueIndex == 4 || dialogueIndex == 6 || dialogueIndex == 11 || dialogueIndex == 16)) {
+        if ("Ayla".equals(currentSpeaker) && (dialogueIndex == 4 || dialogueIndex == 6 || dialogueIndex == 11 || dialogueIndex == 16 || dialogueIndex == 20 || dialogueIndex == 22 || dialogueIndex == 24)) {
             sisterPortrait.clearActions();
             sisterPortrait.setPosition(45f, 195f);
             sisterPortrait.addAction(Actions.sequence(
