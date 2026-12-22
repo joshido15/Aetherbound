@@ -233,7 +233,11 @@ public class OrcEnemy extends Slime {
 
         TextureRegion frame = animations[state][directionRow].getKeyFrame(
                 time, state != 3 && state != 4 && state != 5);
-        if (state == 4 && time < 0.075f
+        if (getHitFlashTime() > 0f && whiteHurtFrames != null
+                && directionRow < whiteHurtFrames.length
+                && whiteHurtFrames[directionRow].length > 0) {
+            frame = whiteHurtFrames[directionRow][0];
+        } else if (state == 4 && time < 0.075f
                 && whiteHurtFrames != null
                 && directionRow < whiteHurtFrames.length
                 && whiteHurtFrames[directionRow].length > 0) {
