@@ -275,7 +275,10 @@ public class ForestRescueScreen extends ScreenAdapter {
                 case 25: expression = brotherAlertTexture; break;
                 case 31: case 33: expression = brotherDefensiveTexture; break;
                 case 35: case 36: expression = brotherFightingTexture; break;
-                default: expression = brotherNormalTexture; break;
+                default:
+                    // Keep the injured expression for every player line after the goblin strike.
+                    if (dialogueIndex < 38) expression = brotherNormalTexture;
+                    break;
             }
             setImage(brotherPortrait, expression);
         }
