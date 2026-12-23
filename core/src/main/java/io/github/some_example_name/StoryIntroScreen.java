@@ -96,6 +96,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     private static final float TYPEWRITER_SPEED = 42f;
     private boolean endingStarted;
     private boolean endingReady;
+    private boolean transitionToForest;
     private float shakeTimer;
     private float shakeDuration;
     private float shakeIntensity;
@@ -480,12 +481,7 @@ public class StoryIntroScreen extends ScreenAdapter {
                 }),
                 // Automatically begin the isekai chapter after the blackout title card.
                 Actions.delay(1.6f),
-                Actions.run(() -> {
-                    if (game.getScreen() == this) {
-                        game.setScreen(new ForestRescueScreen(game, playerName));
-                        dispose();
-                    }
-                })
+                Actions.run(() -> transitionToForest = true)
         ));
     }
 
@@ -525,10 +521,7 @@ public class StoryIntroScreen extends ScreenAdapter {
             return;
         }
         if (endingStarted) {
-            if (endingReady) {
-                game.setScreen(new ForestRescueScreen(game, playerName));
-                dispose();
-            }
+            if (endingReady) transitionToForest = true;
             return;
         }
         if (dialogueIndex >= dialogue.length - 1) return;
@@ -551,6 +544,15 @@ public class StoryIntroScreen extends ScreenAdapter {
         stage.act(delta);
         updateScreenShake(delta);
         stage.draw();
+
+        // Change screens only after the current Stage has finished its frame.
+        // Disposing it from inside a Scene2D action can crash during stage.act().
+        if (transitionToForest) {
+            transitionToForest = false;
+            game.setScreen(new ForestRescueScreen(game, playerName));
+            dispose();
+            return;
+        }
     }
 
     @Override
