@@ -92,6 +92,8 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Label endingLabel;
 
     private int dialogueIndex;
+    private float displayedCharacters;
+    private static final float TYPEWRITER_SPEED = 42f;
     private boolean endingStarted;
     private float shakeTimer;
     private float shakeDuration;
@@ -338,7 +340,9 @@ public class StoryIntroScreen extends ScreenAdapter {
     private void updateDialogue() {
         String currentSpeaker = speakers[dialogueIndex];
         speakerLabel.setText("PLAYER".equals(currentSpeaker) ? playerName : currentSpeaker);
-        dialogueLabel.setText(dialogue[dialogueIndex]);
+        // Start each line empty; render() reveals its characters over time.
+        displayedCharacters = 0f;
+        dialogueLabel.setText("");
 
         // Scene changes follow the story's chronological order.
         if (dialogueIndex == 4) {
@@ -436,8 +440,7 @@ public class StoryIntroScreen extends ScreenAdapter {
             continueHint.setText("CLICK / ENTER  to continue");
         }
         if (dialogueIndex == dialogue.length - 1) {
-            continueHint.setText("");
-            beginEnding();
+            continueHint.setText("CLICK / ENTER  to reveal");
         }
     }
 
@@ -479,7 +482,36 @@ public class StoryIntroScreen extends ScreenAdapter {
         dispose();
     }
 
+    private void revealFullDialogue() {
+        displayedCharacters = dialogue[dialogueIndex].length();
+        dialogueLabel.setText(dialogue[dialogueIndex]);
+        if (dialogueIndex == dialogue.length - 1) {
+            continueHint.setText("");
+            beginEnding();
+        }
+    }
+
+    private void updateTypewriter(float delta) {
+        if (displayedCharacters >= dialogue[dialogueIndex].length()) return;
+
+        displayedCharacters += TYPEWRITER_SPEED * delta;
+        int visibleCount = Math.min(dialogue[dialogueIndex].length(), (int) displayedCharacters);
+        dialogueLabel.setText(dialogue[dialogueIndex].substring(0, visibleCount));
+
+        // Start the ending only after the final line has finished typing.
+        if (visibleCount >= dialogue[dialogueIndex].length()
+                && dialogueIndex == dialogue.length - 1) {
+            continueHint.setText("");
+            beginEnding();
+        }
+    }
+
     private void advanceDialogue() {
+        if (displayedCharacters < dialogue[dialogueIndex].length()) {
+            // First press reveals the complete current line; the next press advances.
+            revealFullDialogue();
+            return;
+        }
         if (endingStarted || dialogueIndex >= dialogue.length - 1) return;
         dialogueIndex++;
         updateDialogue();
@@ -496,6 +528,7 @@ public class StoryIntroScreen extends ScreenAdapter {
             advanceDialogue();
         }
 
+        updateTypewriter(delta);
         stage.act(delta);
         updateScreenShake(delta);
         stage.draw();
