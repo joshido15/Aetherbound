@@ -20,10 +20,7 @@ import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
-/**
- * The forest encounter immediately following the modern-world accident.
- * The rescuer remains anonymous here; his identity is revealed later.
- */
+/** The forest encounter immediately following the modern-world accident. */
 public class ForestRescueScreen extends ScreenAdapter {
 
     private static final float WIDTH = 1280f;
@@ -35,59 +32,34 @@ public class ForestRescueScreen extends ScreenAdapter {
 
     private Stage stage;
     private Skin skin;
-    private Texture forestTexture;
-    private Texture dialogueTexture;
-    private Texture brotherNormalTexture;
-    private Texture brotherShoutTexture;
-    private Texture brotherAlertTexture;
-    private Texture brotherConfusedTexture;
-    private Texture brotherSurprisedTexture;
-    private Texture brotherWorriedTexture;
-    private Texture brotherDefensiveTexture;
-    private Texture brotherExhaustedTexture;
-    private Texture brotherRelievedTexture;
-    private Texture brotherFightingTexture;
-    private Texture goblinTexture;
-    private Texture xygTexture;
-    private Texture blackTexture;
+    private Texture forestTexture, dialogueTexture;
+    private Texture brotherNormalTexture, brotherAlertTexture, brotherConfusedTexture;
+    private Texture brotherSurprisedTexture, brotherWorriedTexture, brotherDefensiveTexture;
+    private Texture brotherExhaustedTexture, brotherRelievedTexture, brotherFightingTexture;
+    private Texture goblinTexture, xygTexture, blackTexture;
 
-    private Image background;
-    private Image brotherPortrait;
-    private Image goblinPortrait;
-    private Image anonymousPortrait;
-    private Image blackOverlay;
-
-    private Label speakerLabel;
-    private Label dialogueLabel;
-    private Label continueHint;
-    private Label endingLabel;
+    private Image brotherPortrait, goblinPortrait, anonymousPortrait, blackOverlay;
+    private Label speakerLabel, dialogueLabel, continueHint, endingLabel;
 
     private int dialogueIndex;
     private float displayedCharacters;
+    private boolean introFadeComplete;
     private boolean endingStarted;
-    private boolean endingReady;
-    private float shakeTimer;
-    private float shakeDuration;
-    private float shakeIntensity;
-    private float cameraBaseX;
-    private float cameraBaseY;
+    private float shakeTimer, shakeDuration, shakeIntensity;
+    private float cameraBaseX, cameraBaseY;
 
     private final String[] speakers = {
-        "Narration", "Narration", "PLAYER", "Narration",
-        "PLAYER", "PLAYER", "Narration", "PLAYER",
-        "PLAYER", "PLAYER", "Narration", "PLAYER",
-        "PLAYER", "PLAYER", "Narration", "PLAYER",
-        "Narration", "PLAYER", "Narration", "PLAYER",
-        "PLAYER", "PLAYER", "PLAYER", "Narration",
-        "PLAYER", "PLAYER", "Narration", "PLAYER",
-        "Narration", "PLAYER", "Narration", "PLAYER",
-        "Narration", "PLAYER", "Narration", "PLAYER",
-        "Narration", "???", "Narration", "PLAYER",
+        "", "Narration", "PLAYER", "Narration", "PLAYER", "PLAYER", "Narration",
+        "PLAYER", "PLAYER", "PLAYER", "Narration", "PLAYER", "PLAYER", "PLAYER",
+        "Narration", "PLAYER", "Narration", "PLAYER", "Narration", "PLAYER",
+        "PLAYER", "PLAYER", "PLAYER", "Narration", "PLAYER", "PLAYER", "Narration",
+        "PLAYER", "Narration", "PLAYER", "Narration", "PLAYER", "Narration",
+        "PLAYER", "Narration", "PLAYER", "Narration", "???", "Narration", "PLAYER",
         "Narration", "PLAYER", "Narration", "Narration"
     };
 
     private final String[] dialogue = {
-        "The screen slowly fades in. Birds chirp in the distance. Leaves rustle gently in the wind.",
+        "",
         "The first thing he notices is the cold.",
         "...Ugh...",
         "The brother slowly opens his eyes. He finds himself lying on unfamiliar grass beneath a canopy of enormous trees. He slowly sits up and looks around.",
@@ -142,10 +114,9 @@ public class ForestRescueScreen extends ScreenAdapter {
     public void show() {
         stage = new Stage(new FitViewport(WIDTH, HEIGHT));
         skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
-
         loadAssets();
 
-        background = new Image(forestTexture);
+        Image background = new Image(forestTexture);
         background.setFillParent(true);
         background.setScaling(Scaling.stretch);
         stage.addActor(background);
@@ -170,7 +141,6 @@ public class ForestRescueScreen extends ScreenAdapter {
         dialogueContent.setSize(850f, 170f);
         dialogueContent.setPosition(215f, 0f);
         dialogueContent.top().left();
-
         dialogueLabel = new Label("", skin, "subtitle");
         dialogueLabel.setWrap(true);
         dialogueLabel.setFontScale(1.8f);
@@ -190,10 +160,10 @@ public class ForestRescueScreen extends ScreenAdapter {
 
         blackOverlay = new Image(blackTexture);
         blackOverlay.setFillParent(true);
-        blackOverlay.getColor().a = 0f;
+        blackOverlay.getColor().a = 1f;
         stage.addActor(blackOverlay);
 
-        endingLabel = new Label("CHAPTER II\nTHE STRANGER'S COTTAGE", skin, "subtitle");
+        endingLabel = new Label("CHAPTER II\\nTHE STRANGER'S COTTAGE", skin, "subtitle");
         endingLabel.setAlignment(Align.center);
         endingLabel.setFontScale(2.1f);
         endingLabel.setSize(900f, 180f);
@@ -205,6 +175,14 @@ public class ForestRescueScreen extends ScreenAdapter {
         cameraBaseY = stage.getCamera().position.y;
 
         updateDialogue();
+        blackOverlay.addAction(Actions.sequence(
+                Actions.fadeOut(2.2f),
+                Actions.run(() -> {
+                    introFadeComplete = true;
+                    dialogueIndex = 1;
+                    updateDialogue();
+                })
+        ));
         Gdx.input.setInputProcessor(stage);
     }
 
@@ -259,58 +237,24 @@ public class ForestRescueScreen extends ScreenAdapter {
         if ("PLAYER".equals(speaker)) {
             Texture expression = brotherNormalTexture;
             switch (dialogueIndex) {
-                case 2:
-                    expression = brotherExhaustedTexture;
-                    break;
-                case 4:
-                case 5:
-                case 7:
-                case 8:
-                case 19:
-                case 20:
-                case 21:
-                case 24:
-                    expression = brotherConfusedTexture;
-                    break;
-                case 9:
-                case 11:
-                case 12:
-                case 13:
-                    expression = brotherWorriedTexture;
-                    break;
-                case 15:
-                case 17:
-                    expression = brotherRelievedTexture;
-                    break;
-                case 27:
-                case 29:
-                    expression = brotherSurprisedTexture;
-                    break;
-                case 25:
-                    expression = brotherAlertTexture;
-                    break;
-                case 31:
-                case 33:
-                    expression = brotherDefensiveTexture;
-                    break;
-                case 35:
-                    expression = brotherFightingTexture;
-                    break;
-                default:
-                    expression = brotherNormalTexture;
-                    break;
+                case 2: expression = brotherExhaustedTexture; break;
+                case 4: case 5: case 7: case 8: case 19: case 20: case 21: case 24:
+                    expression = brotherConfusedTexture; break;
+                case 9: case 11: case 12: case 13: expression = brotherWorriedTexture; break;
+                case 15: case 17: expression = brotherRelievedTexture; break;
+                case 27: case 29: expression = brotherSurprisedTexture; break;
+                case 25: expression = brotherAlertTexture; break;
+                case 31: case 33: expression = brotherDefensiveTexture; break;
+                case 35: expression = brotherFightingTexture; break;
+                default: expression = brotherNormalTexture; break;
             }
             setImage(brotherPortrait, expression);
         }
 
-        // Keep the goblins present through the confrontation, then replace them
-        // with the anonymous rescuer when he steps into view.
-        if (dialogueIndex >= 26 && dialogueIndex <= 36) {
-            setImage(goblinPortrait, goblinTexture);
-        }
+        if (dialogueIndex >= 26 && dialogueIndex <= 36) setImage(goblinPortrait, goblinTexture);
         if (dialogueIndex >= 37 && dialogueIndex <= 42) {
             setImage(anonymousPortrait, xygTexture);
-            if (dialogueIndex == 21) {
+            if (dialogueIndex == 38) {
                 anonymousPortrait.getColor().a = 0f;
                 anonymousPortrait.addAction(Actions.fadeIn(0.7f));
             }
@@ -328,9 +272,7 @@ public class ForestRescueScreen extends ScreenAdapter {
                     Actions.run(() -> goblinPortrait.setVisible(false))
             ));
         }
-        if (dialogueIndex == dialogue.length - 1) {
-            continueHint.setText("CLICK / ENTER  to reveal");
-        }
+        if (dialogueIndex == dialogue.length - 1) continueHint.setText("CLICK / ENTER  to reveal");
     }
 
     private void triggerScreenShake(float duration, float intensity) {
@@ -342,10 +284,8 @@ public class ForestRescueScreen extends ScreenAdapter {
     private void updateScreenShake(float delta) {
         if (shakeTimer > 0f) {
             shakeTimer -= delta;
-            float strength = shakeIntensity * Math.min(1f,
-                    shakeTimer / Math.max(0.001f, shakeDuration));
-            stage.getCamera().position.set(
-                    cameraBaseX + MathUtils.random(-strength, strength),
+            float strength = shakeIntensity * Math.min(1f, shakeTimer / Math.max(0.001f, shakeDuration));
+            stage.getCamera().position.set(cameraBaseX + MathUtils.random(-strength, strength),
                     cameraBaseY + MathUtils.random(-strength, strength), 0f);
         } else {
             stage.getCamera().position.set(cameraBaseX, cameraBaseY, 0f);
@@ -380,17 +320,15 @@ public class ForestRescueScreen extends ScreenAdapter {
     }
 
     private void updateTypewriter(float delta) {
-        if (displayedCharacters >= dialogue[dialogueIndex].length()) return;
+        if (!introFadeComplete || displayedCharacters >= dialogue[dialogueIndex].length()) return;
         displayedCharacters += TYPEWRITER_SPEED * delta;
-        int visibleCount = Math.min(dialogue[dialogueIndex].length(),
-                (int) displayedCharacters);
+        int visibleCount = Math.min(dialogue[dialogueIndex].length(), (int) displayedCharacters);
         dialogueLabel.setText(dialogue[dialogueIndex].substring(0, visibleCount));
-        if (visibleCount >= dialogue[dialogueIndex].length()
-                && dialogueIndex == dialogue.length - 1) beginEnding();
+        if (visibleCount >= dialogue[dialogueIndex].length() && dialogueIndex == dialogue.length - 1) beginEnding();
     }
 
     private void advanceDialogue() {
-        if (endingStarted) return;
+        if (!introFadeComplete || endingStarted) return;
         if (displayedCharacters < dialogue[dialogueIndex].length()) {
             revealFullDialogue();
             return;
@@ -404,13 +342,9 @@ public class ForestRescueScreen extends ScreenAdapter {
     public void render(float delta) {
         Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
         if (!endingStarted && (Gdx.input.justTouched()
                 || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
-                || Gdx.input.isKeyJustPressed(Input.Keys.SPACE))) {
-            advanceDialogue();
-        }
-
+                || Gdx.input.isKeyJustPressed(Input.Keys.SPACE))) advanceDialogue();
         updateTypewriter(delta);
         stage.act(delta);
         updateScreenShake(delta);
@@ -431,22 +365,13 @@ public class ForestRescueScreen extends ScreenAdapter {
     public void dispose() {
         if (stage != null) stage.dispose();
         if (skin != null) skin.dispose();
-
-        disposeTexture(forestTexture);
-        disposeTexture(dialogueTexture);
-        disposeTexture(brotherNormalTexture);
-        disposeTexture(brotherAlertTexture);
-        disposeTexture(brotherConfusedTexture);
-        disposeTexture(brotherSurprisedTexture);
-        disposeTexture(brotherWorriedTexture);
-        disposeTexture(brotherDefensiveTexture);
-        disposeTexture(brotherExhaustedTexture);
-        disposeTexture(brotherRelievedTexture);
-        disposeTexture(brotherFightingTexture);
-        disposeTexture(goblinTexture);
-        disposeTexture(xygTexture);
-        disposeTexture(blackTexture);
-
+        disposeTexture(forestTexture); disposeTexture(dialogueTexture);
+        disposeTexture(brotherNormalTexture); disposeTexture(brotherAlertTexture);
+        disposeTexture(brotherConfusedTexture); disposeTexture(brotherSurprisedTexture);
+        disposeTexture(brotherWorriedTexture); disposeTexture(brotherDefensiveTexture);
+        disposeTexture(brotherExhaustedTexture); disposeTexture(brotherRelievedTexture);
+        disposeTexture(brotherFightingTexture); disposeTexture(goblinTexture);
+        disposeTexture(xygTexture); disposeTexture(blackTexture);
         stage = null;
         skin = null;
     }
