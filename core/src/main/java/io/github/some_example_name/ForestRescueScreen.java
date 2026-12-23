@@ -73,7 +73,7 @@ public class ForestRescueScreen extends ScreenAdapter {
         "Narration", "PLAYER", "Goblin", "Narration",
         "PLAYER", "PLAYER", "Narration", "PLAYER",
         "Narration", "???", "Narration", "PLAYER",
-        "Narration", "PLAYER", "Narration", "Narration", "Narration"
+        "Narration", "PLAYER", "Narration", "Narration"
     };
 
     private final String[] dialogue = {
