@@ -401,10 +401,11 @@ public class StoryIntroScreen extends ScreenAdapter {
                 selected = brotherSchoolSlightlyMad;
             } else if (dialogueIndex == 19) {
                 selected = brotherSchoolAngry;
-            } else if (dialogueIndex == 29) {
-                selected = brotherSchoolAngry;
             }
-            setPortrait(brotherPortrait, selected);
+            // The "AYLA!" shout is delivered without showing the brother's portrait.
+            if (dialogueIndex != 29) {
+                setPortrait(brotherPortrait, selected);
+            }
         } else if ("Ayla".equals(currentSpeaker)) {
             Texture selected = sisterCasualNormal;
             if (dialogueIndex == 4) selected = sisterCasualAngry;
