@@ -39,14 +39,18 @@ public class ForestRescueScreen extends ScreenAdapter {
     private Texture dialogueTexture;
     private Texture brotherNormalTexture;
     private Texture brotherShoutTexture;
-    private Texture aylaTexture;
+    private Texture brotherAlertTexture;
+    private Texture brotherConfusedTexture;
+    private Texture brotherSurprisedTexture;
+    private Texture brotherWorriedTexture;
+    private Texture brotherDefensiveTexture;
+    private Texture brotherExhaustedTexture;
     private Texture goblinTexture;
     private Texture xygTexture;
     private Texture blackTexture;
 
     private Image background;
     private Image brotherPortrait;
-    private Image aylaPortrait;
     private Image goblinPortrait;
     private Image anonymousPortrait;
     private Image blackOverlay;
@@ -124,7 +128,6 @@ public class ForestRescueScreen extends ScreenAdapter {
         background.setScaling(Scaling.stretch);
         stage.addActor(background);
 
-        aylaPortrait = createImage(35f, 170f, 330f, 390f);
         brotherPortrait = createImage(875f, 170f, 360f, 390f);
         goblinPortrait = createImage(470f, 180f, 280f, 380f);
         anonymousPortrait = createImage(825f, 130f, 390f, 470f);
@@ -188,7 +191,12 @@ public class ForestRescueScreen extends ScreenAdapter {
         dialogueTexture = loadTexture("ui/Story UI/Dialogue box.png");
         brotherNormalTexture = loadTexture("ui/Story UI/MC in school Uniform/MC_Normal_School.png");
         brotherShoutTexture = loadTexture("ui/Story UI/MC in school Uniform/Shout to save her sister.png");
-        aylaTexture = loadTexture("ui/Story UI/Lil sister shool uniform/Sister_Normal_School.png");
+        brotherAlertTexture = loadTexture("ui/Story UI/MC in school Uniform/Alert.png");
+        brotherConfusedTexture = loadTexture("ui/Story UI/MC in school Uniform/Confused 1.png");
+        brotherSurprisedTexture = loadTexture("ui/Story UI/MC in school Uniform/Surprised.png");
+        brotherWorriedTexture = loadTexture("ui/Story UI/MC in school Uniform/Worried.png");
+        brotherDefensiveTexture = loadTexture("ui/Story UI/MC in school Uniform/defensive.png");
+        brotherExhaustedTexture = loadTexture("ui/Story UI/MC in school Uniform/exausted.png");
         goblinTexture = loadTexture("ui/Story UI/Enemy/Goblin.png");
         xygTexture = loadTexture("ui/Story UI/Master Xyg/Master xyg in fight stance.png");
     }
@@ -221,15 +229,47 @@ public class ForestRescueScreen extends ScreenAdapter {
         displayedCharacters = 0f;
         dialogueLabel.setText("");
 
-        aylaPortrait.setVisible(false);
         brotherPortrait.setVisible(false);
         goblinPortrait.setVisible(false);
         anonymousPortrait.setVisible(false);
 
         if ("PLAYER".equals(speaker)) {
-            Texture expression = (dialogueIndex == 8 || dialogueIndex == 16
-                    || dialogueIndex == 19 || dialogueIndex == 25)
-                    ? brotherShoutTexture : brotherNormalTexture;
+            Texture expression = brotherNormalTexture;
+            switch (dialogueIndex) {
+                case 1:
+                case 25:
+                    expression = brotherExhaustedTexture;
+                    break;
+                case 3:
+                case 4:
+                case 12:
+                case 13:
+                case 23:
+                    expression = brotherConfusedTexture;
+                    break;
+                case 5:
+                case 6:
+                case 8:
+                case 10:
+                    expression = brotherWorriedTexture;
+                    break;
+                case 7:
+                case 16:
+                    expression = brotherSurprisedTexture;
+                    break;
+                case 14:
+                    expression = brotherAlertTexture;
+                    break;
+                case 17:
+                case 18:
+                case 19:
+                    expression = dialogueIndex == 17
+                            ? brotherShoutTexture : brotherDefensiveTexture;
+                    break;
+                default:
+                    expression = brotherNormalTexture;
+                    break;
+            }
             setImage(brotherPortrait, expression);
         }
 
@@ -244,11 +284,6 @@ public class ForestRescueScreen extends ScreenAdapter {
                 anonymousPortrait.getColor().a = 0f;
                 anonymousPortrait.addAction(Actions.fadeIn(0.7f));
             }
-        }
-
-        // Keep Ayla visible as a silent presence, never as a speaking portrait.
-        if (dialogueIndex >= 5 && dialogueIndex <= 27) {
-            setImage(aylaPortrait, aylaTexture);
         }
 
         if (dialogueIndex == 14) triggerScreenShake(0.35f, 2.0f);
@@ -371,7 +406,12 @@ public class ForestRescueScreen extends ScreenAdapter {
         disposeTexture(dialogueTexture);
         disposeTexture(brotherNormalTexture);
         disposeTexture(brotherShoutTexture);
-        disposeTexture(aylaTexture);
+        disposeTexture(brotherAlertTexture);
+        disposeTexture(brotherConfusedTexture);
+        disposeTexture(brotherSurprisedTexture);
+        disposeTexture(brotherWorriedTexture);
+        disposeTexture(brotherDefensiveTexture);
+        disposeTexture(brotherExhaustedTexture);
         disposeTexture(goblinTexture);
         disposeTexture(xygTexture);
         disposeTexture(blackTexture);
