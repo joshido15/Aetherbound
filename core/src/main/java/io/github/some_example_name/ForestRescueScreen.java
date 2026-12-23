@@ -168,7 +168,7 @@ public class ForestRescueScreen extends ScreenAdapter {
         blackOverlay.getColor().a = 0f;
         stage.addActor(blackOverlay);
 
-        endingLabel = new Label("CHAPTER II\\nTHE STRANGER'S COTTAGE", skin, "subtitle");
+        endingLabel = new Label("CHAPTER II\nTHE STRANGER'S COTTAGE", skin, "subtitle");
         endingLabel.setAlignment(Align.center);
         endingLabel.setFontScale(2.1f);
         endingLabel.setSize(900f, 180f);
