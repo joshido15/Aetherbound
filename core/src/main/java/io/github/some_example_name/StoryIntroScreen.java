@@ -238,7 +238,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         cameraBaseX = stage.getCamera().position.x;
         cameraBaseY = stage.getCamera().position.y;
 
-        endingLabel = new Label("TO BE CONTINUED", skin, "subtitle");
+        endingLabel = new Label("CHAPTER II\nA WORLD UNKNOWN", skin, "subtitle");
         endingLabel.setAlignment(Align.center);
         endingLabel.setFontScale(2.1f);
         endingLabel.setSize(700f, 130f);
