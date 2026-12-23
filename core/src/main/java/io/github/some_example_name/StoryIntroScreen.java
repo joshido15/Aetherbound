@@ -334,6 +334,8 @@ public class StoryIntroScreen extends ScreenAdapter {
                 selected = brotherCasualNormal;
             } else if (dialogueIndex == 17) {
                 selected = brotherSchoolSpeaks;
+            } else if (dialogueIndex == 21) {
+                selected = brotherSchoolAngry;
             } else if (dialogueIndex == 19) {
                 selected = brotherSchoolHappy;
             } else if (dialogueIndex == 29) {
@@ -346,9 +348,10 @@ public class StoryIntroScreen extends ScreenAdapter {
             else if (dialogueIndex == 6) selected = sisterCasualAngry;
             else if (dialogueIndex == 9) selected = sisterCasualNormal;
             else if (dialogueIndex == 11) selected = sisterCasualAngry;
-            else if (dialogueIndex == 16 || dialogueIndex == 22 || dialogueIndex == 24) selected = sisterSchoolSlightlyMad;
+            else if (dialogueIndex == 16 || dialogueIndex == 24) selected = sisterSchoolSlightlyMad;
+            else if (dialogueIndex == 20) selected = sisterSchoolAngry;
             else if (dialogueIndex == 18) selected = sisterSchoolAlt;
-            else if (dialogueIndex == 20 || dialogueIndex == 22) selected = sisterSchoolSpeaking;
+            else if (dialogueIndex == 22) selected = sisterSchoolSpeaking;
             else if (dialogueIndex == 27) selected = sisterSchoolNormal;
             setPortrait(sisterPortrait, selected);
         } else if ("Mom".equals(currentSpeaker)) {
