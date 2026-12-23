@@ -352,7 +352,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         } else if (dialogueIndex == 26) {
             // Stop the peaceful music and let the truck horn break the silence.
             if (backgroundMusic != null) backgroundMusic.stop();
-            if (truckHornSound != null) truckHornSound.play(0.9f);
+            if (truckHornSound != null) truckHornSound.play(0.35f);
         } else if (dialogueIndex == 27) {
             // The approaching danger makes the scene shake more urgently.
             triggerScreenShake(1.0f, 4.0f);
