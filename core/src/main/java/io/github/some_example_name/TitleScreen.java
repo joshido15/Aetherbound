@@ -19,6 +19,9 @@ import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
+import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 
@@ -30,6 +33,7 @@ public class TitleScreen extends ScreenAdapter {
     private final Game game;
 
     private Texture backgroundTexture;
+    private final com.badlogic.gdx.utils.Array<Texture> menuButtonTextures = new com.badlogic.gdx.utils.Array<>();
     private Skin skin;
     private Stage stage;
     private Music titleMusic;
@@ -93,71 +97,66 @@ public class TitleScreen extends ScreenAdapter {
 
         Table root = new Table();
         root.setFillParent(true);
-        root.bottom().right().padRight(215f).padBottom(72f);
+        root.bottom().right().padRight(215f).padBottom(42f);
 
         Table menu = new Table();
-        menu.defaults().width(260f).height(56f).pad(7f);
+        menu.defaults().pad(3f);
 
-        Label heading = new Label("MAIN MENU", skin, "subtitle");
-        heading.setAlignment(Align.center);
-        menu.add(heading).padBottom(10f).row();
-
-        TextButton storyModeButton = new TextButton("Story Mode", skin);
-        addHoverSound(storyModeButton);
-        storyModeButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
-                playUiSound(uiConfirmSound);
-                startStoryMode();
-            }
+        addImageButton(menu, "ui/Game UI/buttons/Continue.png", this::startAdventureWorld);
+        addImageButton(menu, "ui/Game UI/buttons/Load Game.png", this::showLoadUnavailable);
+        addImageButton(menu, "ui/Game UI/buttons/New Game.png", this::startAdventureWorld);
+        addImageButton(menu, "ui/Game UI/buttons/Options.png", this::showSettings);
+        addImageButton(menu, "ui/Game UI/buttons/Story mode.png", this::startStoryMode);
+        addImageButton(menu, "ui/Game UI/buttons/Exit Game.png", () -> {
+            playUiSound(uiConfirmSound);
+            Gdx.app.exit();
         });
-        menu.add(storyModeButton).row();
-
-        TextButton adventureButton = new TextButton("Adventure World", skin);
-        addHoverSound(adventureButton);
-        adventureButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
-                playUiSound(uiConfirmSound);
-                startAdventureWorld();
-            }
-        });
-        menu.add(adventureButton).row();
-
-        TextButton settingsButton = new TextButton("Settings", skin);
-        addHoverSound(settingsButton);
-        settingsButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
-                playUiSound(uiConfirmSound);
-                showSettings();
-            }
-        });
-        menu.add(settingsButton).row();
-
-        TextButton quitButton = new TextButton("Quit", skin);
-        addHoverSound(quitButton);
-        quitButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
-                playUiSound(uiConfirmSound);
-                Gdx.app.exit();
-            }
-        });
-        menu.add(quitButton).row();
 
         root.add(menu);
         stage.addActor(root);
     }
 
-    private void addHoverSound(TextButton button) {
+    private void addImageButton(Table menu, String texturePath, Runnable action) {
+        Texture texture = new Texture(Gdx.files.internal(texturePath));
+        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        menuButtonTextures.add(texture);
+
+        Image button = new Image(texture);
+        button.setSize(260f, 52f);
         button.addListener(new InputListener() {
             @Override
             public void enter(InputEvent event, float x, float y, int pointer,
                     com.badlogic.gdx.scenes.scene2d.Actor fromActor) {
                 playUiSound(uiHoverSound);
+                button.clearActions();
+                button.addAction(Actions.moveBy(0f, 10f, 0.12f, Interpolation.sine));
+            }
+
+            @Override
+            public void exit(InputEvent event, float x, float y, int pointer,
+                    com.badlogic.gdx.scenes.scene2d.Actor toActor) {
+                button.clearActions();
+                button.addAction(Actions.moveBy(0f, -10f, 0.12f, Interpolation.sine));
             }
         });
+        button.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                playUiSound(uiConfirmSound);
+                action.run();
+            }
+        });
+
+        menu.add(button).size(260f, 52f).row();
+    }
+
+    private void showLoadUnavailable() {
+        new Dialog("LOAD GAME", skin) {
+            @Override
+            protected void result(Object object) {
+                playUiSound(uiDeclineSound);
+            }
+        }.text("Load Game is not available yet.").button("OK", false).show(stage);
     }
 
     private void playUiSound(Sound sound) {
@@ -279,6 +278,9 @@ public class TitleScreen extends ScreenAdapter {
             skin.dispose();
             skin = null;
         }
+
+        for (Texture texture : menuButtonTextures) texture.dispose();
+        menuButtonTextures.clear();
 
         if (backgroundTexture != null) {
             backgroundTexture.dispose();
