@@ -168,11 +168,11 @@ public class ForestRescueScreen extends ScreenAdapter {
         blackOverlay.getColor().a = 0f;
         stage.addActor(blackOverlay);
 
-        endingLabel = new Label("TO BE CONTINUED...", skin, "subtitle");
+        endingLabel = new Label("CHAPTER II\\nTHE STRANGER'S COTTAGE", skin, "subtitle");
         endingLabel.setAlignment(Align.center);
         endingLabel.setFontScale(2.1f);
-        endingLabel.setSize(760f, 130f);
-        endingLabel.setPosition((WIDTH - 760f) / 2f, (HEIGHT - 130f) / 2f);
+        endingLabel.setSize(900f, 180f);
+        endingLabel.setPosition((WIDTH - 900f) / 2f, (HEIGHT - 180f) / 2f);
         endingLabel.setVisible(false);
         stage.addActor(endingLabel);
 
@@ -296,10 +296,14 @@ public class ForestRescueScreen extends ScreenAdapter {
         continueHint.setText("");
         blackOverlay.addAction(Actions.sequence(
                 Actions.delay(1.0f),
-                Actions.fadeIn(2.0f),
+                Actions.fadeIn(1.5f),
+                Actions.run(() -> endingLabel.setVisible(true)),
+                Actions.delay(2.0f),
                 Actions.run(() -> {
-                    endingLabel.setVisible(true);
-                    endingReady = true;
+                    if (game.getScreen() == this) {
+                        game.setScreen(new CottageAwakeningScreen(game, playerName));
+                        dispose();
+                    }
                 })
         ));
     }
