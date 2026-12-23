@@ -54,6 +54,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Texture brotherSchoolSpeaks;
     private Texture brotherSchoolHappy;
     private Texture brotherSchoolAngry;
+    private Texture brotherSchoolSlightlyMad;
     private Texture brotherShouts;
 
     private Texture sisterCasualNormal;
@@ -63,6 +64,8 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Texture sisterSchoolAngry;
     private Texture sisterSchoolSlightlyMad;
     private Texture sisterSchoolAlt;
+    private Texture sisterSchoolForgotGesture;
+    private Texture sisterSchoolVeryAngry;
 
     private Texture momNormal;
     private Texture momSpeaking;
@@ -251,6 +254,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         brotherSchoolSpeaks = loadTexture("ui/Story UI/MC in school Uniform/MC_speaks.png");
         brotherSchoolHappy = loadTexture("ui/Story UI/MC in school Uniform/MC speak happily.png");
         brotherSchoolAngry = loadTexture("ui/Story UI/MC in school Uniform/MC speaks angry uniform.png");
+        brotherSchoolSlightlyMad = loadTexture("ui/Story UI/MC in school Uniform/Slightly mad.png");
         brotherShouts = loadTexture("ui/Story UI/MC in school Uniform/Shout to save her sister.png");
 
         sisterCasualNormal = loadTexture("ui/Story UI/Lil sister Casual clothing/Sister_Normal_casual wear.png");
@@ -261,6 +265,8 @@ public class StoryIntroScreen extends ScreenAdapter {
         sisterSchoolAngry = loadTexture("ui/Story UI/Lil sister shool uniform/Sister angry in uniform.png");
         sisterSchoolSlightlyMad = loadTexture("ui/Story UI/Lil sister shool uniform/Sister slightly mad.png");
         sisterSchoolAlt = loadTexture("ui/Story UI/Lil sister shool uniform/Gemini_Generated_Image_714f7f2b516083bd.png");
+        sisterSchoolForgotGesture = loadTexture("ui/Story UI/Lil sister shool uniform/Forgotten something gesture.png");
+        sisterSchoolVeryAngry = loadTexture("ui/Story UI/Lil sister shool uniform/Speaks very angrly.png");
 
         momNormal = loadTexture("ui/Story UI/mom.png");
         momSpeaking = loadTexture("ui/Story UI/mom speaking.png");
@@ -334,12 +340,10 @@ public class StoryIntroScreen extends ScreenAdapter {
                 selected = brotherCasualNormal;
             } else if (dialogueIndex == 14) {
                 selected = brotherCasualAngry;
-            } else if (dialogueIndex == 17) {
-                selected = brotherSchoolSpeaks;
-            } else if (dialogueIndex == 21) {
+            } else if (dialogueIndex == 17 || dialogueIndex == 21) {
+                selected = brotherSchoolSlightlyMad;
+            } else if (dialogueIndex == 19 || dialogueIndex == 23) {
                 selected = brotherSchoolAngry;
-            } else if (dialogueIndex == 19) {
-                selected = brotherSchoolHappy;
             } else if (dialogueIndex == 29) {
                 selected = brotherShouts;
             }
@@ -350,10 +354,10 @@ public class StoryIntroScreen extends ScreenAdapter {
             else if (dialogueIndex == 6) selected = sisterCasualAngry;
             else if (dialogueIndex == 9) selected = sisterCasualNormal;
             else if (dialogueIndex == 11) selected = sisterCasualAngry;
-            else if (dialogueIndex == 16 || dialogueIndex == 24) selected = sisterSchoolSlightlyMad;
-            else if (dialogueIndex == 20) selected = sisterSchoolAngry;
-            else if (dialogueIndex == 18) selected = sisterSchoolAlt;
-            else if (dialogueIndex == 22) selected = sisterSchoolSpeaking;
+            else if (dialogueIndex == 16) selected = sisterSchoolSlightlyMad;
+            else if (dialogueIndex == 18) selected = sisterSchoolForgotGesture;
+            else if (dialogueIndex == 20 || dialogueIndex == 24) selected = sisterSchoolVeryAngry;
+            else if (dialogueIndex == 22) selected = sisterSchoolAngry;
             else if (dialogueIndex == 27) selected = sisterSchoolNormal;
             setPortrait(sisterPortrait, selected);
         } else if ("Mom".equals(currentSpeaker)) {
@@ -448,6 +452,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         disposeTexture(brotherSchoolSpeaks);
         disposeTexture(brotherSchoolHappy);
         disposeTexture(brotherSchoolAngry);
+        disposeTexture(brotherSchoolSlightlyMad);
         disposeTexture(brotherShouts);
 
         disposeTexture(sisterCasualNormal);
@@ -457,6 +462,8 @@ public class StoryIntroScreen extends ScreenAdapter {
         disposeTexture(sisterSchoolAngry);
         disposeTexture(sisterSchoolSlightlyMad);
         disposeTexture(sisterSchoolAlt);
+        disposeTexture(sisterSchoolForgotGesture);
+        disposeTexture(sisterSchoolVeryAngry);
 
         disposeTexture(momNormal);
         disposeTexture(momSpeaking);
