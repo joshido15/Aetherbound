@@ -1,0 +1,375 @@
+package io.github.some_example_name;
+
+import com.badlogic.gdx.Game;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Scaling;
+import com.badlogic.gdx.utils.viewport.FitViewport;
+
+/**
+ * The forest encounter immediately following the modern-world accident.
+ * The rescuer remains anonymous here; his identity is revealed later.
+ */
+public class ForestRescueScreen extends ScreenAdapter {
+
+    private static final float WIDTH = 1280f;
+    private static final float HEIGHT = 720f;
+    private static final float TYPEWRITER_SPEED = 42f;
+
+    private final Game game;
+    private final String playerName;
+
+    private Stage stage;
+    private Skin skin;
+    private Texture forestTexture;
+    private Texture dialogueTexture;
+    private Texture brotherNormalTexture;
+    private Texture brotherShoutTexture;
+    private Texture aylaTexture;
+    private Texture goblinTexture;
+    private Texture xygTexture;
+    private Texture blackTexture;
+
+    private Image background;
+    private Image brotherPortrait;
+    private Image aylaPortrait;
+    private Image goblinPortrait;
+    private Image anonymousPortrait;
+    private Image blackOverlay;
+
+    private Label speakerLabel;
+    private Label dialogueLabel;
+    private Label continueHint;
+    private Label endingLabel;
+
+    private int dialogueIndex;
+    private float displayedCharacters;
+    private boolean endingStarted;
+    private boolean endingReady;
+    private float shakeTimer;
+    private float shakeDuration;
+    private float shakeIntensity;
+    private float cameraBaseX;
+    private float cameraBaseY;
+
+    private final String[] speakers = {
+        "Narration", "PLAYER", "Narration", "PLAYER",
+        "PLAYER", "PLAYER", "PLAYER", "Narration",
+        "PLAYER", "Narration", "PLAYER", "Narration",
+        "Narration", "PLAYER", "Goblin", "Narration",
+        "PLAYER", "PLAYER", "Narration", "PLAYER",
+        "Narration", "???", "Narration", "PLAYER",
+        "Narration", "PLAYER", "Narration", "Narration"
+    };
+
+    private final String[] dialogue = {
+        "For a while, there is nothing but darkness.",
+        "...Ugh...",
+        "A faint breeze brushes against his face. Slowly, he begins to regain consciousness.",
+        "Where... am I?",
+        "This isn't the road...",
+        "Ayla?!",
+        "Wait... Ayla!",
+        "Nearby, Ayla lies motionless on the forest floor.",
+        "Hey! Ayla! Wake up!",
+        "He kneels beside her and tries to get a response.",
+        "Come on, this isn't funny!",
+        "There is no answer. But he notices that she is still breathing.",
+        "The memory of the truck and the blinding impact begins to return.",
+        "The road... That truck...",
+        "A low, hostile growl comes from the bushes.",
+        "Several strange, small figures emerge between the trees. Goblins. More movement can be heard deeper in the forest.",
+        "What... are those things?",
+        "Stay back!",
+        "With no weapon nearby, he grabs a fallen branch and puts himself between the creatures and Ayla.",
+        "I don't know what you things are, but you're not getting near her!",
+        "The goblins close in. He tries to hold his ground, but he has never faced anything like this.",
+        "Then, a quiet voice cuts through the commotion. "That's enough."",
+        "A cloaked figure steps out from the trees. The hood hides the stranger's face completely.",
+        "Who... are you?",
+        "The stranger moves with startling speed. Before the brother can understand what happened, the goblins are driven back and flee into the forest.",
+        "W-Wait...!",
+        "The mysterious figure approaches. The brother tries to focus on the face beneath the hood, but his vision begins to blur.",
+        "The last thing he sees is the stranger reaching toward him. Then, everything fades."
+    };
+
+    public ForestRescueScreen(Game game, String playerName) {
+        this.game = game;
+        this.playerName = playerName;
+    }
+
+    @Override
+    public void show() {
+        stage = new Stage(new FitViewport(WIDTH, HEIGHT));
+        skin = new Skin(Gdx.files.internal("ui/uiskin.json"));
+
+        loadAssets();
+
+        background = new Image(forestTexture);
+        background.setFillParent(true);
+        background.setScaling(Scaling.stretch);
+        stage.addActor(background);
+
+        aylaPortrait = createImage(35f, 170f, 330f, 390f);
+        brotherPortrait = createImage(875f, 170f, 360f, 390f);
+        goblinPortrait = createImage(470f, 180f, 280f, 380f);
+        anonymousPortrait = createImage(825f, 130f, 390f, 470f);
+
+        Image dialogueBox = new Image(dialogueTexture);
+        dialogueBox.setSize(980f, 420f);
+        dialogueBox.setPosition(150f, 18f);
+        stage.addActor(dialogueBox);
+
+        speakerLabel = new Label("", skin, "subtitle");
+        speakerLabel.setFontScale(1.8f);
+        speakerLabel.setAlignment(Align.left);
+        speakerLabel.setSize(223.2f, 38.1f);
+        speakerLabel.setPosition(241.5f, 210.3f);
+        stage.addActor(speakerLabel);
+
+        Table dialogueContent = new Table();
+        dialogueContent.setSize(850f, 170f);
+        dialogueContent.setPosition(215f, 0f);
+        dialogueContent.top().left();
+
+        dialogueLabel = new Label("", skin, "subtitle");
+        dialogueLabel.setWrap(true);
+        dialogueLabel.setFontScale(1.8f);
+        dialogueLabel.setAlignment(Align.topLeft);
+        dialogueContent.add(dialogueLabel).width(840f).left().top().expandY().fillY();
+        stage.addActor(dialogueContent);
+
+        continueHint = new Label("CLICK / ENTER  to continue", skin);
+        continueHint.setPosition(890f, 28f);
+        stage.addActor(continueHint);
+
+        Pixmap blackPixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        blackPixmap.setColor(0f, 0f, 0f, 1f);
+        blackPixmap.fill();
+        blackTexture = new Texture(blackPixmap);
+        blackPixmap.dispose();
+
+        blackOverlay = new Image(blackTexture);
+        blackOverlay.setFillParent(true);
+        blackOverlay.getColor().a = 0f;
+        stage.addActor(blackOverlay);
+
+        endingLabel = new Label("TO BE CONTINUED...", skin, "subtitle");
+        endingLabel.setAlignment(Align.center);
+        endingLabel.setFontScale(2.1f);
+        endingLabel.setSize(760f, 130f);
+        endingLabel.setPosition((WIDTH - 760f) / 2f, (HEIGHT - 130f) / 2f);
+        endingLabel.setVisible(false);
+        stage.addActor(endingLabel);
+
+        cameraBaseX = stage.getCamera().position.x;
+        cameraBaseY = stage.getCamera().position.y;
+
+        updateDialogue();
+        Gdx.input.setInputProcessor(stage);
+    }
+
+    private void loadAssets() {
+        forestTexture = loadTexture("ui/Story UI/Forest.jpeg");
+        dialogueTexture = loadTexture("ui/Story UI/Dialogue box.png");
+        brotherNormalTexture = loadTexture("ui/Story UI/MC in school Uniform/MC_Normal_School.png");
+        brotherShoutTexture = loadTexture("ui/Story UI/MC in school Uniform/Shout to save her sister.png");
+        aylaTexture = loadTexture("ui/Story UI/Lil sister shool uniform/Sister_Normal_School.png");
+        goblinTexture = loadTexture("ui/Story UI/Enemy/Goblin.png");
+        xygTexture = loadTexture("ui/Story UI/Master Xyg/Master xyg in fight stance.png");
+    }
+
+    private Texture loadTexture(String path) {
+        Texture texture = new Texture(Gdx.files.internal(path));
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return texture;
+    }
+
+    private Image createImage(float x, float y, float width, float height) {
+        Image image = new Image(brotherNormalTexture);
+        image.setScaling(Scaling.fit);
+        image.setSize(width, height);
+        image.setPosition(x, y);
+        image.setVisible(false);
+        stage.addActor(image);
+        return image;
+    }
+
+    private void setImage(Image image, Texture texture) {
+        image.setDrawable(new TextureRegionDrawable(new TextureRegion(texture)));
+        image.setVisible(true);
+        image.getColor().a = 1f;
+    }
+
+    private void updateDialogue() {
+        String speaker = speakers[dialogueIndex];
+        speakerLabel.setText("PLAYER".equals(speaker) ? playerName : speaker);
+        displayedCharacters = 0f;
+        dialogueLabel.setText("");
+
+        aylaPortrait.setVisible(false);
+        brotherPortrait.setVisible(false);
+        goblinPortrait.setVisible(false);
+        anonymousPortrait.setVisible(false);
+
+        if ("PLAYER".equals(speaker)) {
+            Texture expression = (dialogueIndex == 8 || dialogueIndex == 16
+                    || dialogueIndex == 19 || dialogueIndex == 25)
+                    ? brotherShoutTexture : brotherNormalTexture;
+            setImage(brotherPortrait, expression);
+        } else if ("Goblin".equals(speaker)) {
+            setImage(goblinPortrait, goblinTexture);
+        } else if ("???".equals(speaker)) {
+            setImage(anonymousPortrait, xygTexture);
+            anonymousPortrait.getColor().a = 0f;
+            anonymousPortrait.addAction(Actions.fadeIn(0.7f));
+        }
+
+        // Keep Ayla visible as a silent presence, never as a speaking portrait.
+        if (dialogueIndex >= 5 && dialogueIndex <= 27) {
+            setImage(aylaPortrait, aylaTexture);
+        }
+
+        if (dialogueIndex == 14) triggerScreenShake(0.35f, 2.0f);
+        if (dialogueIndex == 16 || dialogueIndex == 19) triggerScreenShake(0.25f, 2.5f);
+        if (dialogueIndex == 20) triggerScreenShake(0.55f, 4.0f);
+        if (dialogueIndex == 22) triggerScreenShake(0.45f, 2.0f);
+        if (dialogueIndex == 24) {
+            triggerScreenShake(0.8f, 5.0f);
+            goblinPortrait.clearActions();
+            goblinPortrait.addAction(Actions.sequence(
+                    Actions.fadeOut(0.45f),
+                    Actions.run(() -> goblinPortrait.setVisible(false))
+            ));
+        }
+        if (dialogueIndex == 27) {
+            continueHint.setText("CLICK / ENTER  to reveal");
+        }
+    }
+
+    private void triggerScreenShake(float duration, float intensity) {
+        shakeDuration = Math.max(shakeDuration, duration);
+        shakeTimer = Math.max(shakeTimer, duration);
+        shakeIntensity = Math.max(shakeIntensity, intensity);
+    }
+
+    private void updateScreenShake(float delta) {
+        if (shakeTimer > 0f) {
+            shakeTimer -= delta;
+            float strength = shakeIntensity * Math.min(1f,
+                    shakeTimer / Math.max(0.001f, shakeDuration));
+            stage.getCamera().position.set(
+                    cameraBaseX + MathUtils.random(-strength, strength),
+                    cameraBaseY + MathUtils.random(-strength, strength), 0f);
+        } else {
+            stage.getCamera().position.set(cameraBaseX, cameraBaseY, 0f);
+            shakeDuration = 0f;
+            shakeIntensity = 0f;
+        }
+        stage.getCamera().update();
+    }
+
+    private void beginEnding() {
+        if (endingStarted) return;
+        endingStarted = true;
+        continueHint.setText("");
+        blackOverlay.addAction(Actions.sequence(
+                Actions.delay(1.0f),
+                Actions.fadeIn(2.0f),
+                Actions.run(() -> {
+                    endingLabel.setVisible(true);
+                    endingReady = true;
+                })
+        ));
+    }
+
+    private void revealFullDialogue() {
+        displayedCharacters = dialogue[dialogueIndex].length();
+        dialogueLabel.setText(dialogue[dialogueIndex]);
+        if (dialogueIndex == dialogue.length - 1) beginEnding();
+    }
+
+    private void updateTypewriter(float delta) {
+        if (displayedCharacters >= dialogue[dialogueIndex].length()) return;
+        displayedCharacters += TYPEWRITER_SPEED * delta;
+        int visibleCount = Math.min(dialogue[dialogueIndex].length(),
+                (int) displayedCharacters);
+        dialogueLabel.setText(dialogue[dialogueIndex].substring(0, visibleCount));
+        if (visibleCount >= dialogue[dialogueIndex].length()
+                && dialogueIndex == dialogue.length - 1) beginEnding();
+    }
+
+    private void advanceDialogue() {
+        if (endingStarted) return;
+        if (displayedCharacters < dialogue[dialogueIndex].length()) {
+            revealFullDialogue();
+            return;
+        }
+        if (dialogueIndex >= dialogue.length - 1) return;
+        dialogueIndex++;
+        updateDialogue();
+    }
+
+    @Override
+    public void render(float delta) {
+        Gdx.gl.glClearColor(0f, 0f, 0f, 1f);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+
+        if (!endingStarted && (Gdx.input.justTouched()
+                || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+                || Gdx.input.isKeyJustPressed(Input.Keys.SPACE))) {
+            advanceDialogue();
+        }
+
+        updateTypewriter(delta);
+        stage.act(delta);
+        updateScreenShake(delta);
+        stage.draw();
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        if (stage != null) stage.getViewport().update(width, height, true);
+    }
+
+    @Override
+    public void hide() {
+        Gdx.input.setInputProcessor(null);
+    }
+
+    @Override
+    public void dispose() {
+        if (stage != null) stage.dispose();
+        if (skin != null) skin.dispose();
+
+        disposeTexture(forestTexture);
+        disposeTexture(dialogueTexture);
+        disposeTexture(brotherNormalTexture);
+        disposeTexture(brotherShoutTexture);
+        disposeTexture(aylaTexture);
+        disposeTexture(goblinTexture);
+        disposeTexture(xygTexture);
+        disposeTexture(blackTexture);
+
+        stage = null;
+        skin = null;
+    }
+
+    private void disposeTexture(Texture texture) {
+        if (texture != null) texture.dispose();
+    }
+}
