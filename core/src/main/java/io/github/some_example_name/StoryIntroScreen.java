@@ -257,7 +257,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         backgroundMusic = Gdx.audio.newMusic(
                 Gdx.files.internal("ui/Story UI/Soundtrack/Lunch Time (Rena) - Higurashi no Naku Koro ni.mp3"));
         backgroundMusic.setLooping(true);
-        backgroundMusic.setVolume(0.35f);
+        backgroundMusic.setVolume(0.15f);
         backgroundMusic.play();
 
         footstepsSound = Gdx.audio.newSound(
@@ -352,7 +352,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         } else if (dialogueIndex == 26) {
             // Stop the peaceful music and let the truck horn break the silence.
             if (backgroundMusic != null) backgroundMusic.stop();
-            if (truckHornSound != null) truckHornSound.play(0.12f);
+            if (truckHornSound != null) truckHornSound.play(0.15f);
         } else if (dialogueIndex == 27) {
             // The approaching danger makes the scene shake more urgently.
             triggerScreenShake(1.0f, 4.0f);
