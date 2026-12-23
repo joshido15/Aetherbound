@@ -71,35 +71,55 @@ public class ForestRescueScreen extends ScreenAdapter {
     private float cameraBaseY;
 
     private final String[] speakers = {
+        "Narration", "Narration", "PLAYER", "Narration",
+        "PLAYER", "PLAYER", "Narration", "PLAYER",
+        "PLAYER", "PLAYER", "Narration", "PLAYER",
+        "PLAYER", "PLAYER", "Narration", "PLAYER",
         "Narration", "PLAYER", "Narration", "PLAYER",
         "PLAYER", "PLAYER", "PLAYER", "Narration",
-        "PLAYER", "Narration", "PLAYER", "Narration",
-        "Narration", "PLAYER", "Goblin", "Narration",
         "PLAYER", "PLAYER", "Narration", "PLAYER",
+        "Narration", "PLAYER", "Narration", "PLAYER",
+        "Narration", "PLAYER", "Narration", "PLAYER",
         "Narration", "???", "Narration", "PLAYER",
         "Narration", "PLAYER", "Narration", "Narration"
     };
 
     private final String[] dialogue = {
-        "For a while, there is nothing but darkness.",
+        "The screen slowly fades in. Birds chirp in the distance. Leaves rustle gently in the wind.",
+        "The first thing he notices is the cold.",
         "...Ugh...",
-        "A faint breeze brushes against his face. Slowly, he begins to regain consciousness.",
+        "The brother slowly opens his eyes. He finds himself lying on unfamiliar grass beneath a canopy of enormous trees. He slowly sits up and looks around.",
         "Where... am I?",
-        "This isn't the road...",
+        "This isn't...",
+        "Suddenly, he notices someone lying a short distance away.",
+        "...Huh?",
+        "Wait...",
         "Ayla?!",
-        "Wait... Ayla!",
-        "Nearby, Ayla lies motionless on the forest floor.",
+        "He rushes toward her.",
         "Hey! Ayla! Wake up!",
-        "He kneels beside her and tries to get a response.",
         "Come on, this isn't funny!",
-        "There is no answer. But he notices that she is still breathing.",
-        "The memory of the truck and the blinding impact begins to return.",
-        "The road... That truck...",
-        "A low, hostile growl comes from the bushes.",
-        "Several strange, small figures emerge between the trees. Goblins. More movement can be heard deeper in the forest.",
-        "What... are those things?",
+        "Ayla...?",
+        "He checks whether she is breathing. She is alive.",
+        "...You're breathing.",
+        "He exhales in relief.",
+        "Thank goodness...",
+        "His expression slowly changes as fragments of his memory return.",
+        "The road...",
+        "That truck...",
+        "...The accident.",
+        "What the hell happened to us?",
+        "Suddenly, rustling comes from nearby bushes.",
+        "...Huh?",
+        "Who's there?",
+        "A small, strange humanoid creature emerges from the bushes.",
+        "What... is that thing?",
+        "Another creature appears. Then another.",
+        "Wait... are those—",
+        "The creatures begin approaching.",
         "Stay back!",
-        "With no weapon nearby, he grabs a fallen branch and puts himself between the creatures and Ayla.",
+        "He looks around desperately and notices a fallen branch.",
+        "Great... just great.",
+        "He picks it up and positions himself between the creatures and Ayla.",
         "I don't know what you things are, but you're not getting near her!",
         "The goblins close in. He tries to hold his ground, but he has never faced anything like this.",
         "Then, a quiet voice cuts through the commotion. \"That's enough.\"",
@@ -190,7 +210,6 @@ public class ForestRescueScreen extends ScreenAdapter {
         forestTexture = loadTexture("ui/Story UI/Forest.jpeg");
         dialogueTexture = loadTexture("ui/Story UI/Dialogue box.png");
         brotherNormalTexture = loadTexture("ui/Story UI/MC in school Uniform/MC_Normal_School.png");
-        brotherShoutTexture = loadTexture("ui/Story UI/MC in school Uniform/Shout to save her sister.png");
         brotherAlertTexture = loadTexture("ui/Story UI/MC in school Uniform/Alert.png");
         brotherConfusedTexture = loadTexture("ui/Story UI/MC in school Uniform/Confused 1.png");
         brotherSurprisedTexture = loadTexture("ui/Story UI/MC in school Uniform/Surprised.png");
@@ -236,35 +255,38 @@ public class ForestRescueScreen extends ScreenAdapter {
         if ("PLAYER".equals(speaker)) {
             Texture expression = brotherNormalTexture;
             switch (dialogueIndex) {
-                case 1:
-                case 25:
+                case 2:
                     expression = brotherExhaustedTexture;
                     break;
-                case 3:
                 case 4:
-                case 12:
-                case 13:
-                case 23:
+                case 5:
+                case 7:
+                case 8:
+                case 19:
+                case 20:
+                case 21:
+                case 24:
                     expression = brotherConfusedTexture;
                     break;
-                case 5:
-                case 6:
-                case 8:
-                case 10:
+                case 9:
+                case 11:
+                case 12:
+                case 13:
+                case 15:
+                case 17:
                     expression = brotherWorriedTexture;
                     break;
-                case 7:
-                case 16:
+                case 27:
+                case 29:
                     expression = brotherSurprisedTexture;
                     break;
-                case 14:
+                case 25:
                     expression = brotherAlertTexture;
                     break;
-                case 17:
-                case 18:
-                case 19:
-                    expression = dialogueIndex == 17
-                            ? brotherShoutTexture : brotherDefensiveTexture;
+                case 31:
+                case 33:
+                case 35:
+                    expression = brotherDefensiveTexture;
                     break;
                 default:
                     expression = brotherNormalTexture;
@@ -275,10 +297,10 @@ public class ForestRescueScreen extends ScreenAdapter {
 
         // Keep the goblins present through the confrontation, then replace them
         // with the anonymous rescuer when he steps into view.
-        if (dialogueIndex >= 14 && dialogueIndex <= 20) {
+        if (dialogueIndex >= 26 && dialogueIndex <= 36) {
             setImage(goblinPortrait, goblinTexture);
         }
-        if (dialogueIndex >= 21 && dialogueIndex <= 26) {
+        if (dialogueIndex >= 37 && dialogueIndex <= 42) {
             setImage(anonymousPortrait, xygTexture);
             if (dialogueIndex == 21) {
                 anonymousPortrait.getColor().a = 0f;
@@ -286,11 +308,11 @@ public class ForestRescueScreen extends ScreenAdapter {
             }
         }
 
-        if (dialogueIndex == 14) triggerScreenShake(0.35f, 2.0f);
-        if (dialogueIndex == 16 || dialogueIndex == 19) triggerScreenShake(0.25f, 2.5f);
-        if (dialogueIndex == 20) triggerScreenShake(0.55f, 4.0f);
-        if (dialogueIndex == 22) triggerScreenShake(0.45f, 2.0f);
-        if (dialogueIndex == 24) {
+        if (dialogueIndex == 23 || dialogueIndex == 26) triggerScreenShake(0.35f, 2.0f);
+        if (dialogueIndex == 28 || dialogueIndex == 30 || dialogueIndex == 35) triggerScreenShake(0.25f, 2.5f);
+        if (dialogueIndex == 36) triggerScreenShake(0.55f, 4.0f);
+        if (dialogueIndex == 38) triggerScreenShake(0.45f, 2.0f);
+        if (dialogueIndex == 40) {
             triggerScreenShake(0.8f, 5.0f);
             goblinPortrait.clearActions();
             goblinPortrait.addAction(Actions.sequence(
@@ -298,7 +320,7 @@ public class ForestRescueScreen extends ScreenAdapter {
                     Actions.run(() -> goblinPortrait.setVisible(false))
             ));
         }
-        if (dialogueIndex == 27) {
+        if (dialogueIndex == dialogue.length - 1) {
             continueHint.setText("CLICK / ENTER  to reveal");
         }
     }
@@ -405,7 +427,6 @@ public class ForestRescueScreen extends ScreenAdapter {
         disposeTexture(forestTexture);
         disposeTexture(dialogueTexture);
         disposeTexture(brotherNormalTexture);
-        disposeTexture(brotherShoutTexture);
         disposeTexture(brotherAlertTexture);
         disposeTexture(brotherConfusedTexture);
         disposeTexture(brotherSurprisedTexture);
