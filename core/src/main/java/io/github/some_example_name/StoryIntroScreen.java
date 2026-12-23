@@ -338,9 +338,9 @@ public class StoryIntroScreen extends ScreenAdapter {
                 selected = brotherCasualNormal;
             } else if (dialogueIndex == 14) {
                 selected = brotherCasualAngry;
-            } else if (dialogueIndex == 17 || dialogueIndex == 21) {
+            } else if (dialogueIndex == 17 || dialogueIndex == 21 || dialogueIndex == 23) {
                 selected = brotherSchoolSlightlyMad;
-            } else if (dialogueIndex == 19 || dialogueIndex == 23) {
+            } else if (dialogueIndex == 19) {
                 selected = brotherSchoolAngry;
             } else if (dialogueIndex == 29) {
                 selected = brotherShouts;
