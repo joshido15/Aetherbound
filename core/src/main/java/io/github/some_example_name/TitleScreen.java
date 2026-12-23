@@ -123,20 +123,25 @@ public class TitleScreen extends ScreenAdapter {
 
         Image button = new Image(texture);
         button.setSize(260f, 52f);
+        final float[] restingY = {Float.NaN};
         button.addListener(new InputListener() {
             @Override
             public void enter(InputEvent event, float x, float y, int pointer,
                     com.badlogic.gdx.scenes.scene2d.Actor fromActor) {
+                if (Float.isNaN(restingY[0])) restingY[0] = button.getY();
                 playUiSound(uiHoverSound);
                 button.clearActions();
-                button.addAction(Actions.moveBy(0f, 10f, 0.12f, Interpolation.sine));
+                button.addAction(Actions.moveTo(
+                        button.getX(), restingY[0] + 5f, 0.07f, Interpolation.sine));
             }
 
             @Override
             public void exit(InputEvent event, float x, float y, int pointer,
                     com.badlogic.gdx.scenes.scene2d.Actor toActor) {
+                if (Float.isNaN(restingY[0])) return;
                 button.clearActions();
-                button.addAction(Actions.moveBy(0f, -10f, 0.12f, Interpolation.sine));
+                button.addAction(Actions.moveTo(
+                        button.getX(), restingY[0], 0.07f, Interpolation.sine));
             }
         });
         button.addListener(new ClickListener() {
