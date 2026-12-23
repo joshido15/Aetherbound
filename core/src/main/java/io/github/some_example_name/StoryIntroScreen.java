@@ -95,6 +95,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     private float displayedCharacters;
     private static final float TYPEWRITER_SPEED = 42f;
     private boolean endingStarted;
+    private boolean endingReady;
     private float shakeTimer;
     private float shakeDuration;
     private float shakeIntensity;
@@ -473,7 +474,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         blackOverlay.addAction(Actions.sequence(
                 Actions.delay(1.8f),
                 Actions.fadeIn(2.0f),
-                Actions.run(() -> endingLabel.setVisible(true))
+                Actions.run(() -> { endingLabel.setVisible(true); endingReady = true; })
         ));
     }
 
@@ -512,7 +513,14 @@ public class StoryIntroScreen extends ScreenAdapter {
             revealFullDialogue();
             return;
         }
-        if (endingStarted || dialogueIndex >= dialogue.length - 1) return;
+        if (endingStarted) {
+            if (endingReady) {
+                game.setScreen(new ForestRescueScreen(game, playerName));
+                dispose();
+            }
+            return;
+        }
+        if (dialogueIndex >= dialogue.length - 1) return;
         dialogueIndex++;
         updateDialogue();
     }
