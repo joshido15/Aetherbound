@@ -7,6 +7,7 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -71,6 +72,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Texture dadPortrait;
 
     private Texture blackTexture;
+    private Texture whiteTexture;
     private Music backgroundMusic;
     private Sound footstepsSound;
 
@@ -80,6 +82,7 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Image momPortrait;
     private Image dadPortraitImage;
     private Image blackOverlay;
+    private Image whiteOverlay;
 
     private Label speakerLabel;
     private Label dialogueLabel;
@@ -88,6 +91,11 @@ public class StoryIntroScreen extends ScreenAdapter {
 
     private int dialogueIndex;
     private boolean endingStarted;
+    private float shakeTimer;
+    private float shakeDuration;
+    private float shakeIntensity;
+    private float cameraBaseX;
+    private float cameraBaseY;
 
     private final String[] speakers = {
         "Narration", "Narration", "Narration", "Narration",
@@ -206,6 +214,20 @@ public class StoryIntroScreen extends ScreenAdapter {
         blackOverlay.getColor().a = 0f;
         stage.addActor(blackOverlay);
 
+        Pixmap whitePixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        whitePixmap.setColor(1f, 1f, 1f, 1f);
+        whitePixmap.fill();
+        whiteTexture = new Texture(whitePixmap);
+        whitePixmap.dispose();
+
+        whiteOverlay = new Image(whiteTexture);
+        whiteOverlay.setFillParent(true);
+        whiteOverlay.getColor().a = 0f;
+        stage.addActor(whiteOverlay);
+
+        cameraBaseX = stage.getCamera().position.x;
+        cameraBaseY = stage.getCamera().position.y;
+
         endingLabel = new Label("THE WAKING BLOOM\nTO BE CONTINUED", skin, "subtitle");
         endingLabel.setAlignment(Align.center);
         endingLabel.setFontScale(2.1f);
@@ -316,12 +338,30 @@ public class StoryIntroScreen extends ScreenAdapter {
         } else if (dialogueIndex == 15) {
             transitionBackground(cityTexture);
             footstepsSound.play(0.55f);
-        } else if (dialogueIndex == 26) {
+        } else if (dialogueIndex == 25) {
+            // The ordinary morning music stops as the danger enters the scene.
+            if (backgroundMusic != null) backgroundMusic.stop();
             transitionBackground(truckTexture);
+            triggerScreenShake(1.8f, 2.5f);
             background.addAction(Actions.sequence(
                     Actions.delay(0.8f),
                     Actions.scaleTo(1.08f, 1.08f, 4.0f)
             ));
+        } else if (dialogueIndex == 27) {
+            // The approaching truck makes the scene shake more urgently.
+            triggerScreenShake(1.0f, 4.0f);
+        } else if (dialogueIndex == 28) {
+            triggerScreenShake(0.7f, 5.5f);
+        } else if (dialogueIndex == 31) {
+            // A short white flash marks the impact before the blackout.
+            whiteOverlay.clearActions();
+            whiteOverlay.getColor().a = 0f;
+            whiteOverlay.addAction(Actions.sequence(
+                    Actions.fadeIn(0.07f),
+                    Actions.delay(0.08f),
+                    Actions.fadeOut(0.5f)
+            ));
+            triggerScreenShake(0.55f, 7.0f);
         }
 
         brotherPortrait.setVisible(false);
@@ -386,6 +426,29 @@ public class StoryIntroScreen extends ScreenAdapter {
         }
     }
 
+    private void triggerScreenShake(float duration, float intensity) {
+        shakeDuration = Math.max(shakeDuration, duration);
+        shakeTimer = Math.max(shakeTimer, duration);
+        shakeIntensity = Math.max(shakeIntensity, intensity);
+    }
+
+    private void updateScreenShake(float delta) {
+        if (shakeTimer > 0f) {
+            shakeTimer -= delta;
+            float strength = shakeIntensity * Math.min(1f, shakeTimer / Math.max(0.001f, shakeDuration));
+            stage.getCamera().position.set(
+                    cameraBaseX + MathUtils.random(-strength, strength),
+                    cameraBaseY + MathUtils.random(-strength, strength),
+                    0f
+            );
+        } else {
+            stage.getCamera().position.set(cameraBaseX, cameraBaseY, 0f);
+            shakeDuration = 0f;
+            shakeIntensity = 0f;
+        }
+        stage.getCamera().update();
+    }
+
     private void beginEnding() {
         if (endingStarted) return;
         endingStarted = true;
@@ -419,6 +482,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         }
 
         stage.act(delta);
+        updateScreenShake(delta);
         stage.draw();
     }
 
@@ -466,6 +530,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         disposeTexture(momSpeaking);
         disposeTexture(dadPortrait);
         disposeTexture(blackTexture);
+        disposeTexture(whiteTexture);
 
         if (backgroundMusic != null) {
             backgroundMusic.stop();
