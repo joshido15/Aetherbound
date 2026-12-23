@@ -254,6 +254,9 @@ public class ForestRescueScreen extends ScreenAdapter {
         if (dialogueIndex >= 26 && dialogueIndex <= 36) setImage(goblinPortrait, goblinTexture);
         if (dialogueIndex >= 37 && dialogueIndex <= 42) {
             setImage(anonymousPortrait, xygTexture);
+            // Preserve the source image's transparent outline, but render every
+            // visible pixel pure black so the rescuer remains unrecognizable.
+            anonymousPortrait.setColor(0f, 0f, 0f, 1f);
             if (dialogueIndex == 38) {
                 anonymousPortrait.getColor().a = 0f;
                 anonymousPortrait.addAction(Actions.fadeIn(0.7f));
@@ -299,17 +302,12 @@ public class ForestRescueScreen extends ScreenAdapter {
         if (endingStarted) return;
         endingStarted = true;
         continueHint.setText("");
+        // Fade to the chapter card and leave it displayed. Do not replace the
+        // screen or dispose the game when this chapter finishes.
         blackOverlay.addAction(Actions.sequence(
                 Actions.delay(1.0f),
                 Actions.fadeIn(1.5f),
-                Actions.run(() -> endingLabel.setVisible(true)),
-                Actions.delay(2.0f),
-                Actions.run(() -> {
-                    if (game.getScreen() == this) {
-                        game.setScreen(new CottageAwakeningScreen(game, playerName));
-                        dispose();
-                    }
-                })
+                Actions.run(() -> endingLabel.setVisible(true))
         ));
     }
 
