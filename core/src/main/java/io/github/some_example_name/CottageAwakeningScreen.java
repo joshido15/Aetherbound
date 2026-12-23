@@ -37,7 +37,7 @@ public class CottageAwakeningScreen extends ScreenAdapter {
         "Narration", "PLAYER", "Narration", "PLAYER", "Master Xyg",
         "PLAYER", "Master Xyg", "PLAYER", "Master Xyg", "PLAYER",
         "Master Xyg", "PLAYER", "Master Xyg", "PLAYER", "Master Xyg", "PLAYER",
-        "Master Xyg", "PLAYER", "Master Xyg", "Narration", "PLAYER"
+        "Master Xyg", "PLAYER", "Master Xyg", "PLAYER", "Master Xyg", "Narration", "PLAYER"
     };
     private final String[] lines = {
         "Warm light slips through the curtains. The smell of herbs and old wood fills the quiet room.",
