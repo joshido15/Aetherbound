@@ -45,6 +45,8 @@ public class ForestRescueScreen extends ScreenAdapter {
     private Texture brotherWorriedTexture;
     private Texture brotherDefensiveTexture;
     private Texture brotherExhaustedTexture;
+    private Texture brotherRelievedTexture;
+    private Texture brotherFightingTexture;
     private Texture goblinTexture;
     private Texture xygTexture;
     private Texture blackTexture;
@@ -150,7 +152,7 @@ public class ForestRescueScreen extends ScreenAdapter {
 
         brotherPortrait = createImage(875f, 170f, 360f, 390f);
         goblinPortrait = createImage(470f, 180f, 280f, 380f);
-        anonymousPortrait = createImage(825f, 130f, 390f, 470f);
+        anonymousPortrait = createImage(65f, 130f, 390f, 470f);
 
         Image dialogueBox = new Image(dialogueTexture);
         dialogueBox.setSize(980f, 420f);
@@ -216,6 +218,8 @@ public class ForestRescueScreen extends ScreenAdapter {
         brotherWorriedTexture = loadTexture("ui/Story UI/MC in school Uniform/Worried.png");
         brotherDefensiveTexture = loadTexture("ui/Story UI/MC in school Uniform/defensive.png");
         brotherExhaustedTexture = loadTexture("ui/Story UI/MC in school Uniform/exausted.png");
+        brotherRelievedTexture = loadTexture("ui/Story UI/MC in school Uniform/relieved.png");
+        brotherFightingTexture = loadTexture("ui/Story UI/MC in school Uniform/fighting stance pose.png");
         goblinTexture = loadTexture("ui/Story UI/Enemy/Goblin.png");
         xygTexture = loadTexture("ui/Story UI/Master Xyg/Master xyg in fight stance.png");
     }
@@ -272,9 +276,11 @@ public class ForestRescueScreen extends ScreenAdapter {
                 case 11:
                 case 12:
                 case 13:
+                    expression = brotherWorriedTexture;
+                    break;
                 case 15:
                 case 17:
-                    expression = brotherWorriedTexture;
+                    expression = brotherRelievedTexture;
                     break;
                 case 27:
                 case 29:
@@ -285,8 +291,10 @@ public class ForestRescueScreen extends ScreenAdapter {
                     break;
                 case 31:
                 case 33:
-                case 35:
                     expression = brotherDefensiveTexture;
+                    break;
+                case 35:
+                    expression = brotherFightingTexture;
                     break;
                 default:
                     expression = brotherNormalTexture;
@@ -433,6 +441,8 @@ public class ForestRescueScreen extends ScreenAdapter {
         disposeTexture(brotherWorriedTexture);
         disposeTexture(brotherDefensiveTexture);
         disposeTexture(brotherExhaustedTexture);
+        disposeTexture(brotherRelievedTexture);
+        disposeTexture(brotherFightingTexture);
         disposeTexture(goblinTexture);
         disposeTexture(xygTexture);
         disposeTexture(blackTexture);
