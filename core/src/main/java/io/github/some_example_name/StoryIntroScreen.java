@@ -194,7 +194,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         speakerLabel.setFontScale(1.8f);
         speakerLabel.setAlignment(Align.left);
         speakerLabel.setSize(223.2f, 38.1f);
-        speakerLabel.setPosition(233.5f, 210.3f);
+        speakerLabel.setPosition(241.5f, 210.3f);
         stage.addActor(speakerLabel);
 
         dialogueLabel = new Label("", skin, "subtitle");
