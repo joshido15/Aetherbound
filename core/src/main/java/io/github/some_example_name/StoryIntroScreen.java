@@ -188,15 +188,20 @@ public class StoryIntroScreen extends ScreenAdapter {
         dialogueContent.setPosition(215f, 35f);
         dialogueContent.top().left();
 
+        // Position the speaker name inside the marked nameplate area of Dialogue box.png.
+        // The source-image area (115, 347) to (455, 289) is scaled to the dialogue box size.
         speakerLabel = new Label("", skin, "subtitle");
         speakerLabel.setFontScale(1.8f);
+        speakerLabel.setAlignment(Align.center);
+        speakerLabel.setSize(223.2f, 38.1f);
+        speakerLabel.setPosition(225.5f, 210.3f);
+        stage.addActor(speakerLabel);
 
         dialogueLabel = new Label("", skin, "subtitle");
         dialogueLabel.setWrap(true);
         dialogueLabel.setFontScale(1.8f);
         dialogueLabel.setAlignment(Align.topLeft);
 
-        dialogueContent.add(speakerLabel).left().padBottom(8f).row();
         dialogueContent.add(dialogueLabel).width(840f).left().top().expandY().fillY();
         stage.addActor(dialogueContent);
 
