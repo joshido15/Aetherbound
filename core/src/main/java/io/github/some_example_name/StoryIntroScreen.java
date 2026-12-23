@@ -330,8 +330,10 @@ public class StoryIntroScreen extends ScreenAdapter {
             Texture selected = brotherCasualNormal;
             if (dialogueIndex == 5) selected = brotherCasualPissed;
             else if (dialogueIndex == 7) selected = brotherCasualAngry;
-            else if (dialogueIndex == 10 || dialogueIndex == 14) {
+            else if (dialogueIndex == 10) {
                 selected = brotherCasualNormal;
+            } else if (dialogueIndex == 14) {
+                selected = brotherCasualAngry;
             } else if (dialogueIndex == 17) {
                 selected = brotherSchoolSpeaks;
             } else if (dialogueIndex == 21) {
