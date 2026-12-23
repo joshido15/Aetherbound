@@ -230,7 +230,7 @@ public class StoryIntroScreen extends ScreenAdapter {
         cameraBaseX = stage.getCamera().position.x;
         cameraBaseY = stage.getCamera().position.y;
 
-        endingLabel = new Label("THE WAKING BLOOM\nTO BE CONTINUED", skin, "subtitle");
+        endingLabel = new Label("TO BE CONTINUED", skin, "subtitle");
         endingLabel.setAlignment(Align.center);
         endingLabel.setFontScale(2.1f);
         endingLabel.setSize(700f, 130f);
