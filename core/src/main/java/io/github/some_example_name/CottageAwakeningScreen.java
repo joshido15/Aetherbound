@@ -36,7 +36,8 @@ public class CottageAwakeningScreen extends ScreenAdapter {
     private final String[] speakers = {
         "Narration", "PLAYER", "Narration", "PLAYER", "Master Xyg",
         "PLAYER", "Master Xyg", "PLAYER", "Master Xyg", "PLAYER",
-        "Master Xyg", "PLAYER", "Master Xyg", "Narration"
+        "Master Xyg", "PLAYER", "Master Xyg", "PLAYER", "Master Xyg", "PLAYER",
+        "Master Xyg", "PLAYER", "Master Xyg", "Narration", "PLAYER"
     };
     private final String[] lines = {
         "Warm light slips through the curtains. The smell of herbs and old wood fills the quiet room.",
@@ -52,7 +53,16 @@ public class CottageAwakeningScreen extends ScreenAdapter {
         "Master Xyg. And I suspect you have many questions.",
         "I don't care about that. I need to know what's wrong with my sister.",
         "Her body lives, but her consciousness is beyond the waking world. This condition is called the Veilbound Slumber.",
-        "His gaze returns to Ayla. Whatever this strange place is, he cannot leave her like this."
+        "There is a way to bring her back, isn't there?",
+        "There may be. A rare phenomenon known as the Waking Bloom can restore those lost to the Slumber.",
+        "Then tell me where it is. I'll find it.",
+        "It grows somewhere beyond the safer parts of this forest. The journey is dangerous, especially for someone still wounded.",
+        "I don't care how dangerous it is. I'm not leaving her here.",
+        "You need time to recover. I can keep her safe with a protective ward, but it will weaken if I leave this cottage for long.",
+        "So you can't come with me...",
+        "Not without putting her protection at risk. When you are ready, I will teach you what you need to survive out there.",
+        "He looks at Ayla again. He had failed to protect her once. He refuses to give up on her now.",
+        "Then teach me. I'll bring the Waking Bloom back."
     };
 
     public CottageAwakeningScreen(Game game, String playerName) {
@@ -159,20 +169,7 @@ public class CottageAwakeningScreen extends ScreenAdapter {
             return;
         }
         if (index == lines.length - 1) {
-            transitioning = true;
-            continueHint.setText("");
-            blackOverlay.addAction(Actions.sequence(
-                Actions.fadeIn(1.0f),
-                Actions.delay(1.0f),
-                Actions.run(() -> chapterLabel.setVisible(true)),
-                Actions.delay(2.0f),
-                Actions.run(() -> {
-                    if (game.getScreen() == this) {
-                        game.setScreen(new TitleScreen(game));
-                        dispose();
-                    }
-                })
-            ));
+            continueHint.setText("END OF CHAPTER II");
             return;
         }
         index++;
