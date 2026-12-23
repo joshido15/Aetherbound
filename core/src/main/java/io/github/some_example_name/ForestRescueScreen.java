@@ -60,7 +60,7 @@ public class ForestRescueScreen extends ScreenAdapter {
         "PLAYER", "Narration", "PLAYER", "Narration", "PLAYER", "Narration",
         "PLAYER", "Narration", "PLAYER", "Narration", "Narration", "PLAYER",
         "Narration", "Narration", "PLAYER", "Narration", "Narration", "PLAYER",
-        "Narration", "Narration", "Narration", "Narration", "PLAYER", "Narration",
+        "Narration", "Narration", "Narration", "Narration", "Narration", "Narration",
         "PLAYER", "Narration", "Narration"
     };
 
@@ -268,7 +268,7 @@ public class ForestRescueScreen extends ScreenAdapter {
                 case 2: case 38: case 40: case 43: case 50: expression = brotherExhaustedTexture; break;
                 case 4: case 5: case 7: case 8: case 19: case 20: case 21: case 24:
                     expression = brotherConfusedTexture; break;
-                case 9: case 11: case 12: case 13: case 41: case 44: expression = brotherWorriedTexture; break;
+                case 9: case 11: case 12: case 13: case 41: case 44: case 49: case 51: expression = brotherWorriedTexture; break;
                 case 15: case 17: expression = brotherRelievedTexture; break;
                 case 27: case 29: expression = brotherSurprisedTexture; break;
                 case 25: expression = brotherAlertTexture; break;
