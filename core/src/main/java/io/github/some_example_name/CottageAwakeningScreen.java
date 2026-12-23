@@ -117,7 +117,7 @@ public class CottageAwakeningScreen extends ScreenAdapter {
         continueHint.setPosition(890f, 28f);
         stage.addActor(continueHint);
 
-        chapterLabel = new Label("CHAPTER II\\nTHE STRANGER'S COTTAGE", skin, "subtitle");
+        chapterLabel = new Label("CHAPTER II\nTHE STRANGER'S COTTAGE", skin, "subtitle");
         chapterLabel.setAlignment(Align.center);
         chapterLabel.setFontScale(2.1f);
         chapterLabel.setSize(900f, 180f);
