@@ -73,7 +73,7 @@ public class ForestRescueScreen extends ScreenAdapter {
         "Narration", "PLAYER", "Goblin", "Narration",
         "PLAYER", "PLAYER", "Narration", "PLAYER",
         "Narration", "???", "Narration", "PLAYER",
-        "Narration", "PLAYER", "Narration", "Narration"
+        "Narration", "PLAYER", "Narration", "Narration", "Narration"
     };
 
     private final String[] dialogue = {
@@ -98,7 +98,7 @@ public class ForestRescueScreen extends ScreenAdapter {
         "With no weapon nearby, he grabs a fallen branch and puts himself between the creatures and Ayla.",
         "I don't know what you things are, but you're not getting near her!",
         "The goblins close in. He tries to hold his ground, but he has never faced anything like this.",
-        "Then, a quiet voice cuts through the commotion. "That's enough."",
+        "Then, a quiet voice cuts through the commotion. \"That's enough.\"",
         "A cloaked figure steps out from the trees. The hood hides the stranger's face completely.",
         "Who... are you?",
         "The stranger moves with startling speed. Before the brother can understand what happened, the goblins are driven back and flee into the forest.",
