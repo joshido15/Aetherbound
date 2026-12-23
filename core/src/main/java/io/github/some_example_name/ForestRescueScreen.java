@@ -10,6 +10,9 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -40,6 +43,7 @@ public class ForestRescueScreen extends ScreenAdapter {
 
     private Image brotherPortrait, goblinPortrait, anonymousPortrait, blackOverlay;
     private Label speakerLabel, dialogueLabel, continueHint, endingLabel;
+    private TextButton backToTitleButton;
 
     private int dialogueIndex;
     private float displayedCharacters;
@@ -170,6 +174,18 @@ public class ForestRescueScreen extends ScreenAdapter {
         endingLabel.setPosition((WIDTH - 900f) / 2f, (HEIGHT - 180f) / 2f);
         endingLabel.setVisible(false);
         stage.addActor(endingLabel);
+
+        backToTitleButton = new TextButton("BACK TO TITLE", skin);
+        backToTitleButton.setSize(260f, 62f);
+        backToTitleButton.setPosition((WIDTH - 260f) / 2f, 145f);
+        backToTitleButton.setVisible(false);
+        backToTitleButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                game.setScreen(new TitleScreen(game));
+            }
+        });
+        stage.addActor(backToTitleButton);
 
         cameraBaseX = stage.getCamera().position.x;
         cameraBaseY = stage.getCamera().position.y;
@@ -307,7 +323,10 @@ public class ForestRescueScreen extends ScreenAdapter {
         blackOverlay.addAction(Actions.sequence(
                 Actions.delay(1.0f),
                 Actions.fadeIn(1.5f),
-                Actions.run(() -> endingLabel.setVisible(true))
+                Actions.run(() -> {
+                    endingLabel.setVisible(true);
+                    backToTitleButton.setVisible(true);
+                })
         ));
     }
 
