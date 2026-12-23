@@ -231,12 +231,19 @@ public class ForestRescueScreen extends ScreenAdapter {
                     || dialogueIndex == 19 || dialogueIndex == 25)
                     ? brotherShoutTexture : brotherNormalTexture;
             setImage(brotherPortrait, expression);
-        } else if ("Goblin".equals(speaker)) {
+        }
+
+        // Keep the goblins present through the confrontation, then replace them
+        // with the anonymous rescuer when he steps into view.
+        if (dialogueIndex >= 14 && dialogueIndex <= 20) {
             setImage(goblinPortrait, goblinTexture);
-        } else if ("???".equals(speaker)) {
+        }
+        if (dialogueIndex >= 21 && dialogueIndex <= 26) {
             setImage(anonymousPortrait, xygTexture);
-            anonymousPortrait.getColor().a = 0f;
-            anonymousPortrait.addAction(Actions.fadeIn(0.7f));
+            if (dialogueIndex == 21) {
+                anonymousPortrait.getColor().a = 0f;
+                anonymousPortrait.addAction(Actions.fadeIn(0.7f));
+            }
         }
 
         // Keep Ayla visible as a silent presence, never as a speaking portrait.
