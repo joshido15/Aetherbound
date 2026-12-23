@@ -58,8 +58,10 @@ public class ForestRescueScreen extends ScreenAdapter {
         "Narration", "PLAYER", "Narration", "PLAYER", "Narration", "PLAYER",
         "PLAYER", "PLAYER", "PLAYER", "Narration", "PLAYER", "PLAYER", "Narration",
         "PLAYER", "Narration", "PLAYER", "Narration", "PLAYER", "Narration",
-        "PLAYER", "Narration", "PLAYER", "Narration", "???", "Narration", "PLAYER",
-        "Narration", "PLAYER", "Narration", "Narration"
+        "PLAYER", "Narration", "PLAYER", "Narration", "Narration", "PLAYER",
+        "Narration", "Narration", "PLAYER", "Narration", "Narration", "PLAYER",
+        "Narration", "Narration", "Narration", "Narration", "PLAYER", "Narration",
+        "PLAYER", "Narration", "Narration"
     };
 
     private final String[] dialogue = {
@@ -99,14 +101,24 @@ public class ForestRescueScreen extends ScreenAdapter {
         "Great... just great.",
         "He picks it up and positions himself between the creatures and Ayla.",
         "I don't know what you things are, but you're not getting near her!",
-        "The goblins close in. He tries to hold his ground, but he has never faced anything like this.",
-        "Then, a quiet voice cuts through the commotion. \"That's enough.\"",
-        "A cloaked figure steps out from the trees. The hood hides the stranger's face completely.",
-        "Who... are you?",
-        "The stranger moves with startling speed. Before the brother can understand what happened, the goblins are driven back and flee into the forest.",
+        "The goblins surround him. He swings the branch wildly, trying to keep them away from Ayla.",
+        "One of the goblins suddenly lunges and strikes him with a crude stone spear.",
+        "Agh—!",
+        "His leg gives way. He stumbles and falls, unable to stand properly.",
+        "Another goblin turns away from him and approaches Ayla, who is still unconscious.",
+        "No...! Stay away from her!",
+        "He tries to move toward her, but his injured leg refuses to support him.",
+        "He tries to stand. He can't. The goblin raises a heavy wooden club over Ayla.",
+        "Somebody! Anybody! Please! Somebody help us!",
+        "A sudden rustle comes from the bushes.",
+        "Before the goblins can react, a mysterious human figure emerges from the forest.",
+        "The stranger moves with remarkable speed and skill, swiftly defeating the goblins one after another.",
+        "The remaining creatures scatter into the forest.",
+        "Relief washes over him. Ayla is safe.",
+        "But his vision begins to blur. His injury and exhaustion finally catch up with him.",
         "W-Wait...!",
-        "The mysterious figure approaches. The brother tries to focus on the face beneath the hood, but his vision begins to blur.",
-        "The last thing he sees is the stranger reaching toward him. Then, everything fades."
+        "The stranger approaches, but the brother can no longer make out the figure's face.",
+        "The last thing he sees is the stranger reaching toward him. Then, everything goes black."
     };
 
     public ForestRescueScreen(Game game, String playerName) {
@@ -253,27 +265,27 @@ public class ForestRescueScreen extends ScreenAdapter {
         if ("PLAYER".equals(speaker)) {
             Texture expression = brotherNormalTexture;
             switch (dialogueIndex) {
-                case 2: expression = brotherExhaustedTexture; break;
+                case 2: case 38: case 40: case 43: case 50: expression = brotherExhaustedTexture; break;
                 case 4: case 5: case 7: case 8: case 19: case 20: case 21: case 24:
                     expression = brotherConfusedTexture; break;
-                case 9: case 11: case 12: case 13: expression = brotherWorriedTexture; break;
+                case 9: case 11: case 12: case 13: case 41: case 44: expression = brotherWorriedTexture; break;
                 case 15: case 17: expression = brotherRelievedTexture; break;
                 case 27: case 29: expression = brotherSurprisedTexture; break;
                 case 25: expression = brotherAlertTexture; break;
                 case 31: case 33: expression = brotherDefensiveTexture; break;
-                case 35: expression = brotherFightingTexture; break;
+                case 35: case 36: expression = brotherFightingTexture; break;
                 default: expression = brotherNormalTexture; break;
             }
             setImage(brotherPortrait, expression);
         }
 
-        if (dialogueIndex >= 26 && dialogueIndex <= 36) setImage(goblinPortrait, goblinTexture);
-        if (dialogueIndex >= 37 && dialogueIndex <= 42) {
+        if (dialogueIndex >= 26 && dialogueIndex <= 48) setImage(goblinPortrait, goblinTexture);
+        if (dialogueIndex >= 46 && dialogueIndex <= 52) {
             setImage(anonymousPortrait, xygTexture);
             // Preserve the source image's transparent outline, but render every
             // visible pixel pure black so the rescuer remains unrecognizable.
             anonymousPortrait.setColor(0f, 0f, 0f, 1f);
-            if (dialogueIndex == 38) {
+            if (dialogueIndex == 46) {
                 anonymousPortrait.getColor().a = 0f;
                 anonymousPortrait.addAction(Actions.fadeIn(0.7f));
             }
@@ -281,9 +293,11 @@ public class ForestRescueScreen extends ScreenAdapter {
 
         if (dialogueIndex == 23 || dialogueIndex == 26) triggerScreenShake(0.35f, 2.0f);
         if (dialogueIndex == 28 || dialogueIndex == 30 || dialogueIndex == 35) triggerScreenShake(0.25f, 2.5f);
-        if (dialogueIndex == 36) triggerScreenShake(0.55f, 4.0f);
-        if (dialogueIndex == 38) triggerScreenShake(0.45f, 2.0f);
-        if (dialogueIndex == 40) {
+        if (dialogueIndex == 38) triggerScreenShake(0.65f, 6.0f);
+        if (dialogueIndex == 40 || dialogueIndex == 43) triggerScreenShake(0.35f, 3.0f);
+        if (dialogueIndex == 44) triggerScreenShake(0.5f, 2.5f);
+        if (dialogueIndex == 47) triggerScreenShake(0.8f, 5.0f);
+        if (dialogueIndex == 48) {
             triggerScreenShake(0.8f, 5.0f);
             goblinPortrait.clearActions();
             goblinPortrait.addAction(Actions.sequence(
