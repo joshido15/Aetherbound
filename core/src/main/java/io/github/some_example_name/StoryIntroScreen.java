@@ -474,7 +474,18 @@ public class StoryIntroScreen extends ScreenAdapter {
         blackOverlay.addAction(Actions.sequence(
                 Actions.delay(1.8f),
                 Actions.fadeIn(2.0f),
-                Actions.run(() -> { endingLabel.setVisible(true); endingReady = true; })
+                Actions.run(() -> {
+                    endingLabel.setVisible(true);
+                    endingReady = true;
+                }),
+                // Automatically begin the isekai chapter after the blackout title card.
+                Actions.delay(1.6f),
+                Actions.run(() -> {
+                    if (game.getScreen() == this) {
+                        game.setScreen(new ForestRescueScreen(game, playerName));
+                        dispose();
+                    }
+                })
         ));
     }
 
