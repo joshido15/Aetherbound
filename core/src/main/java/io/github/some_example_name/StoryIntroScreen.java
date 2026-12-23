@@ -56,7 +56,6 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Texture brotherSchoolHappy;
     private Texture brotherSchoolAngry;
     private Texture brotherSchoolSlightlyMad;
-    private Texture brotherShouts;
 
     private Texture sisterCasualNormal;
     private Texture sisterCasualAngry;
@@ -291,7 +290,6 @@ public class StoryIntroScreen extends ScreenAdapter {
         brotherSchoolHappy = loadTexture("ui/Story UI/MC in school Uniform/MC speak happily.png");
         brotherSchoolAngry = loadTexture("ui/Story UI/MC in school Uniform/MC speaks angry uniform.png");
         brotherSchoolSlightlyMad = loadTexture("ui/Story UI/MC in school Uniform/Slightly mad.png");
-        brotherShouts = loadTexture("ui/Story UI/MC in school Uniform/Shout to save her sister.png");
 
         sisterCasualNormal = loadTexture("ui/Story UI/Lil sister Casual clothing/Sister_Normal_casual wear.png");
         sisterCasualAngry = loadTexture("ui/Story UI/Lil sister Casual clothing/Sister_Angry_in casual wear.png");
@@ -404,7 +402,7 @@ public class StoryIntroScreen extends ScreenAdapter {
             } else if (dialogueIndex == 19) {
                 selected = brotherSchoolAngry;
             } else if (dialogueIndex == 29) {
-                selected = brotherShouts;
+                selected = brotherSchoolAngry;
             }
             setPortrait(brotherPortrait, selected);
         } else if ("Ayla".equals(currentSpeaker)) {
@@ -584,7 +582,6 @@ public class StoryIntroScreen extends ScreenAdapter {
         disposeTexture(brotherSchoolHappy);
         disposeTexture(brotherSchoolAngry);
         disposeTexture(brotherSchoolSlightlyMad);
-        disposeTexture(brotherShouts);
 
         disposeTexture(sisterCasualNormal);
         disposeTexture(sisterCasualAngry);
