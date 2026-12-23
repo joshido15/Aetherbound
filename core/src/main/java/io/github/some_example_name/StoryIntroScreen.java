@@ -75,6 +75,8 @@ public class StoryIntroScreen extends ScreenAdapter {
     private Texture whiteTexture;
     private Music backgroundMusic;
     private Sound footstepsSound;
+    private Sound truckHornSound;
+    private Sound truckCrashSound;
 
     private Image background;
     private Image brotherPortrait;
@@ -255,6 +257,10 @@ public class StoryIntroScreen extends ScreenAdapter {
 
         footstepsSound = Gdx.audio.newSound(
                 Gdx.files.internal("ui/Story UI/Soundtrack/Footstep.mp3"));
+        truckHornSound = Gdx.audio.newSound(
+                Gdx.files.internal("ui/Story UI/sfx/Truck horn.mp3"));
+        truckCrashSound = Gdx.audio.newSound(
+                Gdx.files.internal("ui/Story UI/sfx/truck crash.mp3"));
 
         updateDialogue();
         Gdx.input.setInputProcessor(stage);
@@ -338,22 +344,26 @@ public class StoryIntroScreen extends ScreenAdapter {
         } else if (dialogueIndex == 15) {
             transitionBackground(cityTexture);
             footstepsSound.play(0.55f);
-        } else if (dialogueIndex == 25) {
-            // The ordinary morning music stops as the danger enters the scene.
+        } else if (dialogueIndex == 26) {
+            // Stop the peaceful music and let the truck horn break the silence.
             if (backgroundMusic != null) backgroundMusic.stop();
+            if (truckHornSound != null) truckHornSound.play(0.9f);
+        } else if (dialogueIndex == 27) {
+            // The approaching danger makes the scene shake more urgently.
+            triggerScreenShake(1.0f, 4.0f);
+        } else if (dialogueIndex == 28) {
+            // Reveal the truck as the narration explains that it has lost control.
             transitionBackground(truckTexture);
             triggerScreenShake(1.8f, 2.5f);
             background.addAction(Actions.sequence(
                     Actions.delay(0.8f),
                     Actions.scaleTo(1.08f, 1.08f, 4.0f)
             ));
-        } else if (dialogueIndex == 27) {
-            // The approaching truck makes the scene shake more urgently.
-            triggerScreenShake(1.0f, 4.0f);
-        } else if (dialogueIndex == 28) {
+        } else if (dialogueIndex == 29) {
             triggerScreenShake(0.7f, 5.5f);
-        } else if (dialogueIndex == 31) {
-            // A short white flash marks the impact before the blackout.
+        } else if (dialogueIndex == 32) {
+            // Play the crash exactly when the narration describes the blinding flash.
+            if (truckCrashSound != null) truckCrashSound.play(1.0f);
             whiteOverlay.clearActions();
             whiteOverlay.getColor().a = 0f;
             whiteOverlay.addAction(Actions.sequence(
@@ -540,6 +550,14 @@ public class StoryIntroScreen extends ScreenAdapter {
         if (footstepsSound != null) {
             footstepsSound.dispose();
             footstepsSound = null;
+        }
+        if (truckHornSound != null) {
+            truckHornSound.dispose();
+            truckHornSound = null;
+        }
+        if (truckCrashSound != null) {
+            truckCrashSound.dispose();
+            truckCrashSound = null;
         }
 
         stage = null;
