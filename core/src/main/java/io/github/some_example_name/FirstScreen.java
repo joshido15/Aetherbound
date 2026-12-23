@@ -2102,7 +2102,7 @@ public class FirstScreen implements Screen {
 
         addAudioSection(panel, "MASTER VOLUME");
         float savedSfxVolume = Gdx.app.getPreferences("AetherboundSettings")
-                .getFloat("sfxVolume", 1f);
+                .getFloat("sfxVolume", 0.5f);
         playerVolumeSlider = addVolumeSlider(
                 panel, "Player", DEFAULT_PLAYER_VOLUME * savedSfxVolume);
         enemyVolumeSlider = addVolumeSlider(
